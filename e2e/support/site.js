@@ -3,13 +3,41 @@ import { expect, waitForRoom } from './fixtures.js';
 /** Page headings of the site routes, as rendered (level 1). */
 export const HEADINGS = Object.freeze({
   home: 'Where Ajrakh Meets Kalamkari',
-  projects: 'Projects',
+  projects: 'Your keepsakes',
   collections: 'Collections',
   sampleCollection: 'Where Ajrakh Meets Kalamkari',
   notFound: 'This thread leads nowhere',
 });
 
 export const SAMPLE_COLLECTION_PATH = '/collections/where-ajrakh-meets-kalamkari';
+
+/** The lookbook: the sample collection in its editorial view. */
+export const LOOKBOOK_PATH = `${SAMPLE_COLLECTION_PATH}?view=editorial`;
+
+/** The visitor flow at /create (docs/EXPERIENCE.md §0, §1): its two steps' headings (level 2). */
+export const CREATE_STEPS = Object.freeze({
+  question: 'Want to make something of your own?',
+  chooser: 'Choose a frame',
+});
+
+/** The heading of a /create step (the route's level-1 heading is the visually hidden brand). */
+export function createStepHeading(page, step) {
+  return page.getByRole('heading', { level: 2, name: CREATE_STEPS[step], exact: true });
+}
+
+/** Go to a /create address and wait for the step it opens at. */
+export async function openCreateStep(page, path, step) {
+  await page.goto(path);
+  await waitForRoom(page, createStepHeading(page, step));
+  await expect(createStepHeading(page, step)).toBeVisible();
+}
+
+/** A frame in the chooser, by its keepsake name ("Bookmark", "Phone wallpaper"). */
+export function frameChoice(page, name) {
+  return page
+    .getByRole('region', { name: CREATE_STEPS.chooser })
+    .getByRole('link', { name: new RegExp(`^${name} ,`) });
+}
 
 /** The level-1 heading of the page in view (the leaving page is aria-hidden during a transition). */
 export function pageHeading(page, name) {

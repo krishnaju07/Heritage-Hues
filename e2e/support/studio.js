@@ -144,3 +144,63 @@ export async function openExportStudio(page) {
   await expect(dialog).toBeVisible();
   return dialog;
 }
+
+/*
+ * Frame studio (docs/EXPERIENCE.md §0, §3): the keepsake editor visitors use. Its rail holds
+ * the five creative building blocks; the top bar's primary action is "Keep it".
+ */
+
+/** The five building blocks, in the client's order, with the client's descriptions. */
+export const BUILDING_BLOCKS = Object.freeze([
+  { name: 'Motifs', description: 'Choose individual floral, geometric and heritage-inspired elements.' },
+  { name: 'Colour stories', description: 'Experiment with indigo, ochre, terracotta and other palettes.' },
+  { name: 'Borders', description: 'Add, remove or replace decorative borders.' },
+  { name: 'Prints', description: 'Mix and match different patterns.' },
+  { name: 'Composition', description: 'Arrange elements and see your interpretation come alive.' },
+]);
+
+/** The sentence shown when keeping a keepsake and printed on every download (client copy). */
+export const KEEPSAKE_SIGNATURE = 'The inspiration is ours. The expression is yours.';
+
+/** The frame studio's first-visit coach mark, step 1 (the Motifs building block). */
+export function frameTourDialog(page) {
+  return page.getByRole('dialog', { name: 'Motifs' });
+}
+
+/** Wait for the frame studio's first-visit tour and skip it. */
+export async function skipFrameTour(page) {
+  const tour = frameTourDialog(page);
+  await expect(tour).toBeVisible();
+  await tour.getByRole('button', { name: 'Skip tour' }).click();
+  await expect(tour).toBeHidden();
+}
+
+/** A library tile (motif, print), found by the name it starts with: "Rosette. Press to …". */
+export function libraryTile(panel, name) {
+  return panel.getByRole('button', { name: new RegExp(`^${name}\\. `) });
+}
+
+/** The Keep it dialog (named after the keepsake; found by its Download PNG button). */
+export function keepItDialog(page) {
+  return page
+    .getByRole('dialog')
+    .filter({ has: page.getByRole('button', { name: 'Download PNG', exact: true }) });
+}
+
+/** Press "Keep it" in the frame studio's top bar and wait for its dialog's preview. */
+export async function openKeepIt(page) {
+  await page.getByRole('banner').getByRole('button', { name: 'Keep it', exact: true }).click();
+  const dialog = keepItDialog(page);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('img', { name: /^Preview of your / })).toBeVisible();
+  return dialog;
+}
+
+/** Open the pro Export Studio from the frame studio's "More actions" menu. */
+export async function openExportStudioFromMenu(page) {
+  await page.getByRole('banner').getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Export Studio' }).click();
+  const dialog = exportDialog(page);
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
