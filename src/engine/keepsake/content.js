@@ -209,13 +209,16 @@ export function resolveKeepsakeContent({ project, garment, text = {}, options = 
 
 /**
  * Words for an eyebrow slot.
- * @param {string} content 'season' | 'garment' | 'garment-season' | 'front' | 'back'
+ * @param {string} content 'season' (falls back to the garment) | 'season-only' (empty without a season)
+ *        | 'garment' | 'garment-season' | 'front' | 'back'
  * @param {KeepsakeContent} data
  */
 export function eyebrowText(content, data) {
   switch (content) {
     case 'season':
       return data.season ?? data.garmentName;
+    case 'season-only':
+      return data.season ?? '';
     case 'garment':
       return data.garmentName;
     case 'garment-season':

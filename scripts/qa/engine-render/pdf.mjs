@@ -33,6 +33,7 @@ const check = [
   'r = PdfReader(sys.argv[1])',
   'p = r.pages[0]',
   'print(len(r.pages), p.mediabox, "trim", p.trimbox, "bleed", p.bleedbox)',
-  'print("title", r.metadata.title, "| images", len(p.images), "| image size", p.images[0].image.size)',
+  'im = p["/Resources"]["/XObject"]["/Im1"]',
+  'print("title", r.metadata.title, "| image", im["/Width"], "x", im["/Height"], im["/Filter"], im["/ColorSpace"])',
 ].join('\n');
 console.log(execFileSync('python', ['-I', '-c', check, file], { encoding: 'utf8' }));

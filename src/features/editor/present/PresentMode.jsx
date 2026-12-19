@@ -126,84 +126,92 @@ export function PresentMode({ project, garment, onExit }) {
       aria-modal="true"
       aria-labelledby={titleId}
       tabIndex={-1}
-      className="paper-grain fixed inset-0 z-[60] flex flex-col bg-app text-ink outline-none"
+      className="fixed inset-0 z-[60] bg-app text-ink outline-none"
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-6 p-4 md:flex-row md:gap-10 md:p-10 lg:p-12">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={slide.id}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className={cn(
-              'min-h-0 overflow-hidden rounded-xs shadow-hairline',
-              slide.id === 'overview'
-                ? 'h-[52%] md:h-auto md:flex-[1.6]'
-                : 'h-[70%] md:h-auto md:flex-[2.4]',
-            )}
-          >
-            <Plate
+      {/* paper-grain sets position: relative, so it lives on an inner layer, not the fixed root. */}
+      <div className="paper-grain flex h-full min-h-0 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col gap-6 p-4 md:flex-row md:gap-10 md:p-10 lg:p-12">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={slide.id}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className={cn(
+                'min-h-0 overflow-hidden rounded-xs shadow-hairline',
+                slide.id === 'overview'
+                  ? 'h-[52%] md:h-auto md:flex-[1.6]'
+                  : 'h-[70%] md:h-auto md:flex-[2.4]',
+              )}
+            >
+              <Plate
+                project={project}
+                slide={slide.id}
+                garmentName={garment.name}
+                background={background}
+                frameWidth={frameWidth}
+              />
+            </motion.div>
+          </AnimatePresence>
+          <section className="min-h-0 flex-1 md:max-w-[34rem] md:py-2" aria-live="polite">
+            <PresentLookText
               project={project}
-              slide={slide.id}
-              garmentName={garment.name}
-              background={background}
-              frameWidth={frameWidth}
+              garment={garment}
+              lookNumber={lookNumber}
+              collectionName={collectionName}
+              titleId={titleId}
+              viewLabel={slide.id === 'overview' ? null : `${slide.label} view`}
             />
-          </motion.div>
-        </AnimatePresence>
-        <section className="min-h-0 flex-1 md:max-w-[34rem] md:py-2" aria-live="polite">
-          <PresentLookText
-            project={project}
-            garment={garment}
-            lookNumber={lookNumber}
-            collectionName={collectionName}
-            titleId={titleId}
-            compact={slide.id !== 'overview'}
-          />
-        </section>
-      </div>
+          </section>
+        </div>
 
-      <footer className="flex shrink-0 items-center gap-2 border-t border-line px-4 py-2 md:px-10">
-        <IconButton
-          icon={ChevronLeft}
-          label="Previous slide"
-          shortcut="left"
-          onClick={() => go(-1)}
-        />
-        <ol className="flex items-center gap-1" aria-label="Slides">
-          {PRESENT_SLIDES.map((s, i) => (
-            <li key={s.id}>
-              <button
-                type="button"
-                aria-current={i === index ? 'step' : undefined}
-                onClick={() => setIndex(i)}
-                className={cn(
-                  'min-h-9 rounded-sm px-2.5 text-label transition-colors duration-150',
-                  'focus-visible:outline-2 focus-visible:outline-focus',
-                  i === index
-                    ? 'bg-primary-soft text-primary-text'
-                    : 'text-ink-muted hover:text-ink',
-                )}
-              >
-                {s.label}
-              </button>
-            </li>
-          ))}
-        </ol>
-        <IconButton icon={ChevronRight} label="Next slide" shortcut="right" onClick={() => go(1)} />
-        <span className="flex-1" />
-        {fullscreen.supported ? (
+        <footer className="flex shrink-0 items-center gap-2 border-t border-line px-4 py-2 md:px-10">
           <IconButton
-            icon={fullscreen.active ? Minimize2 : Maximize2}
-            label={fullscreen.active ? 'Leave full screen' : 'Full screen'}
-            onClick={fullscreen.toggle}
+            icon={ChevronLeft}
+            label="Previous slide"
+            shortcut="left"
+            onClick={() => go(-1)}
           />
-        ) : null}
-        <Button variant="secondary" size="sm" icon={X} onClick={onExit}>
-          Exit
-        </Button>
-      </footer>
+          <ol className="flex items-center gap-1" aria-label="Slides">
+            {PRESENT_SLIDES.map((s, i) => (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  aria-current={i === index ? 'step' : undefined}
+                  onClick={() => setIndex(i)}
+                  className={cn(
+                    'min-h-9 rounded-sm px-2.5 text-label transition-colors duration-150',
+                    'focus-visible:outline-2 focus-visible:outline-focus',
+                    i === index
+                      ? 'bg-primary-soft text-primary-text'
+                      : 'text-ink-muted hover:text-ink',
+                  )}
+                >
+                  {s.label}
+                </button>
+              </li>
+            ))}
+          </ol>
+          <IconButton
+            icon={ChevronRight}
+            label="Next slide"
+            shortcut="right"
+            onClick={() => go(1)}
+          />
+          <span className="flex-1" />
+          {fullscreen.supported ? (
+            <IconButton
+              icon={fullscreen.active ? Minimize2 : Maximize2}
+              label={fullscreen.active ? 'Leave full screen' : 'Full screen'}
+              onClick={fullscreen.toggle}
+            />
+          ) : null}
+          <Button variant="secondary" size="sm" icon={X} onClick={onExit}>
+            Exit
+          </Button>
+        </footer>
+      </div>
     </div>,
     document.body,
   );

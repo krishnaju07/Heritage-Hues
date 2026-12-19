@@ -98,7 +98,9 @@ export function ProjectPreview({ project, view = 'front', width = 320, className
           <ImageOff aria-hidden="true" size={20} strokeWidth={1.5} />
         </div>
       ) : (
-        <Skeleton className="absolute inset-0 rounded-none" aria-label={`Rendering ${label}`} />
+        <div role="img" aria-label={label} aria-busy="true" className="absolute inset-0">
+          <Skeleton className="absolute inset-0 rounded-none" />
+        </div>
       )}
     </div>
   );

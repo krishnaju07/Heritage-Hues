@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Skeleton, Tabs } from '@/components/common';
-import { getMotifsByIds } from '@/model';
+import { getBorderStyle, getMotifsByIds, getRegionStyle } from '@/model';
 import { useEditorStore } from '@/stores';
 import { cn } from '@/utils';
 import { BorderPanel } from './border/BorderPanel.jsx';
@@ -20,10 +20,10 @@ const TABS = [
 
 function PropertiesPanel({ ctx, actions, gesture }) {
   const { selection, project } = ctx;
-  if (selection.type === 'region' && project.regions[selection.id]) {
+  if (selection.type === 'region' && getRegionStyle(project, selection.id)) {
     return <RegionPanel key={selection.id} regionId={selection.id} ctx={ctx} actions={actions} gesture={gesture} />;
   }
-  if (selection.type === 'border' && project.borders[selection.id]) {
+  if (selection.type === 'border' && getBorderStyle(project, selection.id)) {
     return <BorderPanel key={selection.id} slotId={selection.id} ctx={ctx} actions={actions} gesture={gesture} />;
   }
   if (selection.type === 'motifs' && getMotifsByIds(project, ctx.view, selection.ids).length > 0) {

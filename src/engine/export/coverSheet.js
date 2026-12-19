@@ -3,9 +3,8 @@
  * Playfair Display with an italic second beat, subtitle, a gold rule, the
  * introduction and credits on ivory paper, beside plates of the first looks.
  */
-import { readableInk } from '@/engine/color';
 import { drawPlacedRender, paintPlate } from './plates.js';
-import { SHEET_COLORS, SHEET_SIZE } from './lookSheet.js';
+import { drawCaption, SHEET_COLORS, SHEET_SIZE } from './lookSheet.js';
 import { drawTextBlock, drawTracked, SANS, SERIF, setFont, wrapLines } from './sheetText.js';
 
 /** Plate rectangles for one, two or three looks. */
@@ -88,10 +87,6 @@ export function drawCoverSheet(ctx, { collection, lookCount, plates, seasonLabel
     paintPlate(ctx, rect, plate.color);
     drawPlacedRender(ctx, plate.render, plate.placement);
     ctx.restore();
-    if (plate.caption) {
-      ctx.fillStyle = readableInk(plate.color);
-      setFont(ctx, { family: SANS, size: 11, weight: 600 });
-      drawTracked(ctx, plate.caption, rect.x + 18, rect.y + rect.h - 20, { tracking: 0.18, size: 11 });
-    }
+    if (plate.caption) drawCaption(ctx, plate.caption, rect.x + 18, rect.y + rect.h - 20, SHEET_COLORS.muted, 'left', { chip: SHEET_COLORS.paper });
   });
 }

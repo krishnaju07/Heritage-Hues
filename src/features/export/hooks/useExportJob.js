@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/common';
 import { getErrorMessage, reportError } from '@/utils';
 import { isAbortError } from '../lib/abort.js';
+import { yieldToBrowser } from '../lib/scheduling.js';
 
 /**
  * @typedef {object} ExportJobState
@@ -46,6 +47,9 @@ export function useExportJob() {
         setState({ status: 'running', progress: { step, total, label }, message: `${label} (step ${step} of ${total})` });
       };
       try {
+        // Paint the progress state before the engine starts its (largely synchronous) render.
+        await yieldToBrowser();
+        if (controller.signal.aborted) throw new DOMException('Export cancelled', 'AbortError');
         const result = await job({ signal: controller.signal, onProgress });
         if (controller.signal.aborted) throw new DOMException('Export cancelled', 'AbortError');
         const message = messages.success(result);

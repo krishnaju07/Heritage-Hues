@@ -19,14 +19,21 @@ page.on('requestfailed', (r) => {
   lines.push(`[failed] ${r.url()} ${r.failure()?.errorText ?? ''}`);
 });
 page.on('response', (r) => r.status() >= 400 && lines.push(`[${r.status()}] ${r.url()}`));
-page.on('console', (m) => ['error', 'warning'].includes(m.type()) && lines.push(`[console.${m.type()}] ${m.text()}`));
+page.on(
+  'console',
+  (m) => ['error', 'warning'].includes(m.type()) && lines.push(`[console.${m.type()}] ${m.text()}`),
+);
 page.on('pageerror', (e) => lines.push(`[pageerror] ${e.message}`));
 await page.goto(url, { waitUntil: 'commit', timeout: 60000 });
 await page.waitForTimeout(wait);
 const info = await page
   .evaluate(() => ({
     title: document.title,
-    main: document.querySelector('main')?.innerText?.slice(0, 160) ?? '(no main)',
+    main:
+      document
+        .querySelector('main')
+        ?.innerText?.slice(0, Number(new URL(location.href).searchParams.get('qa_len') ?? 160)) ??
+      '(no main)',
     rooms: [...document.querySelectorAll('[data-room]')].map((n) => n.dataset.room),
   }))
   .catch((e) => ({ error: e.message }));

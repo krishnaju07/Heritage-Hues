@@ -58,7 +58,7 @@ export function BorderPresetsSection({ presetId, onApply }) {
       {groups.map((group) => (
         <div key={group.id} className="grid gap-1.5">
           <h4 className="type-eyebrow text-ink-subtle">{group.label}</h4>
-          <ul className="-mx-1.5 grid gap-0.5">
+          <ul className="-mx-1.5 grid grid-cols-1 gap-0.5">
             {group.presets.map((preset) => (
               <PresetStrip key={preset.id} preset={preset} applied={preset.id === presetId} onApply={onApply} />
             ))}

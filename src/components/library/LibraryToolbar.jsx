@@ -72,18 +72,28 @@ export function LibraryToolbar({
       />
 
       {searching ? (
-        <div className="scrollbar-none -mx-3 flex gap-1.5 overflow-x-auto px-3" role="group" aria-label="Filter results">
-          {SEARCH_KINDS.filter((k) => k.id === 'all' || counts[k.id] > 0 || kind === k.id).map((k) => (
-            <Chip key={k.id} pressed={kind === k.id} onClick={() => onKindChange(k.id)}>
-              {k.label}
-              <span className="tabular text-micro opacity-75">{counts[k.id] ?? 0}</span>
-            </Chip>
-          ))}
+        <div
+          className="scrollbar-none -mx-3 flex gap-1.5 overflow-x-auto px-3"
+          role="group"
+          aria-label="Filter results"
+        >
+          {SEARCH_KINDS.filter((k) => k.id === 'all' || counts[k.id] > 0 || kind === k.id).map(
+            (k) => (
+              <Chip key={k.id} pressed={kind === k.id} onClick={() => onKindChange(k.id)}>
+                {k.label}
+                <span className="tabular text-micro opacity-75">{counts[k.id] ?? 0}</span>
+              </Chip>
+            ),
+          )}
         </div>
       ) : null}
 
       {showTabs && !searching ? (
-        <div className="scrollbar-none -mx-3 flex gap-1.5 overflow-x-auto px-3" role="group" aria-label="Library sections">
+        <div
+          className="scrollbar-none -mx-3 flex gap-1.5 overflow-x-auto px-3"
+          role="group"
+          aria-label="Library sections"
+        >
           {LIBRARY_TABS.map((t) => (
             <Chip key={t.id} pressed={tabId === t.id} onClick={() => onTabChange(t.id)}>
               <t.icon aria-hidden size={14} strokeWidth={1.75} />

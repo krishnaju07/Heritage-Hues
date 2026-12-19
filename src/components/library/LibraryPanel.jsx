@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { PanelFrame, PanelHeader } from '@/components/layout/studio';
 import { useEditorStore } from '@/stores';
 import { cn } from '@/utils';
@@ -21,7 +21,13 @@ function TabContent({ tab, context }) {
       return <GarmentsView actions={actions} />;
     case 'motifs':
       return (
-        <MotifsView category={tab.category} previewColors={previewColors} actions={actions} targets={targets} onUsed={onUsed} />
+        <MotifsView
+          category={tab.category}
+          previewColors={previewColors}
+          actions={actions}
+          targets={targets}
+          onUsed={onUsed}
+        />
       );
     case 'borders':
       return <BordersView actions={actions} targets={targets} />;
@@ -48,17 +54,24 @@ function TabContent({ tab, context }) {
  * @param {'docked'|'sheet'} [props.variant='docked']
  * @param {string} [props.id]             element id (the rail's aria-controls)
  * @param {() => void} [props.onCollapse] shows the collapse button (docked)
+ * @param {(ref: { type: string, id: string }) => void} [props.onItemUsed] after a tile was used
  * @param {string} [props.className]
  */
-export function LibraryPanel({ variant = 'docked', id, onCollapse, className }) {
+export function LibraryPanel({ variant = 'docked', id, onCollapse, onItemUsed, className }) {
   const titleId = useId();
   const tabId = useEditorStore((s) => s.libraryTab);
   const setLibraryTab = useEditorStore((s) => s.setLibraryTab);
   const setLibrarySearch = useEditorStore((s) => s.setLibrarySearch);
-  const state = useLibraryPanelState();
+  const state = useLibraryPanelState({ onItemUsed });
   const tab = getLibraryTab(tabId);
   const { searching } = state;
   const docked = variant === 'docked';
+  const scrollRef = useRef(null);
+
+  // A new section (or a new search) starts at the top, not where the last one was scrolled.
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [tab.id, searching]);
 
   const body = (
     <>
@@ -69,7 +82,9 @@ export function LibraryPanel({ variant = 'docked', id, onCollapse, className }) 
         kind={state.kind}
         onKindChange={state.setKind}
         counts={state.counts}
-        showColorMode={(searching && state.counts.motif > 0) || (!searching && tab.view === 'motifs')}
+        showColorMode={
+          (searching && state.counts.motif > 0) || (!searching && tab.view === 'motifs')
+        }
         colorMode={state.colorMode}
         onColorModeChange={state.setColorMode}
         canPreviewPalette={state.canPreviewPalette}
@@ -102,7 +117,11 @@ export function LibraryPanel({ variant = 'docked', id, onCollapse, className }) 
 
   if (!docked) {
     return (
-      <div id={id} data-coach="library" className={cn('flex min-h-0 flex-col', className)}>
+      <div
+        id={id}
+        data-coach="library"
+        className={cn('@container flex min-h-0 flex-col', className)}
+      >
         {body}
       </div>
     );
@@ -114,7 +133,8 @@ export function LibraryPanel({ variant = 'docked', id, onCollapse, className }) 
       data-coach="library"
       side="left"
       labelledBy={titleId}
-      className={cn('w-panel', className)}
+      bodyRef={scrollRef}
+      className={cn('@container w-panel', className)}
       header={
         <PanelHeader
           eyebrow="Library"

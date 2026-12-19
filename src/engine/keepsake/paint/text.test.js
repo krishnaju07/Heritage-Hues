@@ -58,6 +58,11 @@ describe('wrapText', () => {
     for (const line of lines) expect(measureLine(ctx, line, font)).toBeLessThanOrEqual(40);
   });
 
+  it('drops a trailing separator before the ellipsis', () => {
+    const { lines } = wrapText(ctx, 'Wool · Silk · Leather · Linen', 60, 1, font);
+    expect(lines[0]).toBe('Wool…');
+  });
+
   it('cuts a single word that is wider than the line', () => {
     const { lines, cut } = wrapText(ctx, 'Kalamkariwallah', 40, 1, font);
     expect(cut).toBe(true);

@@ -38,7 +38,7 @@ export const CLASSIC_BORDERS = [
     background: null,
     outer: edgeLine(false),
     inner: edgeLine('#1f2c55', 2, 0),
-    layers: [['geometric-scallop', { size: 0.62, spacing: 0, offset: 0.16 }]],
+    layers: [['geometric-scallop', { size: 0.6, spacing: 0, offset: -0.2 }]],
   }),
   borderPreset({
     id: 'classic-picot',

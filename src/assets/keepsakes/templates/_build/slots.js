@@ -87,7 +87,7 @@ export const line = (rect, props = {}) =>
   text('line', { font: 'serif', weight: 400, italic: true, size: 0.03, minMm: 2.2, maxMm: 4.2, color: 'muted', lineHeight: 1.2 }, rect, props);
 
 /**
- * Small caps label. content: 'season' | 'garment' | 'garment-season' | 'front' | 'back'.
+ * Small caps label. content: 'season' | 'season-only' | 'garment' | 'garment-season' | 'front' | 'back'.
  */
 export const eyebrow = (rect, content, props = {}) => text('eyebrow', { ...EYEBROW, size: 0.02, color: 'goldText', content }, rect, props);
 
@@ -100,7 +100,10 @@ export const seasonTag = (rect, props = {}) =>
     props,
   );
 
-/** FABRIC / DETAILS block: caps serif heading over serif body. content: 'fabric' | 'details'. */
+/**
+ * FABRIC / DETAILS block: caps serif heading over serif body.
+ * content: 'fabric' | 'details' | 'notes' (both, flowing one after the other).
+ */
 export const label = (rect, content, props = {}) =>
   text(
     'label',

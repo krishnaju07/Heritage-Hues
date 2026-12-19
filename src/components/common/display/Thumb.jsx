@@ -5,7 +5,8 @@ const ASPECTS = { square: 'aspect-square', portrait: 'aspect-[4/5]', landscape: 
 
 /**
  * Square preview tile for libraries and pickers (motifs, prints, garments,
- * borders). Hover lifts it 2 px; selected = 2 px burgundy ring with a gold
+ * borders). Hover lifts it 2 px; selected = 2 px primary ring (primary-text
+ * tone, so it keeps 3:1 contrast in dark mode) with a gold
  * corner tick; focus shows the gold ring. A button with aria-pressed when
  * `selected` is a boolean. Extra props (draggable, onDragStart, onContextMenu,
  * onKeyDown …) pass through, so tiles can be drag sources.
@@ -51,7 +52,7 @@ export function Thumb({
           'transition-[transform,box-shadow] duration-150 ease-out-quint',
           'group-hover/thumb:shadow-panel motion-safe:group-hover/thumb:-translate-y-0.5 group-disabled/thumb:translate-y-0 group-disabled/thumb:opacity-50',
           // Outline with an offset keeps a gap between the 2 px ring and the artwork.
-          selected && 'outline-2 outline-offset-2 outline-primary',
+          selected && 'outline-2 outline-offset-2 outline-primary-text',
           ASPECTS[aspect] ?? ASPECTS.square,
           mediaClassName,
         )}

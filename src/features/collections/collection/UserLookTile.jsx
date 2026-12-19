@@ -27,7 +27,7 @@ export function UserLookTile({ meta, number, menu, handle, dragging = false }) {
     <article
       aria-labelledby={headingId}
       className={cn(
-        'group grid gap-3 rounded-md transition-[opacity,transform] duration-200 ease-out-quint',
+        'group grid grid-cols-1 gap-3 rounded-md transition-[opacity,transform] duration-200 ease-out-quint',
         dragging && 'opacity-40',
         lifted && 'outline-2 outline-offset-4 outline-accent motion-safe:-translate-y-1',
       )}
@@ -48,7 +48,7 @@ export function UserLookTile({ meta, number, menu, handle, dragging = false }) {
             aria-describedby={handle.describedBy}
             aria-pressed={lifted}
             onKeyDown={handle.onKeyDown}
-            className="-ml-1.5 grid size-8 shrink-0 cursor-grab place-items-center rounded-sm text-ink-subtle hover:bg-sunken hover:text-ink active:cursor-grabbing aria-pressed:bg-accent-soft aria-pressed:text-accent-text pointer-coarse:size-11"
+            className="-ml-1.5 hidden size-8 shrink-0 cursor-grab place-items-center sm:grid rounded-sm text-ink-subtle hover:bg-sunken hover:text-ink active:cursor-grabbing aria-pressed:bg-accent-soft aria-pressed:text-accent-text pointer-coarse:size-11"
           >
             <GripVertical aria-hidden="true" size={16} strokeWidth={1.75} />
           </button>

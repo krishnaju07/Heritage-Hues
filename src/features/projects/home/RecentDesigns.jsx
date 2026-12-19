@@ -29,7 +29,7 @@ export function RecentDesigns({ projects, total }) {
         </div>
         <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-4">
           {projects.map((project) => (
-            <li key={project.id}>
+            <li key={project.id} className="min-w-0">
               <ProjectTile project={project} />
             </li>
           ))}

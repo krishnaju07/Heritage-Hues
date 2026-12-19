@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useIsPresent } from 'framer-motion';
 import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
 import { Button } from '../buttons/Button.jsx';
 import { IconButton } from '../buttons/IconButton.jsx';
@@ -20,6 +20,7 @@ const TONES = {
 export function ToastItem({ toast, paused, onDismiss }) {
   const { id, tone, title, description, action, duration, revision } = toast;
   const remainingRef = useRef(duration);
+  const isPresent = useIsPresent();
   const { reduced, transition, distance } = useReducedMotionSafe();
   const look = TONES[tone] ?? TONES.info;
   const Icon = look.icon;
@@ -46,9 +47,12 @@ export function ToastItem({ toast, paused, onDismiss }) {
       exit={{ opacity: 0, scale: reduced ? 1 : 0.96, transition: transition('fast') }}
       transition={transition('base')}
       data-tone={tone}
+      // A toast fading out can no longer be focused or pressed.
+      data-state={isPresent ? 'open' : 'closing'}
+      inert={!isPresent || undefined}
       className={cx(
         'pointer-events-auto relative flex gap-3 overflow-hidden rounded-md border border-line bg-raised py-3 pl-4 pr-2 shadow-float',
-        "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:content-['']",
+        "before:absolute before:inset-y-0 before:left-0 before:w-0.75 before:content-['']",
         look.bar,
       )}
     >

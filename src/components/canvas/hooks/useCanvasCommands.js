@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import { getRegionMeta, getBorderMeta } from '@/assets/garments';
 import { getMotif } from '@/assets/motifs';
 import { useToast } from '@/components/common';
-import { getSourceAspect } from '@/engine/motif';
-import { projectActions, useEditorStore, useLibraryStore } from '@/stores';
+import { createResolvers, getSourceAspect } from '@/engine/motif';
+import { getLibraryAsset, projectActions, useEditorStore, useLibraryStore } from '@/stores';
 import { AppError } from '@/utils';
 import { placeDroppedSource } from '../lib/dropPlacement.js';
 import { selectedMotifIds } from '../lib/selection.js';
@@ -12,6 +12,8 @@ import { runMenuCommand } from '../menuCommands.js';
 import { commitViewportToEditor } from './useEditorViewportSync.js';
 
 const editor = () => useEditorStore.getState();
+// Reads the library store directly, so a file uploaded a moment ago already resolves.
+const liveResolvers = createResolvers({ getAsset: getLibraryAsset });
 
 /**
  * Every write the canvas makes: editor UI state (selection, hover, viewport,
@@ -23,7 +25,7 @@ const editor = () => useEditorStore.getState();
  */
 export function useCanvasCommands(model) {
   const toast = useToast();
-  const { getLatest, resolvers } = model;
+  const { getLatest } = model;
 
   return useMemo(() => {
     const view = () => getLatest().view;
@@ -31,7 +33,7 @@ export function useCanvasCommands(model) {
     const placeAt = (source, garmentPoint, name) => {
       const latest = getLatest();
       const point = snapPointToGrid(garmentPoint, latest.grid);
-      const box = placeDroppedSource({ point, aspect: getSourceAspect(source, resolvers) });
+      const box = placeDroppedSource({ point, aspect: getSourceAspect(source, liveResolvers) });
       const id = projectActions.addMotif(latest.view, { source, name, ...box });
       if (!id) {
         toast.error(new AppError('canvas/motif-limit', 'This side of the garment already holds the most motifs it can. Remove one to add another.'));
@@ -110,5 +112,5 @@ export function useCanvasCommands(model) {
       /** Run a context-menu command for the target the menu opened on. */
       runMenu: (id, target, viewport) => runMenuCommand(id, { target, latest: getLatest(), viewport, toast }),
     };
-  }, [getLatest, resolvers, toast]);
+  }, [getLatest, toast]);
 }

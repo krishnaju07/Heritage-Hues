@@ -156,7 +156,7 @@ export function ColorPicker({
             autoComplete="off"
             maxLength={7}
             placeholder={allowNone ? 'None' : '000000'}
-            className="min-w-0 flex-1 bg-transparent font-medium uppercase tabular text-ink outline-none placeholder:text-ink-subtle focus-visible:outline-none"
+            className="h-full min-w-0 flex-1 bg-transparent font-medium uppercase tabular text-ink outline-none placeholder:text-ink-subtle focus-visible:outline-none"
           />
           <span aria-hidden="true" className="size-4 shrink-0 rounded-xs shadow-hairline ring-1 ring-inset ring-ink/10" style={{ backgroundColor: hex ?? 'transparent' }} />
         </label>

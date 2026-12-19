@@ -65,7 +65,7 @@ export function ProjectTitleField({
       {/* Sizer: an invisible copy of the text gives the input its width. */}
       <span
         aria-hidden
-        className="invisible col-start-1 row-start-1 overflow-hidden whitespace-pre px-2 text-body font-medium"
+        className="invisible col-start-1 row-start-1 overflow-hidden whitespace-pre border border-transparent pl-2 pr-2.5 text-body font-medium"
       >
         {shown || 'Untitled design'}
       </span>

@@ -18,7 +18,12 @@ export function UploadDropZone({ onFiles, onReject, progress }) {
   const inputRef = useRef(null);
   const hintId = useId();
   const busy = progress !== null;
-  const { isOver, dropProps } = useFileDrop({ accept: UPLOAD_ACCEPT, onFiles, onReject, disabled: busy });
+  const { isOver, dropProps } = useFileDrop({
+    accept: UPLOAD_ACCEPT,
+    onFiles,
+    onReject,
+    disabled: busy,
+  });
 
   return (
     <div
@@ -32,14 +37,17 @@ export function UploadDropZone({ onFiles, onReject, progress }) {
       {busy ? (
         <div role="status" className="space-y-2 text-left">
           <p className="truncate text-label text-ink">
-            Adding {progress.done + 1} of {progress.total}: <span className="text-ink-muted">{progress.name}</span>
+            Adding {progress.done + 1} of {progress.total}:{' '}
+            <span className="text-ink-muted">{progress.name}</span>
           </p>
           <ProgressBar value={progress.done / progress.total} label="Upload progress" hideLabel />
         </div>
       ) : (
         <>
           <ImageUp aria-hidden size={22} strokeWidth={1.5} className="mx-auto text-accent-text" />
-          <p className="mt-2 text-body font-medium text-ink">{isOver ? 'Drop to add' : 'Drop your artwork here'}</p>
+          <p className="mt-2 text-body font-medium text-ink">
+            {isOver ? 'Drop to add' : 'Drop your artwork here'}
+          </p>
           <p id={hintId} className="mt-0.5 text-label text-ink-muted">
             PNG, JPG, WebP or SVG, up to 10 MB. Transparent PNGs and SVGs recolour best.
           </p>
@@ -63,7 +71,10 @@ export function UploadDropZone({ onFiles, onReject, progress }) {
             aria-hidden
             onChange={(event) => {
               // "All files" in the picker bypasses `accept`; sort them the same way as drops.
-              const { accepted, rejected } = partitionFiles(Array.from(event.target.files ?? []), UPLOAD_ACCEPT);
+              const { accepted, rejected } = partitionFiles(
+                Array.from(event.target.files ?? []),
+                UPLOAD_ACCEPT,
+              );
               event.target.value = '';
               if (accepted.length > 0) onFiles(accepted);
               if (rejected.length > 0) onReject(rejected);

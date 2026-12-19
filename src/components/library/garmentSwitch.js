@@ -37,7 +37,9 @@ export function garmentSwitchLosses(project, currentGarment, nextGarment) {
 /** "Front body, Collar and 2 more" for the confirmation text. */
 export function summariseLabels(labels, max = 3) {
   if (labels.length <= max) {
-    return labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}` : (labels[0] ?? '');
+    return labels.length > 1
+      ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}`
+      : (labels[0] ?? '');
   }
   return `${labels.slice(0, max).join(', ')} and ${labels.length - max} more`;
 }

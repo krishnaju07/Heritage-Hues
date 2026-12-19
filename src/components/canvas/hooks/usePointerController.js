@@ -181,6 +181,9 @@ export function usePointerController(options) {
       if (gestureRef.current || !onArtwork(event)) return;
       if (event.button === 2) return; // context menu has its own event
       const ctx = opts.current.getContext();
+      // Konva cancels the mouse events that would focus the canvas, so focus it here; the
+      // marker hides the keyboard focus ring until a key is pressed.
+      container.dataset.pointerFocus = '';
       container.focus({ preventScroll: true });
       opts.current.viewport.stopAnimation();
 
@@ -337,21 +340,19 @@ export function usePointerController(options) {
       }
     };
 
-    container.addEventListener('pointerdown', onPointerDown);
-    container.addEventListener('pointermove', onPointerMove);
-    container.addEventListener('pointerup', onPointerUp);
-    container.addEventListener('pointercancel', onPointerCancel);
-    container.addEventListener('pointerleave', onPointerLeave);
-    container.addEventListener('dblclick', onDoubleClick);
+    const listeners = {
+      pointerdown: onPointerDown,
+      pointermove: onPointerMove,
+      pointerup: onPointerUp,
+      pointercancel: onPointerCancel,
+      pointerleave: onPointerLeave,
+      dblclick: onDoubleClick,
+    };
+    for (const [type, fn] of Object.entries(listeners)) container.addEventListener(type, fn);
     window.addEventListener('keydown', onKeyDown, true);
     return () => {
       cancelAnimationFrame(hoverFrameRef.current);
-      container.removeEventListener('pointerdown', onPointerDown);
-      container.removeEventListener('pointermove', onPointerMove);
-      container.removeEventListener('pointerup', onPointerUp);
-      container.removeEventListener('pointercancel', onPointerCancel);
-      container.removeEventListener('pointerleave', onPointerLeave);
-      container.removeEventListener('dblclick', onDoubleClick);
+      for (const [type, fn] of Object.entries(listeners)) container.removeEventListener(type, fn);
       window.removeEventListener('keydown', onKeyDown, true);
     };
     // Everything except the element is read through `opts`, so listeners bind once per element.

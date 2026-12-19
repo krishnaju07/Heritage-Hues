@@ -1,5 +1,5 @@
+import { BrandLockup } from '@/components/brand';
 import { SEASONS } from '@/constants';
-import { cn } from '@/utils';
 
 /** Splits a free-text list ("Silk · Cotton-linen", "Silk, linen") into display items. */
 export function splitList(text) {
@@ -33,7 +33,7 @@ function Block({ label, text }) {
  * @param {string|null} props.lookNumber    two digits when the design sits in a collection
  * @param {string|null} props.collectionName
  * @param {string} props.titleId
- * @param {boolean} [props.compact]          single-view slides show the heading only
+ * @param {string|null} [props.viewLabel]   single-view slides: "Front view" / "Back view" instead of the full text
  */
 export function PresentLookText({
   project,
@@ -41,8 +41,9 @@ export function PresentLookText({
   lookNumber,
   collectionName,
   titleId,
-  compact = false,
+  viewLabel = null,
 }) {
+  const compact = viewLabel !== null;
   const look = project.look ?? {};
   const season = SEASONS.find((s) => s.id === look.season)?.label ?? null;
   const palette = Array.isArray(project.palette) ? project.palette : [];
@@ -61,6 +62,10 @@ export function PresentLookText({
           project.name
         )}
       </h2>
+
+      {compact ? (
+        <p className="type-serif mt-4 text-lede italic text-ink-muted">{viewLabel}</p>
+      ) : null}
 
       {!compact ? (
         <div className="scrollbar-thin mt-6 min-h-0 flex-1 space-y-6 overflow-y-auto pr-1">
@@ -96,15 +101,14 @@ export function PresentLookText({
         </div>
       ) : null}
 
-      {season ? (
-        <p
-          className={cn(
-            'type-serif mt-auto pt-6 text-right text-lede uppercase tracking-[0.12em] text-accent-text',
-          )}
-        >
-          {season}
-        </p>
-      ) : null}
+      <div className="mt-auto flex items-end justify-between gap-4 border-t border-line pt-5">
+        <BrandLockup size="sm" />
+        {season ? (
+          <p className="type-serif text-lede uppercase tracking-[0.12em] text-accent-text">
+            {season}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -164,6 +164,21 @@ export function normalizeDesignOptions(options, context) {
   };
 }
 
+/** Long side, in pixels, a preview render should reach to stay crisp on the preview plate. */
+export const PREVIEW_LONG_SIDE = 640;
+
+/**
+ * Resolution for the on-screen preview. 1× everywhere except motifs placed on the design,
+ * which are small in garment units and are rendered larger so the preview stays sharp.
+ */
+export function previewScaleFor(options, context) {
+  if (options.target !== 'motif' || options.motif?.kind !== 'placed') return 1;
+  const placed = context.placedMotifs.find((m) => m.id === options.motif.instanceId);
+  if (!placed) return 1;
+  const long = Math.max(placed.width, placed.height);
+  return clamp(Math.ceil(PREVIEW_LONG_SIDE / long), LIMITS.exportScale.min, LIMITS.exportScale.max);
+}
+
 /** The selected motif's display name and width/height ratio. */
 export function describeMotifChoice(choice, context) {
   if (choice?.kind === 'placed') {

@@ -72,7 +72,7 @@ function FoldPlate({ garment, viewId }) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(art, 0, 0);
     ctx.globalCompositeOperation = 'multiply';
-    ctx.drawImage(getAmbientOcclusion(view, { width, height, scale }), 0, 0);
+    ctx.drawImage(getAmbientOcclusion(view, { width, height, scale }), 0, 0, width, height);
     drawGridCanvas(ctx, field.shade, { cell: field.cell, scale });
     ctx.globalCompositeOperation = 'screen';
     drawGridCanvas(ctx, field.light, { cell: field.cell, scale });

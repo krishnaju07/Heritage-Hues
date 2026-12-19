@@ -81,7 +81,10 @@ function Studio({ session }) {
   if (!project || !garment) return <EditorSkeleton />;
 
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden bg-app text-ink" {...drop.dropProps}>
+    <div
+      className="relative flex h-dvh flex-col overflow-hidden bg-app text-ink"
+      {...drop.dropProps}
+    >
       {chrome ? (
         <StudioTopBar
           layout={layout}
@@ -97,19 +100,35 @@ function Studio({ session }) {
         />
       ) : null}
 
-      {layout === 'phone' ? <PhoneStudio chrome={chrome} /> : <StudioWorkspace layout={layout} chrome={chrome} />}
+      {layout === 'phone' ? (
+        <PhoneStudio chrome={chrome} />
+      ) : (
+        <StudioWorkspace layout={layout} chrome={chrome} />
+      )}
 
-      {mode === 'preview' ? <PreviewBar projectName={project.name} onExit={() => setMode('edit')} /> : null}
-      {mode === 'present' ? <PresentMode project={project} garment={garment} onExit={() => setMode('edit')} /> : null}
+      {mode === 'preview' ? (
+        <PreviewBar projectName={project.name} onExit={() => setMode('edit')} />
+      ) : null}
+      {mode === 'present' ? (
+        <PresentMode project={project} garment={garment} onExit={() => setMode('edit')} />
+      ) : null}
 
-      <ExportStudio open={ui.exportDialog.open} onClose={ui.closeExport} initialTab={ui.exportDialog.tab} />
+      <ExportStudio
+        open={ui.exportDialog.open}
+        onClose={ui.closeExport}
+        initialTab={ui.exportDialog.tab}
+      />
       <NewProjectDialog
         open={ui.newProjectOpen}
         onClose={ui.closeNewProject}
         defaultCollectionId={project.collectionId}
         defaultGarmentId={project.garmentId}
       />
-      <ShortcutsDialog open={ui.shortcutsOpen} onClose={ui.closeShortcuts} onStartTour={onboarding.restart} />
+      <ShortcutsDialog
+        open={ui.shortcutsOpen}
+        onClose={ui.closeShortcuts}
+        onStartTour={onboarding.restart}
+      />
       {!ui.anyDialogOpen && chrome ? <CoachMarks onboarding={onboarding} /> : null}
       <FileDropOverlay visible={drop.isOver} />
     </div>

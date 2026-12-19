@@ -19,6 +19,7 @@ import {
   layered,
   line,
   petalRing,
+  polar,
   polygon,
   rect,
   sector,
@@ -262,11 +263,21 @@ export const ajrakhStarTile = defineMotif({
       const tri = (dir) =>
         polygon([
           [x, y],
-          [x + along[0] * 22 * dir + across[0] * 13, y + along[1] * 22 * dir + across[1] * 13],
-          [x + along[0] * 22 * dir - across[0] * 13, y + along[1] * 22 * dir - across[1] * 13],
+          [x + along[0] * 26 * dir + across[0] * 15, y + along[1] * 26 * dir + across[1] * 15],
+          [x + along[0] * 26 * dir - across[0] * 15, y + along[1] * 26 * dir - across[1] * 15],
         ]);
       return [tri(1), tri(-1)];
     };
+    /** Chevron on an axis of a junction, pointing back at it: the red cross lattice of Archive 06. */
+    const chevron = ([jx, jy], a) =>
+      polygon([
+        polar(jx, jy, 40, a - 14),
+        polar(jx, jy, 26, a),
+        polar(jx, jy, 40, a + 14),
+        polar(jx, jy, 46, a + 9),
+        polar(jx, jy, 34, a),
+        polar(jx, jy, 46, a - 9),
+      ]);
     const junctions = [
       [0, 0],
       [200, 0],
@@ -296,6 +307,7 @@ export const ajrakhStarTile = defineMotif({
       fill(circle(100, 100, 9), 'ink'),
       fill(circle(100, 100, 5), 'accent'),
       ...mids.flatMap(([x, y, a]) => [fill(bowTie(x, y, a), 'accent')]),
+      fill(junctions.flatMap((j) => [0, 90, 180, 270].map((a) => chevron(j, a))), 'accent'),
       ...junctions.flatMap(([x, y]) => [
         fill(petalsAt(x, y, 8, 21, 8.4, 0, 'round'), 'accent'),
         fill(circle(x, y, 7.4), 'ink'),

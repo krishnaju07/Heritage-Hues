@@ -18,6 +18,7 @@ import { cn } from '@/utils';
  * @param {string} [props.bodyClassName]
  * @param {import('react').ReactNode} props.children
  * @param {import('react').Ref<HTMLElement>} [props.ref]
+ * @param {import('react').Ref<HTMLDivElement>} [props.bodyRef]  the scroll area (e.g. to reset its scroll)
  */
 export function PanelFrame({
   as: Tag = 'aside',
@@ -31,6 +32,7 @@ export function PanelFrame({
   bodyClassName,
   children,
   ref,
+  bodyRef,
   ...rest
 }) {
   return (
@@ -49,6 +51,7 @@ export function PanelFrame({
       {header}
       {scroll ? (
         <div
+          ref={bodyRef}
           className={cn(
             'scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain',
             bodyClassName,

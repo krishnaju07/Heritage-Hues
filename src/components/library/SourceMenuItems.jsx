@@ -14,18 +14,28 @@ export function useSourceTargets() {
   const selection = useEditorStore((s) => s.selection);
   const view = useEditorStore((s) => (s.view === 'back' ? 'back' : 'front'));
   const garmentId = project?.garmentId;
-  const { regionId, slotId } = resolveTargets({ project, garment: getGarment(garmentId), selection, view });
+  const { regionId, slotId } = resolveTargets({
+    project,
+    garment: getGarment(garmentId),
+    selection,
+    view,
+  });
   const selectionType = selection?.type ?? 'none';
   const regionLabel = regionId ? (getRegionMeta(garmentId, regionId)?.label ?? 'region') : null;
   const borderLabel = slotId ? (getBorderMeta(garmentId, slotId)?.label ?? 'border') : null;
   // Stable while the labels hold, so memoised tiles skip re-rendering.
-  return useMemo(() => ({ selectionType, regionLabel, borderLabel }), [selectionType, regionLabel, borderLabel]);
+  return useMemo(
+    () => ({ selectionType, regionLabel, borderLabel }),
+    [selectionType, regionLabel, borderLabel],
+  );
 }
 
 /** Screen-reader hint for what pressing a motif tile does with the current selection. */
 export function sourceActionHint({ selectionType, regionLabel, borderLabel }) {
-  if (selectionType === 'region' && regionLabel) return `Press to print it on the ${regionLabel.toLowerCase()}.`;
-  if (selectionType === 'border' && borderLabel) return `Press to use it in the ${borderLabel.toLowerCase()}.`;
+  if (selectionType === 'region' && regionLabel)
+    return `Press to print it on the ${regionLabel.toLowerCase()}.`;
+  if (selectionType === 'border' && borderLabel)
+    return `Press to use it in the ${borderLabel.toLowerCase()}.`;
   return 'Press to add it to the garment, or drag it into place.';
 }
 
@@ -53,7 +63,11 @@ export function SourceMenuItems({ source, colors = null, name, actions, targets,
       <MenuItem
         icon={PaintBucket}
         disabled={!targets.regionLabel}
-        description={targets.regionLabel ? `As a repeat on the ${targets.regionLabel.toLowerCase()}` : undefined}
+        description={
+          targets.regionLabel
+            ? `As a repeat on the ${targets.regionLabel.toLowerCase()}`
+            : undefined
+        }
         onSelect={run(actions.fillRegion)}
       >
         {targets.selectionType === 'region' ? 'Fill selected region' : 'Fill the main body'}
@@ -61,7 +75,11 @@ export function SourceMenuItems({ source, colors = null, name, actions, targets,
       <MenuItem
         icon={Frame}
         disabled={!targets.borderLabel}
-        description={targets.borderLabel ? `Along the ${targets.borderLabel.toLowerCase()}` : 'No border on this side'}
+        description={
+          targets.borderLabel
+            ? `Along the ${targets.borderLabel.toLowerCase()}`
+            : 'No border on this side'
+        }
         onSelect={run(actions.decorateBorder)}
       >
         {targets.selectionType === 'border' ? 'Use in selected border' : 'Use in a border'}

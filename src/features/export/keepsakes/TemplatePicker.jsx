@@ -23,7 +23,8 @@ export function TemplatePicker({ templates, value, onChange, thumbnails, aspect,
   return (
     <div role="radiogroup" aria-labelledby={labelledBy} className="grid grid-cols-2 gap-2">
       {templates.map((template) => {
-        const descriptionId = `${name}-${template.id}`;
+        const nameId = `${name}-${template.id}-name`;
+        const descriptionId = `${name}-${template.id}-description`;
         const url = thumbnails[template.id];
         return (
           <ChoiceCard
@@ -33,6 +34,7 @@ export function TemplatePicker({ templates, value, onChange, thumbnails, aspect,
             checked={template.id === value}
             onSelect={onChange}
             disabled={disabled}
+            labelledBy={nameId}
             describedBy={descriptionId}
             className="flex-col gap-2 p-2"
           >
@@ -44,7 +46,9 @@ export function TemplatePicker({ templates, value, onChange, thumbnails, aspect,
               )}
             </span>
             <span className="px-0.5">
-              <span className="block text-label font-medium text-ink">{template.name}</span>
+              <span id={nameId} className="block text-label font-medium text-ink">
+                {template.name}
+              </span>
               <span id={descriptionId} className="line-clamp-2 block text-micro text-ink-subtle">
                 {template.description}
               </span>

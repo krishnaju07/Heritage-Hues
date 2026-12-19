@@ -49,7 +49,14 @@ function RenameForm({ item, onRename, onClose }) {
 
   return (
     <form id={formId} onSubmit={submit} className="space-y-4">
-      <TextField label="Name" value={name} onValueChange={setName} maxLength={NAME_LIMIT} autoFocus data-autofocus />
+      <TextField
+        label="Name"
+        value={name}
+        onValueChange={setName}
+        maxLength={NAME_LIMIT}
+        autoFocus
+        data-autofocus
+      />
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>
           Cancel

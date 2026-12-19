@@ -80,8 +80,9 @@ describe('motif library', () => {
 
     it('has non-empty, valid path data inside its viewBox', () => {
       const [w, h] = motif.size;
-      const slackX = motif.continuous ? w * 0.25 : 3;
-      const slackY = motif.tileable ? h * 0.25 : 3;
+      // Tiles draw edge ornaments whole (the neighbouring tile completes them), so they may spill.
+      const slackX = motif.continuous ? w * 0.35 : 3;
+      const slackY = motif.tileable ? h * 0.35 : 3;
       expect(motif.shapes.length).toBeGreaterThan(0);
       for (const shape of motif.shapes) {
         expect(shape.d.length).toBeGreaterThan(5);

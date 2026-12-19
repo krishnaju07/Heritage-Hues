@@ -23,6 +23,7 @@ describe('placeCoachCard', () => {
     const p = placeCoachCard({ top: 56, left: 344, width: 800, height: 844 }, card, viewport);
     expect(p.side).toBe('inside');
     expect(p.top).toBe(56 + COACH_GAP * 2);
+    expect(p.left).toBe(344 + COACH_GAP * 2);
   });
 
   it('falls back to above a bottom tab on a phone and stays on screen', () => {

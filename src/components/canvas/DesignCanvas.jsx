@@ -20,6 +20,7 @@ import { describeSelection, selectedMotifIds } from './lib/selection.js';
 import { screenToGarment } from './lib/viewportMath.js';
 import { ArtboardPlate } from './parts/ArtboardPlate.jsx';
 import { ArtworkLayer } from './parts/ArtworkLayer.jsx';
+import { BorderHighlightLayer } from './parts/BorderHighlightLayer.jsx';
 import { CanvasMenuItems } from './parts/CanvasMenuItems.jsx';
 import { CanvasStatus, DropIndicator } from './parts/CanvasMessages.jsx';
 import { CompareLayer } from './parts/CompareLayer.jsx';
@@ -28,6 +29,7 @@ import { HoverChip } from './parts/HoverChip.jsx';
 import { InteractionLayer } from './parts/InteractionLayer.jsx';
 import { Loupe } from './parts/Loupe.jsx';
 
+const FOCUS_RING_KEYS = /^(Arrow(Up|Down|Left|Right)|F10|ContextMenu|Tab)$/;
 const zoomBucket = (zoom) => 2 ** Math.ceil(Math.log2(Math.max(0.125, zoom || 0)));
 const devicePixelRatio = () => (typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, 3));
 
@@ -149,11 +151,19 @@ export function DesignCanvas({ className, insets, children }) {
       aria-roledescription="design canvas"
       aria-label={`${garment?.name ?? 'Garment'} design canvas, ${view} view`}
       aria-describedby={statusId}
-      onKeyDown={onKeyDown}
+      onKeyDown={(event) => {
+        // Keys that act on the canvas itself bring the focus ring back (shortcuts like ⌘Z do not).
+        if (FOCUS_RING_KEYS.test(event.key)) delete event.currentTarget.dataset.pointerFocus;
+        onKeyDown(event);
+      }}
+      onBlur={(event) => {
+        if (event.target === event.currentTarget) delete event.currentTarget.dataset.pointerFocus;
+      }}
       {...drop.handlers}
       className={cn(
-        'absolute inset-0 touch-none select-none overflow-hidden bg-dotgrid outline-none',
-        'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+        'absolute inset-0 touch-none select-none overflow-hidden bg-dotgrid outline-hidden',
+        'focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus',
+        'data-pointer-focus:focus-visible:outline-hidden',
       )}
     >
       <ArtboardPlate viewport={viewport} transparent={project?.stage?.background === 'transparent'} loading={!artwork.layers} />
@@ -169,10 +179,10 @@ export function DesignCanvas({ className, insets, children }) {
             missingColor={colors.inkMuted}
           />
           {compare.active ? <CompareLayer ref={compareLayerRef} canvas={extras.original.canvas} positionRef={extras.comparePositionRef} /> : null}
+          {editing ? <BorderHighlightLayer hover={hover} selection={selection} garmentView={garmentView} project={project} colors={colors} /> : null}
           {editing ? (
             <InteractionLayer
               ref={interactionRef}
-              project={project}
               garmentView={garmentView}
               motifs={motifs}
               selection={selection}

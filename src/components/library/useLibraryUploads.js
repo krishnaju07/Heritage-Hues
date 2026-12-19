@@ -5,7 +5,14 @@ import { useLibraryStore } from '@/stores';
 import { reportError, sanitizeText } from '@/utils';
 
 /** File-picker / drop-zone accept list: the upload MIME types plus their extensions. */
-export const UPLOAD_ACCEPT = Object.freeze([...Object.keys(UPLOAD_TYPES), '.png', '.jpg', '.jpeg', '.webp', '.svg']);
+export const UPLOAD_ACCEPT = Object.freeze([
+  ...Object.keys(UPLOAD_TYPES),
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.svg',
+]);
 
 /** Most files taken from one drop or pick, so a stray folder drag cannot queue hundreds. */
 export const UPLOAD_BATCH_LIMIT = 12;
@@ -28,7 +35,9 @@ export function useLibraryUploads() {
       const list = all.slice(0, UPLOAD_BATCH_LIMIT);
       if (list.length === 0) return [];
       if (all.length > list.length) {
-        toast.info(`Adding the first ${UPLOAD_BATCH_LIMIT} files. Drop the rest in a second batch.`);
+        toast.info(
+          `Adding the first ${UPLOAD_BATCH_LIMIT} files. Drop the rest in a second batch.`,
+        );
       }
       const added = [];
       for (const [index, file] of list.entries()) {
@@ -55,7 +64,8 @@ export function useLibraryUploads() {
       if (!rejected?.length) return;
       const names = rejected.map((r) => sanitizeText(r.file?.name ?? '', 40)).filter(Boolean);
       toast.error({
-        title: rejected.length === 1 ? 'That file type isn’t supported' : 'Some files aren’t supported',
+        title:
+          rejected.length === 1 ? 'That file type isn’t supported' : 'Some files aren’t supported',
         description: `${names.slice(0, 3).join(', ')}${names.length > 3 ? '…' : ''} — use PNG, JPG, WebP or SVG artwork.`,
       });
     },

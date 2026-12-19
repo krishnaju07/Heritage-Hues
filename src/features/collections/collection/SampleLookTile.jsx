@@ -12,7 +12,7 @@ import { seasonLabel } from '../lib/looks.js';
 export function SampleLookTile({ look, collectionSlug }) {
   const headingId = `tile-look-${look.number}`;
   return (
-    <article aria-labelledby={headingId} className="group grid gap-3">
+    <article aria-labelledby={headingId} className="group grid grid-cols-1 gap-3">
       <Link
         to={`/collections/${collectionSlug}?view=editorial#look-${look.number}`}
         className="block overflow-hidden rounded-xs bg-sunken"

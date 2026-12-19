@@ -84,7 +84,8 @@ describe('KeepsakesTab print-ready gating', () => {
     const node = await renderTab({ printReadyKeepsakes: false, payments: false, emailGate: false });
     expect(headings(node)).toEqual(['Format', 'Design', 'Personalise']);
     expect(node.textContent).not.toMatch(/print-ready|300 dpi|bleed|PDF|price|buy|upgrade|email/i);
-    expect(buttons(node)).toEqual(expect.arrayContaining(['Download all formats', 'Download PNG']));
+    // The pack button carries a short phone label and the full label for wider screens.
+    expect(buttons(node)).toEqual(expect.arrayContaining(['All formatsDownload all formats', 'Download PNG']));
     expect(node.querySelectorAll('input[type="email"]')).toHaveLength(0);
   });
 

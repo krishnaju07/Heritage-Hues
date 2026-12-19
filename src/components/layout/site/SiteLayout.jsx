@@ -1,11 +1,8 @@
 import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { SiteFooter } from './SiteFooter.jsx';
 import { SiteHeader } from './SiteHeader.jsx';
 import { useDocumentTitle } from './useDocumentTitle.js';
-
-/* The first page of a visit keeps the browser's natural focus; later route changes move focus
-   to the new page's main landmark so screen readers announce it. */
-let hasRenderedPage = false;
 
 /**
  * Page frame for Home, Projects and Collections: skip link, header, main landmark, footer and
@@ -19,12 +16,14 @@ let hasRenderedPage = false;
  */
 export function SiteLayout({ title, onStartDesigning, children }) {
   const mainRef = useRef(null);
+  const { key } = useLocation();
   useDocumentTitle(title);
 
+  // The first page of a visit (router key 'default') keeps the browser's natural focus, so the
+  // skip link stays first; after a navigation, focus moves to the new page's main landmark.
   useEffect(() => {
-    if (hasRenderedPage) mainRef.current?.focus({ preventScroll: true });
-    hasRenderedPage = true;
-  }, []);
+    if (key !== 'default') mainRef.current?.focus({ preventScroll: true });
+  }, [key]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-app text-ink">

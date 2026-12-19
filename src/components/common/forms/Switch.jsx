@@ -38,7 +38,7 @@ export function Switch({ checked, onCheckedChange, label, description, disabled 
         // Labelled switches dim the whole row instead.
         label ? 'disabled:cursor-not-allowed' : 'disabled:cursor-not-allowed disabled:opacity-50',
         // Invisible extension to a 32 / 44 px hit area.
-        "after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[''] pointer-coarse:after:-inset-y-3.5",
+        "after:absolute after:-inset-x-1.5 after:-inset-y-2 after:content-[''] pointer-coarse:after:-inset-y-3.5",
       )}
       {...rest}
     >

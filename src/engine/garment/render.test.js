@@ -5,32 +5,21 @@ import { installMockCanvas } from './mockCanvas.fixture.js';
 
 const painted = vi.hoisted(() => []);
 
-vi.mock('@/engine/pattern', () => ({
-  isTilingRepeat: (repeat) => ['grid', 'half-drop', 'brick', 'diamond', 'mirror'].includes(repeat),
+vi.mock('@/engine/pattern', async (importOriginal) => ({
+  ...(await importOriginal()),
   paintPrintLayer: (ctx, { layer, bounds }) => {
     painted.push({ kind: 'print', id: layer.id, bounds });
     ctx.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
   },
-  releaseScratch: () => {},
 }));
 
-vi.mock('@/engine/border', () => {
-  const geometry = {
-    centerline: [[100, 670], [500, 670]],
-    outerEdge: [[100, 655], [500, 655]],
-    innerEdge: [[100, 685], [500, 685]],
-    bandPath: 'M100 655 L500 655 L500 685 L100 685 Z',
-    length: 400,
-  };
-  geometry.segments = [{ ...geometry, closed: false }];
-  return {
-    buildBorderGeometry: () => geometry,
-    paintBorder: (ctx, { viewBorder }) => {
-      painted.push({ kind: 'border', id: viewBorder.id });
-      ctx.fillRect(100, 655, 400, 30);
-    },
-  };
-});
+vi.mock('@/engine/border', async (importOriginal) => ({
+  ...(await importOriginal()),
+  paintBorder: (ctx, { viewBorder }) => {
+    painted.push({ kind: 'border', id: viewBorder.id });
+    ctx.fillRect(100, 655, 400, 30);
+  },
+}));
 
 vi.mock('@/assets/textures', () => ({
   getTexture: (id) => ({
@@ -65,13 +54,19 @@ const assets = {
 function render(options = {}) {
   const canvas = { width: 600, height: 750 };
   const calls = [];
+  const stack = [];
   const ctx = {
     canvas,
     calls,
     globalAlpha: 1,
     globalCompositeOperation: 'source-over',
-    save() {},
-    restore() {},
+    shadowBlur: 0,
+    save() {
+      stack.push([this.globalAlpha, this.globalCompositeOperation, this.shadowBlur]);
+    },
+    restore() {
+      [this.globalAlpha, this.globalCompositeOperation, this.shadowBlur] = stack.pop() ?? [1, 'source-over', 0];
+    },
     setTransform() {},
     translate() {},
     rotate() {},
@@ -92,13 +87,15 @@ function render(options = {}) {
 }
 
 const drawsOf = (calls, op) => calls.filter((c) => c.name === 'drawImage' && c.op === op);
+/** The cast shadow is a cached quarter-resolution canvas stretched over the artboard. */
+const isShadowDraw = (c) => c.name === 'drawImage' && c.args[0]?.width === 150 && c.args[3] === 600;
 const indexOf = (calls, predicate) => calls.findIndex(predicate);
 
 describe('renderGarment composite order', () => {
   it('draws stage → shadow → regions → borders → motifs → shade → light → texture → details', () => {
     const calls = render();
     const stage = indexOf(calls, (c) => c.name === 'fillRect');
-    const shadow = indexOf(calls, (c) => c.name === 'drawImage' && c.shadow > 0);
+    const shadow = indexOf(calls, isShadowDraw);
     const printedBody = indexOf(calls, (c, i) => i > shadow && c.name === 'drawImage' && c.args.length === 9);
     const sleeve = indexOf(calls, (c) => c.name === 'fill');
     const border = indexOf(calls, (c, i) => i > sleeve && c.name === 'drawImage' && c.args.length === 9);
@@ -138,11 +135,12 @@ describe('renderGarment layer flags', () => {
     expect(drawsOf(unshaded, 'screen')).toHaveLength(0);
     expect(drawsOf(unshaded, 'multiply').every((c) => c.args[0] === motifImage)).toBe(true);
     expect(drawsOf(render({ render: { layers: { texture: false } } }), 'soft-light')).toHaveLength(0);
+    painted.length = 0;
     render({ render: { layers: { borders: false, prints: false } } });
     expect(painted).toHaveLength(0);
     const noStage = render({ render: { layers: { stage: false, shadow: false } } });
     expect(noStage.some((c) => c.name === 'fillRect')).toBe(false);
-    expect(noStage.some((c) => c.shadow > 0)).toBe(false);
+    expect(noStage.some(isShadowDraw)).toBe(false);
   });
 
   it('renders a transparent stage without the backdrop', () => {

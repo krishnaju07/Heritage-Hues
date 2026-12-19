@@ -16,11 +16,29 @@ import { SavedTile } from './UploadsView.jsx';
  *   onUsed, assets, garmentId, textureId, swatchBase, borderPresetId }
  */
 export function LibraryEntryTile({ entry, context }) {
-  const { actions, targets, previewColors, onUsed, assets, garmentId, textureId, swatchBase, borderPresetId } = context;
+  const {
+    actions,
+    targets,
+    previewColors,
+    onUsed,
+    assets,
+    garmentId,
+    textureId,
+    swatchBase,
+    borderPresetId,
+  } = context;
   const item = entry.item;
   switch (entry.type) {
     case 'motif':
-      return <MotifTile motif={item} colors={previewColors} actions={actions} targets={targets} onUsed={onUsed} />;
+      return (
+        <MotifTile
+          motif={item}
+          colors={previewColors}
+          actions={actions}
+          targets={targets}
+          onUsed={onUsed}
+        />
+      );
     case 'asset':
       return (
         <SourceTile
@@ -45,13 +63,7 @@ export function LibraryEntryTile({ entry, context }) {
         />
       );
     case 'print':
-      return (
-        <PrintPresetTile
-          preset={item}
-          actions={actions}
-          targetLabel={targets.regionLabel}
-        />
-      );
+      return <PrintPresetTile preset={item} actions={actions} targetLabel={targets.regionLabel} />;
     case 'border':
       return (
         <BorderPresetTile
@@ -87,7 +99,8 @@ export function LibraryEntryTile({ entry, context }) {
 
 /** Grid layout per entry type: wide bands get full rows, garments and swatches two columns. */
 export function entryColumns(type) {
-  if (type === 'border') return 'grid-cols-1';
-  if (type === 'print' || type === 'texture' || type === 'garment') return 'grid-cols-2';
-  return 'grid-cols-3';
+  if (type === 'border') return 'grid-cols-1 @sm:grid-cols-2';
+  if (type === 'print' || type === 'texture' || type === 'garment')
+    return 'grid-cols-2 @sm:grid-cols-3';
+  return 'grid-cols-3 @sm:grid-cols-4';
 }

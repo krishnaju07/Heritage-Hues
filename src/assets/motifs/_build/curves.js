@@ -236,13 +236,19 @@ export function offsetContour(c, d, samples = 72) {
     area += p.x * q.y - q.x * p.y;
   });
   const sign = area > 0 ? 1 : -1;
-  const minDistance = Math.abs(d) * 0.94;
+  const minSquared = (Math.abs(d) * 0.94) ** 2;
   const kept = [];
   for (const p of sampleContour(c, samples)) {
     const a = toRad(p.angle);
-    const q = [p.x - Math.sin(a) * d * sign, p.y + Math.cos(a) * d * sign];
-    const clear = dense.every((o) => Math.hypot(o.x - q[0], o.y - q[1]) >= minDistance);
-    if (clear) kept.push(q);
+    const qx = p.x - Math.sin(a) * d * sign;
+    const qy = p.y + Math.cos(a) * d * sign;
+    let clear = true;
+    for (let k = 0; k < dense.length && clear; k += 1) {
+      const dx = dense[k].x - qx;
+      const dy = dense[k].y - qy;
+      clear = dx * dx + dy * dy >= minSquared;
+    }
+    if (clear) kept.push([qx, qy]);
   }
   return kept.length >= 8 ? smooth(kept) : null;
 }

@@ -1,4 +1,6 @@
 // Control characters and lone surrogates break XML/SVG serialisation and file names.
+// Matching them is the point of this pattern, so the rule is disabled for this line only.
+// eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\uFFFE\uFFFF]/g;
 
 /** Trim, strip control characters, collapse whitespace and cap length. */

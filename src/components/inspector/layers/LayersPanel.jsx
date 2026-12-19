@@ -45,11 +45,12 @@ export function LayersPanel({ ctx, actions }) {
     additive ? actions.toggleMotifSelection(id) : actions.select({ type: 'motifs', ids: [id] });
 
   return (
-    <div className="grid content-start">
+    <div className="grid grid-cols-1 content-start">
       <InspectorSection id="layers-motifs" title={`Motifs · ${view}`} summary={String(motifs.length)}>
         {rows.length === 0 ? (
           <EmptyState
             size="sm"
+            titleAs="h4"
             icon={Library}
             title="No placed motifs"
             description="Drag a motif from the library onto the garment, or press Enter on a library tile."
@@ -82,7 +83,7 @@ export function LayersPanel({ ctx, actions }) {
       </InspectorSection>
 
       <InspectorSection id="layers-pieces" title="Pieces" summary={String(regionIds.length)}>
-        <ul aria-label={`Garment pieces on the ${view} view`} className="grid gap-px">
+        <ul aria-label={`Garment pieces on the ${view} view`} className="grid grid-cols-1 gap-px">
           {regionIds.map((id) => {
             const style = project.regions[id];
             if (!style) return null;
@@ -103,7 +104,7 @@ export function LayersPanel({ ctx, actions }) {
       </InspectorSection>
 
       <InspectorSection id="layers-borders" title="Borders" summary={String(borderIds.length)}>
-        <ul aria-label={`Borders on the ${view} view`} className="grid gap-px">
+        <ul aria-label={`Borders on the ${view} view`} className="grid grid-cols-1 gap-px">
           {borderIds.map((id) => {
             const style = project.borders[id];
             if (!style) return null;

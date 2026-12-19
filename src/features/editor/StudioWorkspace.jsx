@@ -94,17 +94,31 @@ export function StudioWorkspace({ layout, chrome }) {
       {tablet ? (
         <AnimatePresence>
           {showLibrary ? (
-            <motion.div key="library" {...leftMotion} className="absolute inset-y-0 left-rail z-20 shadow-pop">
-              <LibraryPanel id={libraryId} onCollapse={() => openPanel('library', false)} className="h-full" />
+            <motion.div
+              key="library"
+              {...leftMotion}
+              className="absolute inset-y-0 left-rail z-20 shadow-pop"
+            >
+              <LibraryPanel
+                id={libraryId}
+                onCollapse={() => openPanel('library', false)}
+                className="h-full"
+              />
             </motion.div>
           ) : null}
         </AnimatePresence>
       ) : showLibrary ? (
-        <LibraryPanel id={libraryId} onCollapse={() => openPanel('library', false)} className="shrink-0" />
+        <LibraryPanel
+          id={libraryId}
+          onCollapse={() => openPanel('library', false)}
+          className="shrink-0"
+        />
       ) : null}
 
       <main aria-label="Design canvas" data-coach="canvas" className="relative min-w-0 flex-1">
-        <DesignCanvas className="absolute inset-0">{chrome ? <FloatingToolbar /> : null}</DesignCanvas>
+        <DesignCanvas className="absolute inset-0">
+          {chrome ? <FloatingToolbar /> : null}
+        </DesignCanvas>
         {chrome ? <div className={cn('absolute right-3 top-3 z-10')}>{inspectorToggle}</div> : null}
       </main>
 

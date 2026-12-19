@@ -77,7 +77,12 @@ export function LivePrintPreview({
       </div>
       <div className="mt-3 overflow-hidden rounded-md bg-workspace">
         {project ? (
-          <ProjectPreview project={project} view="front" width={300} className="scale-115 bg-transparent" />
+          <ProjectPreview
+            project={project}
+            view="front"
+            width={300}
+            className="scale-115 bg-transparent"
+          />
         ) : null}
       </div>
       <div className="mt-4 min-h-12" aria-live="polite" aria-atomic="true">

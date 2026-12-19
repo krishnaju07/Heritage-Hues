@@ -162,13 +162,14 @@ export default function EnginePrintBordersView() {
   const style = useMemo(() => (preset ? withOverrides(preset.style, current) : null), [preset, current]);
   const set = (key) => (value) => setOverrides({ ...current, [key]: value });
 
-  const requests = useMemo(
-    () =>
-      presets.flatMap((p) =>
-        p.style.layers.flatMap((layer) => PRELOAD.map((pixelSize) => ({ source: layer.source, colors: layer.colors ?? {}, pixelSize }))),
-      ),
-    [presets],
-  );
+  // The image cache holds 240 entries: the selected preset at every size, the rest at two sizes
+  // (enough for the timing table; peekSourceImage falls back to the nearest decoded size).
+  const requests = useMemo(() => {
+    const entries = (p, sizes) =>
+      p.style.layers.flatMap((layer) => sizes.map((pixelSize) => ({ source: layer.source, colors: layer.colors ?? {}, pixelSize })));
+    const others = presets.filter((p) => p !== preset).flatMap((p) => entries(p, [64, 128]));
+    return [...(preset ? entries(preset, PRELOAD) : []), ...others];
+  }, [presets, preset]);
   const version = useSourceImages(requests, library.getMotif);
   const timings = useBorderTimings(presets, version);
 

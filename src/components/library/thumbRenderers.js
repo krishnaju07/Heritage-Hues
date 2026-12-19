@@ -109,7 +109,10 @@ export async function renderBorderThumb(style, resolvers, heightPx = BORDER_THUM
       .filter((layer) => layer.visible !== false)
       .map(async (layer) => {
         const px = Math.max(32, Math.ceil(style.width * (layer.size ?? 1) * scale * 1.5));
-        images.set(sourceKey(layer.source, layer.colors), await loadSourceImage(layer.source, layer.colors, px, resolvers));
+        images.set(
+          sourceKey(layer.source, layer.colors),
+          await loadSourceImage(layer.source, layer.colors, px, resolvers),
+        );
       }),
   );
   const canvas = renderBorderStrip(style, {
@@ -133,5 +136,7 @@ export async function renderPrintThumb(preset, resolvers, px = PRINT_THUMB_PX) {
   const layer = preset?.prints?.find((l) => l.visible !== false);
   if (!layer) return null;
   const image = await loadSourceImage(layer.source, layer.colors, PRINT_MOTIF_PX, resolvers);
-  return canvasToDataUrl(exportTile(layer, { pixelSize: px, image, background: preset.color ?? null }));
+  return canvasToDataUrl(
+    exportTile(layer, { pixelSize: px, image, background: preset.color ?? null }),
+  );
 }

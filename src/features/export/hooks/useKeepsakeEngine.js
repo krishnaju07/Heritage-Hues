@@ -4,6 +4,7 @@ import { exportKeepsake, renderKeepsakePreview } from '@/engine/keepsake';
 import { throwIfAborted } from '../lib/abort.js';
 import { keepsakePackFileBase, toFileName } from '../lib/fileNames.js';
 import { buildKeepsakeRequest } from '../lib/keepsakeRequests.js';
+import { yieldToBrowser } from '../lib/scheduling.js';
 import { createZip } from '../lib/zip.js';
 
 /** Engine request without the UI-only file name hint. */
@@ -66,12 +67,16 @@ export function useKeepsakeEngine(context, options) {
       for (const [index, format] of context.formats.entries()) {
         throwIfAborted(signal);
         onProgress({ step: index, total, label: `Rendering ${format.name} (${index + 1} of ${context.formats.length})` });
+        // Between formats the bar repaints and Cancel can be pressed.
+        await yieldToBrowser();
+        throwIfAborted(signal);
         const { request, fileBase } = engineRequest(options, context, { formatId: format.id, tier: 'digital' });
         const result = await exportKeepsake(request, { resolvers: context.resolvers, signal });
         files.push({ name: result.fileName ?? toFileName(fileBase, 'png'), blob: result.blob });
       }
       throwIfAborted(signal);
       onProgress({ step: total - 1, total, label: 'Packing the files' });
+      await yieldToBrowser();
       const zip = await createZip(files);
       const fileName = toFileName(keepsakePackFileBase(context.project.name), 'zip');
       downloadBlob(zip, fileName);

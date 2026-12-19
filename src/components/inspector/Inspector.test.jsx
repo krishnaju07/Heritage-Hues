@@ -14,6 +14,8 @@ let container = null;
 beforeAll(() => {
   // jsdom has no layout APIs; the kit's overlays and media queries only need them to exist.
   window.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+  // Preset swatches render on canvas; jsdom has none, so the preview queue simply yields nothing.
+  HTMLCanvasElement.prototype.getContext = () => null;
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}

@@ -5,7 +5,7 @@
 export { getFoldField, foldCellSize, foldPolylines, SHADE_TINT, LIGHT_TINT } from './foldField.js';
 export { displaceCanvas, createScratch } from './displace.js';
 export { getFabricTexture, resolveTextureParams, FALLBACK_TEXTURE_PARAMS } from './texture.js';
-export { getAmbientOcclusion, paintCastShadow, paintInnerShadow } from './ambientOcclusion.js';
+export { getAmbientOcclusion, AO_RESOLUTION } from './ambientOcclusion.js';
 export { getSheenCanvas } from './sheen.js';
 export { drawGridCanvas, newCanvas, context2d, cloneCanvas } from './canvasKit.js';
 export { createLru, canvasCost } from './lru.js';

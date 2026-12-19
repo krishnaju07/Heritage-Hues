@@ -24,7 +24,7 @@ export function MotifPanel({ ids, ctx, actions, gesture }) {
   const title = single ? single.name || getSourceName(single.source, ctx.lookups) : `${motifs.length} motifs`;
 
   return (
-    <div className="grid content-start">
+    <div className="grid grid-cols-1 content-start">
       <PanelHeader
         eyebrow={single ? `Motif · ${view} view` : `Selection · ${view} view`}
         title={title}

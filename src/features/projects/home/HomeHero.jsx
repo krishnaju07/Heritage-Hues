@@ -80,7 +80,7 @@ export function HomeHero({
               Remix a look
             </Button>
           </div>
-          <dl className="mt-12 grid max-w-md grid-cols-3 gap-4 border-t border-line pt-6">
+          <dl className="mt-12 grid max-w-md grid-cols-3 items-end gap-4 border-t border-line pt-6">
             {facts.map((fact) => (
               <div key={fact.label} className="flex flex-col-reverse">
                 <dt className="mt-2 text-label text-ink-subtle">{fact.label}</dt>

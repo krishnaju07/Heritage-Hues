@@ -40,7 +40,7 @@ export function UserLookSpread({ meta, index, onEditDetails }) {
       as="article"
       id={`look-${meta.id}`}
       aria-labelledby={headingId}
-      className="scroll-mt-24 grid gap-8 border-t border-line py-14 md:grid-cols-12 md:gap-10 md:py-20"
+      className="scroll-mt-24 grid gap-8 border-t border-line py-14 first:border-t-0 first:pt-10 md:grid-cols-12 md:first:pt-12 md:gap-10 md:py-20"
     >
       <div className={cn('md:col-span-6', mirrored && 'md:order-2 md:col-start-7')}>
         <div className="bg-dotgrid rounded-lg p-4 md:p-6">{plate('front')}</div>

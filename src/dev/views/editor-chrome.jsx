@@ -37,7 +37,13 @@ function Lab() {
           className="w-panel"
           labelledBy="chrome-title"
           header={
-            <PanelHeader eyebrow="Library" title={tab} titleId="chrome-title" onCollapse={() => setOpen(false)} collapseLabel="Hide library" />
+            <PanelHeader
+              eyebrow="Library"
+              title={tab}
+              titleId="chrome-title"
+              onCollapse={() => setOpen(false)}
+              collapseLabel="Hide library"
+            />
           }
         >
           <p className="p-4 text-body text-ink-muted">Panel body scrolls here.</p>

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { MOTIF_CATEGORIES } from '@/constants';
 import { MOTIFS, motifsByCategory, searchMotifs } from '@/assets/motifs';
-import { getPalette } from '@/assets/palettes';
+import { FABRIC_SWATCH_ENTRIES, getPalette } from '@/assets/palettes';
 import { IVORY, MotifSvg } from './library-preview.jsx';
 
 /*
@@ -24,10 +24,11 @@ const COLOURWAYS = [
   { id: 'nocturne', label: 'Nocturne · Look 08', colors: { primary: nocturne[2], secondary: nocturne[3], accent: nocturne[6], ink: nocturne[0] } },
   { id: 'ochre', label: 'Ochre Reverie · Look 09', colors: { primary: ochre[0], secondary: ochre[2], accent: ochre[5], ink: ochre[4] } },
 ];
+const swatch = (id) => FABRIC_SWATCH_ENTRIES.find((s) => s.id === id).color;
 const GROUNDS = [
   { id: 'ivory', label: 'Ivory', color: IVORY },
-  { id: 'indigo', label: 'Indigo', color: getPalette('indigo-dabu').colors[0] },
-  { id: 'kohl', label: 'Kohl', color: getPalette('mughal-jewel').colors[5] },
+  { id: 'indigo', label: 'Indigo', color: swatch('midnight-indigo') },
+  { id: 'kohl', label: 'Kohl', color: swatch('kohl') },
 ];
 
 function ChoiceGroup({ label, options, value, onChange }) {

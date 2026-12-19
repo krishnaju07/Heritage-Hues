@@ -8,6 +8,7 @@ import {
   estimateDesignOutput,
   getTargetAvailability,
   normalizeDesignOptions,
+  previewScaleFor,
   resolveDesignFileBase,
   usesResolution,
   validateDesignOptions,
@@ -213,6 +214,18 @@ describe('buildExportRequest', () => {
     const options = normalizeDesignOptions({ target: 'presentation' }, context);
     expect(() => buildExportRequest(options, context)).toThrow(TypeError);
     expect(buildPresentationRequest(options, { collection: null, looks: [] })).toEqual({ collection: null, looks: [], scale: 2 });
+  });
+});
+
+describe('previewScaleFor', () => {
+  const context = makeContext();
+
+  it('previews at 1× except small placed motifs, which render larger to stay sharp', () => {
+    expect(previewScaleFor(normalizeDesignOptions({ target: 'canvas' }, context), context)).toBe(1);
+    const lotus = normalizeDesignOptions({ target: 'motif', motif: { kind: 'placed', instanceId: 'mtf_one' } }, context);
+    expect(previewScaleFor(lotus, context)).toBe(4);
+    const library = normalizeDesignOptions({ target: 'motif', motif: { kind: 'library', motifId: 'ajrakh-rosette' } }, context);
+    expect(previewScaleFor(library, context)).toBe(1);
   });
 });
 

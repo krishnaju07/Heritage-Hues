@@ -82,7 +82,7 @@ async function buildLookParts(look, index, s, resolvers, measureCtx) {
   let back = null;
   if (garment.views?.back) {
     const rect = { x: top.x + top.w * 0.4, y: top.y, w: top.w * 0.6, h: top.h };
-    const placement = fitGarment(garment, 'back', rect, { fill: 0.9, bottom: 0.04 });
+    const placement = fitGarment(garment, 'back', rect, { fill: 0.9, bottom: 0.04, align: 'center' });
     back = { render: await renderPlateView(project, garment, 'back', placement.g * s, resolvers), placement };
   }
 
@@ -151,7 +151,7 @@ export async function exportPresentation({ collection, looks, scale = 1, onProgr
     const rects = coverPlates(plates.length);
     const coverParts = plates.map(({ look, parts }, index) => ({
       render: parts.front.render,
-      placement: fitGarment(look.garment, 'front', rects[index], { fill: 0.84 }),
+      placement: fitGarment(look.garment, 'front', rects[index], { fill: 0.8, bottom: 0.09, align: 'center' }),
       color: parts.plateColor,
       caption: `LOOK ${parts.meta.number}  ·  ${parts.meta.title.toUpperCase()}`,
     }));

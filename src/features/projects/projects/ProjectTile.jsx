@@ -21,7 +21,7 @@ export function ProjectTile({ project, actions, caption, headingLevel = 'h3' }) 
   const edited = formatRelativeTime(project.updatedAt);
 
   return (
-    <article className="group grid gap-3" aria-labelledby={`tile-${project.id}`}>
+    <article className="group grid grid-cols-1 gap-3" aria-labelledby={`tile-${project.id}`}>
       <Link
         to={href}
         tabIndex={-1}

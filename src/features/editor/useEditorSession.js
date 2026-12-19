@@ -31,7 +31,9 @@ export function useEditorSession(projectId) {
 
   useEffect(() => {
     if (!valid) return;
-    Promise.resolve(useProjectStore.getState().load(projectId)).catch((cause) => reportError(cause, 'editor: load project'));
+    Promise.resolve(useProjectStore.getState().load(projectId)).catch((cause) =>
+      reportError(cause, 'editor: load project'),
+    );
     const library = useLibraryStore.getState();
     if (library.status === 'idle') {
       Promise.resolve(library.load()).catch((cause) => reportError(cause, 'editor: load library'));

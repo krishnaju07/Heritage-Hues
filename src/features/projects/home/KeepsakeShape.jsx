@@ -107,14 +107,16 @@ export function KeepsakeShape({ format, image }) {
     case 'wallpaper':
       return (
         <div className="relative rounded-xl border-4 border-ink bg-ink shadow-panel" style={box}>
-          <div className="relative size-full overflow-hidden rounded-lg">
-            <Print image={image} />
+          <div className="relative flex size-full flex-col overflow-hidden rounded-lg bg-ink">
             <span
               aria-hidden="true"
-              className="type-serif absolute inset-x-0 top-4 text-center text-heading text-primary-fg drop-shadow-md"
+              className="type-serif pb-3 pt-4 text-center text-heading text-ink-inverse"
             >
               9:41
             </span>
+            <div className="relative flex-1">
+              <Print image={image} />
+            </div>
           </div>
         </div>
       );

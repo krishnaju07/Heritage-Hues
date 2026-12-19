@@ -96,7 +96,7 @@ export function SegmentedControl({ options, value, onChange, label, size = 'sm',
               // A disabled group is already dimmed as a whole.
               option.disabled && !disabled && 'opacity-50',
               size === 'md' ? 'h-8 text-body' : 'h-[1.625rem] text-label',
-              'pointer-coarse:h-10',
+              'pointer-coarse:h-11 pointer-coarse:min-w-11',
               fullWidth && 'flex-1',
               option.iconOnly && 'px-0',
             )}

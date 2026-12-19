@@ -21,7 +21,9 @@ describe('editorBindings', () => {
   });
 
   it('lets save and export fire inside text fields only', () => {
-    const byCombo = Object.fromEntries(editorBindings(commandsFor(), 'edit').map((b) => [b.combo, b]));
+    const byCombo = Object.fromEntries(
+      editorBindings(commandsFor(), 'edit').map((b) => [b.combo, b]),
+    );
     expect(byCombo['mod+s'].allowInInputs).toBe(true);
     expect(byCombo['mod+e'].allowInInputs).toBe(true);
     expect(byCombo['mod+z'].allowInInputs).toBe(false);
@@ -39,7 +41,9 @@ describe('editorBindings', () => {
 
   it('runs the command and prevents the browser default only when handled', () => {
     const commands = commandsFor(false);
-    const escape = editorBindings(commands, 'edit', { isBlocked: () => false }).find((b) => b.combo === 'escape');
+    const escape = editorBindings(commands, 'edit', { isBlocked: () => false }).find(
+      (b) => b.combo === 'escape',
+    );
     expect(escape.preventDefault).toBe(false);
     const event = { defaultPrevented: false, preventDefault: vi.fn() };
     escape.handler(event);

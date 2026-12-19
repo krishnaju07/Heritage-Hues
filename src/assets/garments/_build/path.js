@@ -192,7 +192,6 @@ export function shift(points, dx, dy) {
   return points.map((p) => (hasTangent(p) ? [p[0] + dx, p[1] + dy, p[2]] : [p[0] + dx, p[1] + dy]));
 }
 
-
 /** Path commands for one edge, without the initial move. */
 function segmentsOf(points) {
   const t = tangentsOf(points);
@@ -219,7 +218,7 @@ function chain(edges, label) {
     const start = e[0];
     if (Math.hypot(start[0] - end[0], start[1] - end[1]) > JOIN_TOLERANCE) {
       throw new Error(
-        `garment path: ${label} edges do not meet: (${fmt(end[0])}, ${fmt(end[1])}) → (${fmt(start[0])}, ${fmt(start[1])})`,
+        `garment path: ${label} edges do not meet: (${pt(end[0], end[1])}) → (${pt(start[0], start[1])})`,
       );
     }
     commands.push(...segmentsOf(e));

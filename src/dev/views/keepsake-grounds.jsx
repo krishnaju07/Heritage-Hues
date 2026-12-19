@@ -40,8 +40,8 @@ function GroundCard({ ground }) {
         paintTextSlot(ctx, text('title', [0.08, 0.12, 0.84, 0.14], { font: 'serif', weight: 500, fontPx: 46, maxLines: 2, tone, lineHeight: 1.1 }), 'The Pink Cape of the Ajrakh Garden');
         paintTextSlot(ctx, text('title', [0.08, 0.27, 0.84, 0.05], { font: 'serif', weight: 600, case: 'upper', tracking: 0.02, fontPx: 26, tone }), 'Look 01 — The Pink Cape');
         paintRule(ctx, { box: { x: 0.08 * W, y: 0.34 * H, width: 0.84 * W, height: 8 }, ornament: true, color: 'rule', tone }, scene);
-        paintLabelSlot(ctx, text('label', [0.08, 0.37, 0.4, 0.16], { font: 'serif', weight: 400, fontPx: 15, lineHeight: 1.35, maxLines: 4, headingColor: 'goldText', tone }), 'Fabric', 'Hand-block printed Ajrakh silk · Tailored cotton-linen');
-        paintLabelSlot(ctx, text('label', [0.52, 0.37, 0.4, 0.16], { font: 'serif', weight: 400, fontPx: 15, lineHeight: 1.35, maxLines: 4, headingColor: 'goldText', tone }), 'Details', 'Wrap bodice · Flowing cape sleeves · Wide-leg trousers');
+        paintLabelSlot(ctx, text('label', [0.08, 0.37, 0.4, 0.16], { font: 'serif', weight: 400, fontPx: 15, lineHeight: 1.35, maxLines: 4, headingColor: 'goldText', tone }), [{ heading: 'Fabric', body: 'Hand-block printed Ajrakh silk · Tailored cotton-linen' }]);
+        paintLabelSlot(ctx, text('label', [0.52, 0.37, 0.4, 0.16], { font: 'serif', weight: 400, fontPx: 15, lineHeight: 1.35, maxLines: 4, headingColor: 'goldText', tone }), [{ heading: 'Details', body: 'Wrap bodice · Flowing cape sleeves · Wide-leg trousers' }]);
         paintTextSlot(ctx, text('line', [0.08, 0.56, 0.84, 0.04], { font: 'serif', weight: 400, italic: true, fontPx: 18, color: 'muted', tone }), 'Designed by Asha, for Amma');
         paintPalette(ctx, { box: { x: 0.08 * W, y: 0.63 * H, width: 0.84 * W, height: 20 }, max: 6, align: 'left', shape: 'square', tone }, scene);
         paintTasselHole(ctx, { box: { x: W / 2 - 18, y: 0.7 * H, width: 36, height: 36 } }, scene);

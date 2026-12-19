@@ -1,13 +1,12 @@
-import { memo, useMemo } from 'react';
-import { Group, Path, Shape } from 'react-konva';
-import { LIMITS } from '@/constants';
+import { memo } from 'react';
+import { Path, Shape } from 'react-konva';
 import { toRadians } from '@/utils';
 
 /*
  * Hover and selection highlights on the interaction layer (garment units).
  * Regions get a hairline outline over a light halo so it reads on any dye;
- * border bands get a translucent wash of the band itself; motifs get their
- * rotated box. Outline widths are screen pixels (strokeScaleEnabled false).
+ * motifs get their rotated box (border bands: BorderHighlightLayer). Outline
+ * widths are screen pixels (strokeScaleEnabled false).
  */
 
 function Outline({ data, color, halo, width }) {
@@ -17,49 +16,6 @@ function Outline({ data, color, halo, width }) {
       <Path data={data} stroke={color} strokeWidth={width} strokeScaleEnabled={false} lineJoin="round" listening={false} perfectDrawEnabled={false} />
     </>
   );
-}
-
-/**
- * The band of a border slot as a translucent stroke: a centred band is a
- * stroke of its width; a band on one side is a stroke of twice its width cut
- * to the regions the band is clipped to (the same construction as the garment
- * flats), so the wash matches the band without engine geometry.
- */
-function BorderWash({ garmentView, slotId, width, color, opacity }) {
-  const entries = useMemo(() => garmentView?.borders?.filter((b) => b.id === slotId) ?? [], [garmentView, slotId]);
-  return entries.map((entry, index) => {
-    const clips = (entry.clip ?? [])
-      .map((rid) => garmentView.regions.find((r) => r.id === rid)?.path)
-      .filter(Boolean);
-    const clipFunc = clips.length ? () => [unionPath(clips)] : undefined;
-    return (
-      <Group key={`${slotId}-${index}`} clipFunc={clipFunc} listening={false}>
-        <Path
-          data={entry.path}
-          stroke={color}
-          opacity={opacity}
-          strokeWidth={entry.side === 'center' ? width : width * 2}
-          lineCap="butt"
-          lineJoin="round"
-          listening={false}
-          perfectDrawEnabled={false}
-        />
-      </Group>
-    );
-  });
-}
-
-const unionCache = new Map();
-function unionPath(paths) {
-  const key = paths.join('|');
-  let path = unionCache.get(key);
-  if (!path) {
-    path = new Path2D();
-    for (const d of paths) path.addPath(new Path2D(d));
-    if (unionCache.size > 64) unionCache.delete(unionCache.keys().next().value);
-    unionCache.set(key, path);
-  }
-  return path;
 }
 
 /** Rotated boxes of motifs (hover, locked selection). */
@@ -88,23 +44,16 @@ function MotifBoxes({ motifs, color, dashed }) {
 }
 
 /**
- * Highlight for an editor target ({ type: 'region'|'border'|'motifs', … }).
- * @param {{ target: object|null, garmentView: object|null, project: object|null, motifs: object[],
- *           tone: 'hover'|'selection', colors: object }} props
+ * Highlight for a region or motif target.
+ * @param {{ target: object|null, garmentView: object|null, motifs: object[], tone: 'hover'|'selection', colors: object }} props
  */
-function TargetHighlightImpl({ target, garmentView, project, motifs, tone, colors }) {
+function TargetHighlightImpl({ target, garmentView, motifs, tone, colors }) {
   if (!target || !garmentView) return null;
   const selected = tone === 'selection';
   const color = selected ? colors.primaryText : colors.accent;
   if (target.type === 'region') {
     const region = garmentView.regions.find((r) => r.id === target.id);
     return region ? <Outline data={region.path} color={color} halo={colors.raised} width={selected ? 2 : 1.5} /> : null;
-  }
-  if (target.type === 'border') {
-    const width = project?.borders?.[target.id]?.width ?? LIMITS.borderWidth.default;
-    return (
-      <BorderWash garmentView={garmentView} slotId={target.id} width={width} color={selected ? colors.primaryText : colors.accent} opacity={selected ? 0.38 : 0.28} />
-    );
   }
   if (target.type === 'motifs') {
     const wanted = new Set(target.ids ?? []);

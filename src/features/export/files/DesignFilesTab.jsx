@@ -32,6 +32,16 @@ function describeEstimate(estimate) {
   return `${count}${prefix}${size}${pixels >= SLOW_EXPORT_PIXELS ? ` (${formatMegapixels(pixels)})` : ''}`;
 }
 
+/** Line under the preview: what is shown, and the output size. */
+function previewCaption(options, context, target, estimate) {
+  if (options.target === 'pattern-tile') return 'Shown repeated 3 × 3; the dashed square is one tile.';
+  if (options.target === 'presentation' && context.collection) {
+    const position = context.collection.projectIds.indexOf(context.project.id) + 1;
+    return `This look's sheet (look ${String(Math.max(1, position)).padStart(2, '0')}) · ${describeEstimate(estimate)}`;
+  }
+  return `${target.label} · ${describeEstimate(estimate)}`;
+}
+
 /** Aspect of the preview plate for a target, before the first render lands. */
 function previewAspect(options, estimate, preview) {
   if (preview.width > 0 && preview.height > 0) return preview.width / preview.height;
@@ -107,6 +117,8 @@ export function DesignFilesTab({ context, state, job }) {
   );
 
   const transparent = options.transparent && TARGET_TRANSPARENCY[options.target] !== 'never';
+  const large = estimate.width * estimate.height * Math.max(1, estimate.count) >= SLOW_EXPORT_PIXELS;
+  const summary = `${describeEstimate(estimate)} · ${extension.toUpperCase()}${large ? ' · large file, this can take up to half a minute' : ''}`;
   return (
     <ExportLayout
       asideLabel="Design file choices"
@@ -118,11 +130,11 @@ export function DesignFilesTab({ context, state, job }) {
           transparent={transparent}
           mode={options.target === 'pattern-tile' ? 'tile' : 'image'}
           alt={`${target.label} preview of ${context.project.name}`}
-          caption={options.target === 'pattern-tile' ? 'Shown repeated 3 × 3; the dashed square is one tile.' : `${target.label} · ${describeEstimate(estimate)}`}
+          caption={previewCaption(options, context, target, estimate)}
         />
       }
       footer={
-        <ExportFooter job={job.state} onCancel={job.cancel} summary={`${describeEstimate(estimate)} · ${extension.toUpperCase()}`} issues={validation.issues}>
+        <ExportFooter job={job.state} onCancel={job.cancel} summary={summary} issues={validation.issues}>
           <Button variant="primary" icon={FileDown} onClick={exportNow} loading={busy} disabled={!validation.ok}>
             {isZip ? `Export ${estimate.count} sheets` : 'Export PNG'}
           </Button>

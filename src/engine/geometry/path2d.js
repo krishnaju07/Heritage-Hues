@@ -32,6 +32,11 @@ function getHitContext() {
   return hitContext;
 }
 
+/** Forget the shared hit-test context (after swapping the canvas factory in tests). */
+export function resetHitContext() {
+  hitContext = undefined;
+}
+
 /**
  * Winding-number test against polygons (every polyline is treated as closed, like a fill).
  * @param {Array<{ points: Array<[number, number]> }>} polygons
@@ -75,7 +80,8 @@ export function isPointInPath(d, x, y, { fillRule = 'nonzero' } = {}) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
   if (typeof Path2D !== 'undefined') {
     const ctx = getHitContext();
-    if (ctx) return ctx.isPointInPath(getPath2D(d), x, y, fillRule);
+    // Stub contexts (tests, workers) may lack hit testing: use the polygon fallback there.
+    if (ctx && typeof ctx.isPointInPath === 'function') return ctx.isPointInPath(getPath2D(d), x, y, fillRule);
   }
   return isPointInPolygons(flattenPath(d, { tolerance: 0.25 }), x, y, fillRule);
 }

@@ -65,7 +65,9 @@ export function UserCollectionView({ collection, projects }) {
           <p className="type-eyebrow text-accent-text">
             Your collection{season ? ` · ${season}` : ''}
           </p>
-          <h1 className="type-serif mt-4 text-display text-balance text-headline">{collection.name}</h1>
+          <h1 className="type-serif mt-4 text-display text-balance text-headline">
+            {collection.name}
+          </h1>
           {collection.description ? (
             <p className="mt-5 max-w-prose whitespace-pre-line text-lede text-ink-muted">
               {collection.description}
@@ -81,7 +83,7 @@ export function UserCollectionView({ collection, projects }) {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3 md:col-span-5 md:justify-end">
-          <p className="mr-auto text-label text-ink-subtle md:mr-0">
+          <p className="basis-full text-label text-ink-subtle md:basis-auto">
             {looks.length} {looks.length === 1 ? 'look' : 'looks'} · updated{' '}
             {formatDate(collection.updatedAt)}
           </p>

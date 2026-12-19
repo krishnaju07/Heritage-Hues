@@ -61,20 +61,22 @@ export function silhouetteProfile(garment, viewId) {
 }
 
 /**
- * Place a garment in a plate: as large as `fill` allows, standing near the bottom, moved right
- * (then shrunk) until its silhouette clears `avoid` (sheet units).
+ * Place a garment in a plate: as large as `fill` allows, standing near the bottom (or centred in the
+ * space above `bottom`), moved right (then shrunk) until its silhouette clears `avoid` (sheet units).
+ * @param {{ avoid?: object|null, fill?: number, bottom?: number, gap?: number, align?: 'bottom'|'center', profile?: object }} [options]
  * @returns {{ g: number, x: number, y: number, clear: boolean }} g = sheet units per garment unit;
  *   x, y = sheet position of the artboard origin
  */
-export function fitGarment(garment, viewId, plate, { avoid = null, fill = 0.86, bottom = 0.05, gap = 24, profile } = {}) {
+export function fitGarment(garment, viewId, plate, { avoid = null, fill = 0.86, bottom = 0.05, gap = 24, align = 'bottom', profile } = {}) {
   const sb = getSilhouetteBounds(garment, viewId);
   const prof = avoid ? (profile ?? silhouetteProfile(garment, viewId)) : null;
   let placement = null;
   for (let attempt = 0; attempt < 7; attempt += 1) {
     const g = Math.min((fill * plate.h) / sb.height, (0.84 * plate.w) / sb.width) * (1 - 0.07 * attempt);
     let x = plate.x + plate.w / 2 - (sb.x + sb.width / 2) * g;
-    let y = plate.y + plate.h * (1 - bottom) - (sb.y + sb.height) * g;
     const top = plate.y + plate.h * 0.04;
+    const floor = plate.y + plate.h * (1 - bottom);
+    let y = align === 'center' ? (top + floor) / 2 - (sb.y + sb.height / 2) * g : floor - (sb.y + sb.height) * g;
     if (y + sb.y * g < top) y = top - sb.y * g;
     placement = { g, x, y, clear: true };
     if (!prof) return placement;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { AppProviders } from '@/app/providers.jsx';
 import { Button } from '@/components/common';
 import { StudioTopBar } from '@/components/layout/studio';
@@ -10,7 +11,13 @@ import { projectActions, useProjectStore } from '@/stores';
  *   /lab.html?view=editor-topbar&theme=dark
  */
 const params = new URLSearchParams(window.location.search);
-const SHORTCUTS = { undo: 'mod+z', redo: 'mod+shift+z, ctrl+y', preview: 'p', shortcuts: '?', export: 'mod+e' };
+const SHORTCUTS = {
+  undo: 'mod+z',
+  redo: 'mod+shift+z, ctrl+y',
+  preview: 'p',
+  shortcuts: '?',
+  export: 'mod+e',
+};
 
 function Log({ entries }) {
   return (
@@ -28,9 +35,13 @@ function Lab() {
   const note = (text) => () => setLog((l) => [text, ...l].slice(0, 6));
 
   useEffect(() => {
-    useProjectStore.getState().replace(createProject({ garmentId: 'kurta', name: 'Indigo madder kurta' }));
+    useProjectStore
+      .getState()
+      .replace(createProject({ garmentId: 'kurta', name: 'Indigo madder kurta' }));
     projectActions.updateRegion('front-body', { color: '#2d3f63' });
-    useProjectStore.getState().reportSave({ status: 'saved', savedAt: new Date().toISOString(), error: null });
+    useProjectStore
+      .getState()
+      .reportSave({ status: 'saved', savedAt: new Date().toISOString(), error: null });
     setReady(true);
   }, []);
   if (!ready) return null;
@@ -49,7 +60,13 @@ function Lab() {
     shortcuts: SHORTCUTS,
   };
   const setSave = (status) => () =>
-    useProjectStore.getState().reportSave({ status, savedAt: status === 'saved' ? new Date().toISOString() : null, error: null });
+    useProjectStore
+      .getState()
+      .reportSave({
+        status,
+        savedAt: status === 'saved' ? new Date().toISOString() : null,
+        error: null,
+      });
 
   return (
     <main className="min-h-dvh space-y-8 bg-app p-6 text-ink">
@@ -81,7 +98,11 @@ function Lab() {
         <Button size="sm" onClick={setSave('error')}>
           Failed
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => projectActions.updateRegion('collar', { color: '#6b1e2e' })}>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => projectActions.updateRegion('collar', { color: '#6b1e2e' })}
+        >
           Make an edit (enables undo)
         </Button>
       </section>
@@ -94,7 +115,10 @@ function Lab() {
 export default function EditorTopBarView() {
   return (
     <AppProviders theme={params.get('theme') === 'dark' ? 'dark' : 'light'}>
-      <Lab />
+      {/* The home link is a router Link; the lab has no app router. */}
+      <MemoryRouter>
+        <Lab />
+      </MemoryRouter>
     </AppProviders>
   );
 }

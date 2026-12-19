@@ -75,8 +75,8 @@ describe('template layouts', () => {
       if (TEXT_TYPES.has(slot.type)) expect(slot.size).toBeGreaterThan(0);
       if (slot.ground) expect([...KEEPSAKE_GROUND_IDS, 'choice', 'none']).toContain(slot.ground);
       if (slot.tone && slot.tone !== 'auto') expect([...KEEPSAKE_GROUND_IDS, 'choice']).toContain(slot.tone);
-      if (slot.type === 'eyebrow') expect(['season', 'garment', 'garment-season', 'front', 'back']).toContain(slot.content);
-      if (slot.type === 'label') expect(['fabric', 'details']).toContain(slot.content);
+      if (slot.type === 'eyebrow') expect(['season', 'season-only', 'garment', 'garment-season', 'front', 'back']).toContain(slot.content);
+      if (slot.type === 'label') expect(['fabric', 'details', 'notes']).toContain(slot.content);
     }
   });
 });

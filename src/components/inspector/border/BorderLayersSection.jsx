@@ -42,6 +42,7 @@ export function BorderLayersSection({ slotId, border, activeLayerId, onActivate,
       {layers.length === 0 ? (
         <EmptyState
           size="sm"
+          titleAs="h4"
           icon={Spline}
           title="A plain band"
           description="Add motifs that walk along the edge, or pick a border preset below."

@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+// Studio integration check: real editor route, library drag-and-drop onto the canvas, right-click menu, undo.
+// node scripts/qa/canvas/studio.mjs <outDir> [garment]
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright';
+const [outDir, garment = 'kurta'] = process.argv.slice(2);
+mkdirSync(outDir, { recursive: true });
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+const errors = [];
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`http://localhost:5173/studio/new?garment=${garment}`, { waitUntil: 'load', timeout: 60000 });
+await page.waitForSelector('[aria-roledescription="design canvas"] canvas', { timeout: 30000 });
+await page.waitForTimeout(3500);
+const skip = page.getByRole('button', { name: /skip tour/i });
+if (await skip.count()) await skip.click();
+await page.waitForTimeout(400);
+const canvas = page.locator('[aria-roledescription="design canvas"]');
+const box = await canvas.boundingBox();
+const tile = page.locator('[draggable="true"]').first();
+console.log('library tile:', await tile.getAttribute('aria-label'));
+await tile.dragTo(canvas, { targetPosition: { x: box.width / 2, y: box.height * 0.42 } });
+await page.waitForTimeout(1200);
+await page.screenshot({ path: `${outDir}/s1-dropped.png` });
+console.log('status:', await page.evaluate(() => document.querySelector('[aria-live="polite"][aria-atomic="true"]')?.textContent));
+await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.42, { button: 'right' });
+await page.waitForTimeout(500);
+await page.screenshot({ path: `${outDir}/s2-menu.png` });
+await page.keyboard.press('Escape');
+await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.42);
+await page.mouse.down();
+await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height * 0.5, { steps: 10 });
+await page.mouse.up();
+await page.waitForTimeout(500);
+await page.screenshot({ path: `${outDir}/s3-dragged.png` });
+await page.keyboard.press('Control+z');
+await page.waitForTimeout(600);
+await page.screenshot({ path: `${outDir}/s4-undone.png` });
+console.log(errors.length ? `errors:\n${[...new Set(errors)].join('\n')}` : 'no console errors');
+await browser.close();

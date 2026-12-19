@@ -34,7 +34,11 @@ export function UserLookGrid({ looks, reorderable, reorder, actions, onRename, o
         aria-label="Looks"
       >
         {ordered.map((meta, index) => (
-          <li key={meta.id} {...(reorderable ? reorder.dragProps(meta.id) : {})}>
+          <li
+            key={meta.id}
+            className="min-w-0"
+            {...(reorderable ? reorder.dragProps(meta.id) : {})}
+          >
             <UserLookTile
               meta={meta}
               number={index + 1}

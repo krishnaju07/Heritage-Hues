@@ -58,6 +58,7 @@ export function SampleCollectionView({ collection }) {
         <Stagger
           as="ul"
           itemAs="li"
+          itemClassName="min-w-0"
           key={`${state.season}-${state.sort}`}
           stagger={0.04}
           className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:grid-cols-5"
@@ -78,7 +79,9 @@ export function SampleCollectionView({ collection }) {
       <PrintArchiveSection archive={collection.archive} />
 
       <footer className="border-t border-line py-16 text-center md:py-24">
-        <p className="type-serif mx-auto max-w-2xl text-title text-headline">{collection.closingParts.title}</p>
+        <p className="type-serif mx-auto max-w-2xl text-title text-headline">
+          {collection.closingParts.title}
+        </p>
         <p className="type-serif mx-auto mt-4 max-w-xl text-lede italic text-ink-muted">
           {collection.closingParts.line}
         </p>

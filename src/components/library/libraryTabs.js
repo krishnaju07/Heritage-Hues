@@ -110,7 +110,7 @@ export const LIBRARY_TABS = Object.freeze([
     id: 'uploads',
     label: 'Uploads',
     title: 'Your motifs',
-    hint: 'Upload PNG, JPG or SVG artwork, and find motifs you saved.',
+    hint: 'Upload PNG, JPG, WebP or SVG artwork, and find motifs you saved.',
     icon: ImageUp,
     view: 'uploads',
   },

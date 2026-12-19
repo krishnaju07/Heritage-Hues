@@ -8,6 +8,7 @@ function RenameForm({ formId, label, initialValue, maxLength, onSubmit }) {
   const [error, setError] = useState(null);
   return (
     <form
+      noValidate
       id={formId}
       onSubmit={(event) => {
         event.preventDefault();

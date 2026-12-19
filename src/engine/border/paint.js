@@ -33,19 +33,27 @@ function fillBand(ctx, geometry, color) {
   ctx.fill('nonzero');
 }
 
+/** Edge-line polyline at a band position, cached on the (cached) geometry segment. */
+function edgeLinePoints(segment, side, width, position) {
+  segment.lineCache ??= new Map();
+  const key = `${side}|${width}|${position}`;
+  let points = segment.lineCache.get(key);
+  if (!points) {
+    const offset = offsetPolyline(segment.source, bandOffset(side, width, position), { closed: segment.closed, miterLimit: 3 });
+    points = removeLocalLoops(offset);
+    if (segment.lineCache.size > 16) segment.lineCache.clear();
+    segment.lineCache.set(key, points);
+  }
+  return points;
+}
+
 function strokeEdgeLine(ctx, geometry, line, edge, side, width) {
   if (!line.visible || line.width <= 0) return;
   const lineWidth = Math.min(line.width, width);
   const inward = (line.inset + lineWidth / 2) / width;
   const position = Math.max(-0.5, Math.min(0.5, edge === 'outer' ? -0.5 + inward : 0.5 - inward));
   ctx.beginPath();
-  for (const segment of geometry.segments) {
-    const points = offsetPolyline(segment.source, bandOffset(side, width, position), {
-      closed: segment.closed,
-      miterLimit: 3,
-    });
-    trace(ctx, removeLocalLoops(points), segment.closed);
-  }
+  for (const segment of geometry.segments) trace(ctx, edgeLinePoints(segment, side, width, position), segment.closed);
   ctx.lineWidth = lineWidth;
   ctx.strokeStyle = line.color;
   ctx.lineJoin = 'round';

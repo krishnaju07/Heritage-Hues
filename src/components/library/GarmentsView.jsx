@@ -10,7 +10,13 @@ export function GarmentTile({ garment, selected, onSwitch }) {
       name={garment.name}
       detail={garment.category}
       description={garment.description}
-      preview={<GarmentPreview garmentId={garment.id} alt="" className="absolute inset-0 size-full p-[10%]" />}
+      preview={
+        <GarmentPreview
+          garmentId={garment.id}
+          alt=""
+          className="absolute inset-0 size-full p-[10%]"
+        />
+      }
       shape="portrait"
       selected={selected}
       actionHint={selected ? 'The garment you are designing.' : 'Press to switch to this garment.'}
@@ -28,7 +34,7 @@ export function GarmentTile({ garment, selected, onSwitch }) {
 export function GarmentsView({ actions }) {
   const garmentId = useProjectStore((s) => s.project?.garmentId);
   return (
-    <ul className="grid grid-cols-2 gap-2 px-3 pb-4" aria-label="Garments">
+    <ul className="grid grid-cols-2 gap-2 px-3 pb-4 @sm:grid-cols-3" aria-label="Garments">
       {GARMENTS.map((garment) => (
         <li key={garment.id}>
           <GarmentTile

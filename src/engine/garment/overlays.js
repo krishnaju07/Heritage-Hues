@@ -23,6 +23,16 @@ const LIGHT_RGB = '255, 249, 238';
 /** Matte cloth still shows a faint, broad lustre on its folds. */
 const MIN_SHEEN = Object.freeze({ strength: 0.16, width: 0.85 });
 const TEXTURE_SEED = 7;
+/** The weave sits just above the threshold of notice at preview sizes; the intensity slider scales it. */
+const TEXTURE_GAIN = 1.6;
+
+/**
+ * Highlights are added with screen, which reads as specular light: right for silk, too glossy on
+ * matte cotton (especially dark dyes). Matte cloth keeps a share of them, lustrous cloth all.
+ */
+export function lustreOf(texture) {
+  return 0.4 + 0.6 * texture.params.sheen.strength;
+}
 
 const overlayCache = new WeakMap();
 const silhouetteBounds = new WeakMap();
@@ -46,7 +56,7 @@ function unionBounds(list) {
 }
 
 /** Cross-axis gradient of a piece: dark at both turning edges (heavier away from the light), a soft lit band. */
-function paintForm(shade, light, region, extent, strength) {
+function paintForm(shade, light, region, extent, strength, lustre) {
   const g = toRadians(region.grain || 0);
   const ux = Math.cos(g);
   const uy = Math.sin(g);
@@ -74,7 +84,7 @@ function paintForm(shade, light, region, extent, strength) {
 
   const lit = light.createLinearGradient(x0, y0, x1, y1);
   for (const [stop, alpha] of [[0, 0], [0.16, 0], [0.31, 0.085], [0.47, 0], [1, 0]]) {
-    lit.addColorStop(stop, `rgba(${LIGHT_RGB}, ${(alpha * weight).toFixed(4)})`);
+    lit.addColorStop(stop, `rgba(${LIGHT_RGB}, ${(alpha * weight * lustre).toFixed(4)})`);
   }
   light.save();
   light.clip(path);
@@ -84,6 +94,7 @@ function paintForm(shade, light, region, extent, strength) {
 }
 
 function paintFormShading(shade, light, frame) {
+  const lustre = lustreOf(frame.texture);
   const regions = visibleRegions(frame.project, frame.view);
   const bodyExtent = unionBounds(
     regions.filter(({ region }) => regionGroup(frame.garment, region.id) === 'body').map(({ region }) => regionBounds(region)),
@@ -91,7 +102,7 @@ function paintFormShading(shade, light, frame) {
   for (const { region } of regions) {
     const group = regionGroup(frame.garment, region.id);
     const extent = group === 'body' && bodyExtent ? bodyExtent : regionBounds(region);
-    paintForm(shade, light, region, extent, frame.realism.shadows);
+    paintForm(shade, light, region, extent, frame.realism.shadows, lustre);
   }
 }
 
@@ -109,7 +120,7 @@ function paintKeyLight(shade, light, frame) {
   const gx = b.x + b.width * 0.3;
   const gy = b.y + b.height * 0.2;
   const glow = light.createRadialGradient(gx, gy, 0, gx, gy, Math.hypot(b.width, b.height) * 0.55);
-  glow.addColorStop(0, `rgba(${LIGHT_RGB}, ${(0.11 * s).toFixed(4)})`);
+  glow.addColorStop(0, `rgba(${LIGHT_RGB}, ${(0.11 * s * lustreOf(frame.texture)).toFixed(4)})`);
   glow.addColorStop(1, `rgba(${LIGHT_RGB}, 0)`);
   light.fillStyle = glow;
   light.fillRect(b.x, b.y, b.width, b.height);
@@ -120,7 +131,7 @@ function paintTexture(ctx, frame) {
   const tile = getFabricTexture(fabric.textureId, { scale, seed: TEXTURE_SEED, params: texture.params });
   const pattern = ctx.createPattern(tile, 'repeat');
   if (!pattern) return;
-  ctx.globalAlpha = fabric.intensity;
+  ctx.globalAlpha = Math.min(1, fabric.intensity * TEXTURE_GAIN);
   for (const { region } of visibleRegions(frame.project, frame.view)) {
     const bounds = regionBounds(region);
     const cx = bounds.x + bounds.width / 2;
@@ -168,7 +179,7 @@ function buildShadeAndLight(frame) {
     const lc = context2d(light);
     if (folds > 0) {
       drawGridCanvas(sc, field.shade, { cell: field.cell, scale, alpha: folds });
-      drawGridCanvas(lc, field.light, { cell: field.cell, scale, alpha: folds });
+      drawGridCanvas(lc, field.light, { cell: field.cell, scale, alpha: folds * lustreOf(texture) });
     }
     if (realism.sheen > 0 && field && !field.empty) {
       drawGridCanvas(lc, getSheenCanvas(field, sheen, texture.params.weave), { cell: field.cell, scale, alpha: realism.sheen });
@@ -176,7 +187,10 @@ function buildShadeAndLight(frame) {
     if (realism.shadows > 0) {
       sc.save();
       sc.globalAlpha = realism.shadows;
-      sc.drawImage(getAmbientOcclusion(view, { width, height, scale, hiddenRegions: hiddenRegionIds(frame.project, view) }), 0, 0);
+      const occlusion = getAmbientOcclusion(view, { width, height, scale, hiddenRegions: hiddenRegionIds(frame.project, view) });
+      sc.imageSmoothingEnabled = true;
+      sc.imageSmoothingQuality = 'high';
+      sc.drawImage(occlusion, 0, 0, width, height);
       sc.restore();
       sc.setTransform(scale, 0, 0, scale, 0, 0);
       lc.setTransform(scale, 0, 0, scale, 0, 0);

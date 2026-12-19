@@ -32,7 +32,7 @@ export function SampleLookSpread({ look, index }) {
       as="article"
       id={`look-${look.number}`}
       aria-labelledby={headingId}
-      className="scroll-mt-24 grid gap-8 border-t border-line py-14 md:grid-cols-12 md:gap-10 md:py-20"
+      className="scroll-mt-24 grid gap-8 border-t border-line py-14 first:border-t-0 first:pt-10 md:grid-cols-12 md:first:pt-12 md:gap-10 md:py-20"
     >
       <div className={cn('md:col-span-5', mirrored && 'md:order-2 md:col-start-8')}>
         <Photo

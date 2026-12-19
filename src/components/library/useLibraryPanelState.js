@@ -4,7 +4,7 @@ import { GARMENTS } from '@/assets/garments';
 import { MOTIFS } from '@/assets/motifs';
 import { PRINT_PRESETS } from '@/assets/prints';
 import { TEXTURES } from '@/assets/textures';
-import { useLocalStorageState } from '@/hooks';
+import { useLatest, useLocalStorageState } from '@/hooks';
 import { useEditorStore, useLibraryStore, useProjectStore } from '@/stores';
 import { buildLibraryIndex, countByKind, normalizeSearch, searchLibrary } from './librarySearch.js';
 import { RECENT_STORAGE_KEY, pushRecent, resolveRecent, sanitizeRecent } from './recentItems.js';
@@ -19,8 +19,11 @@ const EMPTY = Object.freeze([]);
  * Everything the library panel derives: the search index and results, the
  * recently-used row, actions that remember what was used, the recolour
  * preview and the shared context every tile reads.
+ *
+ * @param {{ onItemUsed?: (ref: { type: string, id: string }) => void }} [options]
+ *   called after an item was used (phones close the sheet so the change shows)
  */
-export function useLibraryPanelState() {
+export function useLibraryPanelState({ onItemUsed } = {}) {
   const query = useEditorStore((s) => s.librarySearch ?? '');
   const assets = useLibraryStore((s) => s.assets) ?? EMPTY;
   const savedMotifs = useLibraryStore((s) => s.savedMotifs) ?? EMPTY;
@@ -29,20 +32,33 @@ export function useLibraryPanelState() {
   const palette = useProjectStore((s) => s.project?.palette);
   const garmentId = useProjectStore((s) => s.project?.garmentId);
   const textureId = useProjectStore((s) => s.project?.fabric?.textureId);
-  const selectedSlot = useEditorStore((s) => (s.selection?.type === 'border' ? s.selection.id : null));
-  const borderPresetId = useProjectStore((s) => (selectedSlot ? (s.project?.borders?.[selectedSlot]?.presetId ?? null) : null));
+  const selectedSlot = useEditorStore((s) =>
+    s.selection?.type === 'border' ? s.selection.id : null,
+  );
+  const borderPresetId = useProjectStore((s) =>
+    selectedSlot ? (s.project?.borders?.[selectedSlot]?.presetId ?? null) : null,
+  );
   const swatchBase = useSwatchBase();
   const targets = useSourceTargets();
   const baseActions = useLibraryActions();
   const [kind, setKind] = useState('all');
   const [colorMode, setColorMode] = useState('original');
-  const [storedRecent, setRecent] = useLocalStorageState(RECENT_STORAGE_KEY, EMPTY, { validate: Array.isArray });
+  const [storedRecent, setRecent] = useLocalStorageState(RECENT_STORAGE_KEY, EMPTY, {
+    validate: Array.isArray,
+  });
 
   useEffect(() => {
     if (libraryStatus === 'idle') loadLibrary();
   }, [libraryStatus, loadLibrary]);
 
-  const remember = useCallback((ref) => setRecent((list) => pushRecent(sanitizeRecent(list), ref)), [setRecent]);
+  const onItemUsedRef = useLatest(onItemUsed);
+  const remember = useCallback(
+    (ref) => {
+      setRecent((list) => pushRecent(sanitizeRecent(list), ref));
+      onItemUsedRef.current?.(ref);
+    },
+    [setRecent, onItemUsedRef],
+  );
   const clearRecent = useCallback(() => setRecent(EMPTY), [setRecent]);
 
   const actions = useMemo(() => {
@@ -73,11 +89,17 @@ export function useLibraryPanelState() {
     [assets, savedMotifs],
   );
   const byKey = useMemo(() => new Map(index.map((e) => [e.key, e])), [index]);
-  const recent = useMemo(() => resolveRecent(sanitizeRecent(storedRecent), byKey), [storedRecent, byKey]);
+  const recent = useMemo(
+    () => resolveRecent(sanitizeRecent(storedRecent), byKey),
+    [storedRecent, byKey],
+  );
 
   // Punctuation-only input ("?", "—") has no words to match: treat it as no search.
   const searching = normalizeSearch(query) !== '';
-  const allResults = useMemo(() => (searching ? searchLibrary(index, query) : EMPTY), [index, query, searching]);
+  const allResults = useMemo(
+    () => (searching ? searchLibrary(index, query) : EMPTY),
+    [index, query, searching],
+  );
   const counts = useMemo(() => countByKind(allResults), [allResults]);
   const results = kind === 'all' ? allResults : allResults.filter((r) => r.kind === kind);
 
@@ -85,8 +107,28 @@ export function useLibraryPanelState() {
   const previewColors = colorMode === 'palette' ? paletteColors : null;
 
   const context = useMemo(
-    () => ({ actions, targets, previewColors, onUsed: remember, assets, garmentId, textureId, swatchBase, borderPresetId }),
-    [actions, targets, previewColors, remember, assets, garmentId, textureId, swatchBase, borderPresetId],
+    () => ({
+      actions,
+      targets,
+      previewColors,
+      onUsed: remember,
+      assets,
+      garmentId,
+      textureId,
+      swatchBase,
+      borderPresetId,
+    }),
+    [
+      actions,
+      targets,
+      previewColors,
+      remember,
+      assets,
+      garmentId,
+      textureId,
+      swatchBase,
+      borderPresetId,
+    ],
   );
 
   return {

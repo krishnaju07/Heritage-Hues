@@ -11,12 +11,12 @@ const sameTarget = (a, b) =>
  * Top layer: grid, hover and selection highlights, Transformer handles, snap
  * guides and the marquee. Only the Transformer listens for pointer events.
  *
- * @param {{ project: object, garmentView: object|null, motifs: object[], selection: object, hover: object|null,
+ * @param {{ garmentView: object|null, motifs: object[], selection: object, hover: object|null,
  *           grid: { visible: boolean, size: number }, colors: object, coarse: boolean,
  *           guidesRef: object, marqueeRef: object, onTransformCommit: Function, onTransformStart?: Function }} props
  */
 export const InteractionLayer = forwardRef(function InteractionLayer(
-  { project, garmentView, motifs, selection, hover, grid, colors, coarse, guidesRef, marqueeRef, onTransformCommit, onTransformStart },
+  { garmentView, motifs, selection, hover, grid, colors, coarse, guidesRef, marqueeRef, onTransformCommit, onTransformStart },
   ref,
 ) {
   const transformIds = useMemo(() => {
@@ -29,8 +29,8 @@ export const InteractionLayer = forwardRef(function InteractionLayer(
   return (
     <Layer ref={ref}>
       {grid?.visible ? <GridShape size={grid.size} color={colors.gridMinor} majorColor={colors.gridMajor} /> : null}
-      <TargetHighlight target={selection} garmentView={garmentView} project={project} motifs={motifs} tone="selection" colors={colors} />
-      {showHover ? <TargetHighlight target={hover} garmentView={garmentView} project={project} motifs={motifs} tone="hover" colors={colors} /> : null}
+      <TargetHighlight target={selection} garmentView={garmentView} motifs={motifs} tone="selection" colors={colors} />
+      {showHover ? <TargetHighlight target={hover} garmentView={garmentView} motifs={motifs} tone="hover" colors={colors} /> : null}
       <SelectionTransformer
         nodeIds={transformIds}
         nodesVersion={motifs}

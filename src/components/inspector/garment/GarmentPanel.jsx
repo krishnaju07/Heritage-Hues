@@ -17,7 +17,7 @@ export function GarmentPanel({ ctx, actions, gesture }) {
   if (!project || !garment) return null;
 
   return (
-    <div className="grid content-start">
+    <div className="grid grid-cols-1 content-start">
       <PanelHeader eyebrow={`Garment · ${garment.category}`} title={garment.name} description={garment.description} />
       <div className="px-4 pb-4">
         <Button variant="secondary" size="sm" icon={Shirt} fullWidth onClick={actions.openGarmentLibrary}>

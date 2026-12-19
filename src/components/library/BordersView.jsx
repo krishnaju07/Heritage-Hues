@@ -13,7 +13,9 @@ const FAMILIES = [
 
 /** One border preset as a straight band preview. */
 export function BorderPresetTile({ preset, selected, actions, targetLabel }) {
-  const { ref, src } = useLazyThumb(`border:${preset.id}`, () => renderBorderThumb(preset.style, actions.resolvers));
+  const { ref, src } = useLazyThumb(`border:${preset.id}`, () =>
+    renderBorderThumb(preset.style, actions.resolvers),
+  );
   return (
     <LibraryTile
       name={preset.name}
@@ -34,7 +36,11 @@ export function BorderPresetTile({ preset, selected, actions, targetLabel }) {
       thumbRef={ref}
       shape="wide"
       selected={selected}
-      actionHint={targetLabel ? `Press to apply to the ${targetLabel.toLowerCase()}.` : 'Press to apply to a border.'}
+      actionHint={
+        targetLabel
+          ? `Press to apply to the ${targetLabel.toLowerCase()}.`
+          : 'Press to apply to a border.'
+      }
       onActivate={() => actions.applyBorderPreset(preset)}
     />
   );
@@ -48,15 +54,18 @@ export function BorderPresetTile({ preset, selected, actions, targetLabel }) {
  * @param {ReturnType<typeof import('./SourceMenuItems.jsx').useSourceTargets>} props.targets
  */
 export function BordersView({ actions, targets }) {
-  const selectedSlot = useEditorStore((s) => (s.selection?.type === 'border' ? s.selection.id : null));
+  const selectedSlot = useEditorStore((s) =>
+    s.selection?.type === 'border' ? s.selection.id : null,
+  );
   const selectedPresetId = useProjectStore((s) =>
     selectedSlot ? (s.project?.borders?.[selectedSlot]?.presetId ?? null) : null,
   );
   const groups = useMemo(
     () =>
-      FAMILIES.map((family) => ({ ...family, presets: BORDER_PRESETS.filter((p) => p.family === family.id) })).filter(
-        (g) => g.presets.length > 0,
-      ),
+      FAMILIES.map((family) => ({
+        ...family,
+        presets: BORDER_PRESETS.filter((p) => p.family === family.id),
+      })).filter((g) => g.presets.length > 0),
     [],
   );
 

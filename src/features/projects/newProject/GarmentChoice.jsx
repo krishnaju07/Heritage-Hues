@@ -12,14 +12,14 @@ export function GarmentChoice({ name, value, onChange }) {
   return (
     <fieldset>
       <legend className="type-eyebrow text-ink-subtle">Garment</legend>
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
         {GARMENTS.map((garment) => {
           const checked = garment.id === value;
           return (
             <label
               key={garment.id}
               className={cn(
-                'group relative grid cursor-pointer gap-2 rounded-md border bg-surface p-2 transition-[border-color,box-shadow] duration-150',
+                'group relative grid cursor-pointer gap-1.5 rounded-md border bg-surface p-1.5 transition-[border-color,box-shadow] duration-150',
                 'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus',
                 checked
                   ? 'border-primary ring-1 ring-primary'
@@ -35,7 +35,11 @@ export function GarmentChoice({ name, value, onChange }) {
                 className="sr-only"
               />
               <span className="block overflow-hidden rounded-sm bg-app">
-                <GarmentPreview garmentId={garment.id} alt="" className="aspect-4/5 w-full p-2" />
+                <GarmentPreview
+                  garmentId={garment.id}
+                  alt=""
+                  className="aspect-square w-full p-2"
+                />
               </span>
               <span className="px-1 pb-1">
                 <span className="type-serif block text-body">{garment.name}</span>

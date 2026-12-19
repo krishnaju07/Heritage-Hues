@@ -1,11 +1,21 @@
 import { clsx as cn } from 'clsx';
 
 /**
+ * Worth showing only when a season actually narrows the list: at least one season is in use
+ * and it does not already cover every look.
+ * @param {Array<{ id: string, count: number }>} chips  first chip is "All seasons"
+ */
+export function hasUsefulSeasonFilter(chips) {
+  if (chips.length < 2) return false;
+  return !(chips.length === 2 && chips[1].count === chips[0].count);
+}
+
+/**
  * Season filter as a row of toggle buttons ("All seasons", "Spring / Summer" …) with counts.
  * @param {{ chips: Array<{ id: string, label: string, count: number }>, value: string, onChange: (id: string) => void }} props
  */
 export function SeasonChips({ chips, value, onChange }) {
-  if (chips.length <= 2) return null;
+  if (!hasUsefulSeasonFilter(chips)) return null;
   return (
     <div role="group" aria-label="Filter by season" className="flex flex-wrap gap-2">
       {chips.map((chip) => {

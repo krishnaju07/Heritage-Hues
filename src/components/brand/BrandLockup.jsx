@@ -24,7 +24,9 @@ export function BrandLockup({ size = 'md', showMark = true, className }) {
     <span className={cn('inline-flex items-center text-ink', s.gap, className)}>
       {showMark ? <BrandMark size={s.mark} /> : null}
       <span className="flex flex-col leading-none">
-        <span className={cn('type-serif whitespace-nowrap leading-none', s.name)}>{BRAND.product}</span>
+        <span className={cn('type-serif whitespace-nowrap leading-none', s.name)}>
+          {BRAND.product}
+        </span>
         <span
           className={cn(
             'mt-1 whitespace-nowrap font-sans font-medium tracking-wide text-ink-muted [font-variant-caps:all-small-caps]',

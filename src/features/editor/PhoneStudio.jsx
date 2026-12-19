@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { DesignCanvas } from '@/components/canvas';
 import { Sheet } from '@/components/common';
 import { Inspector } from '@/components/inspector';
@@ -17,24 +17,54 @@ const SHEETS = {
 /**
  * Phone studio (below 768 px): the canvas fills the screen, a bottom tab bar
  * opens the same LibraryPanel and Inspector in bottom sheets, and Keep opens
- * the Export Studio. Sheets keep the canvas above them in view.
+ * the Export Studio. The sheets follow editorStore.panels, so anything that
+ * opens the library or inspector (e.g. "Open the library" in the inspector)
+ * opens the matching sheet here; they stop at 60 % of the screen so the
+ * garment stays in view above them.
  *
  * @param {{ chrome: boolean }} props   chrome = false in preview mode
  */
 export function PhoneStudio({ chrome }) {
-  const [sheet, setSheet] = useState(null);
+  const panels = useEditorStore((s) => s.panels);
+  const inspectorTab = useEditorStore((s) => s.inspectorTab);
+  const setPanel = useEditorStore((s) => s.setPanel);
   const setInspectorTab = useEditorStore((s) => s.setInspectorTab);
   const { openExport } = useEditorUi();
 
+  // Phones open on a clear canvas; panels left open on a wider screen become closed sheets.
+  useEffect(() => {
+    const editor = useEditorStore.getState();
+    editor.setPanel('library', false);
+    editor.setPanel('inspector', false);
+  }, []);
+
+  let sheet = null;
+  if (panels.library) sheet = 'library';
+  else if (panels.inspector) sheet = inspectorTab === 'layers' ? 'layers' : 'inspect';
+
+  const close = () => {
+    setPanel('library', false);
+    setPanel('inspector', false);
+  };
+
   const onSelect = (id) => {
     if (id === 'keep') {
-      setSheet(null);
+      close();
       openExport('keepsakes');
       return;
     }
-    if (id === 'inspect') setInspectorTab('design');
-    if (id === 'layers') setInspectorTab('layers');
-    setSheet((open) => (open === id ? null : id));
+    if (sheet === id) {
+      close();
+      return;
+    }
+    if (id === 'library') {
+      setPanel('inspector', false);
+      setPanel('library', true);
+      return;
+    }
+    setInspectorTab(id === 'layers' ? 'layers' : 'design');
+    setPanel('library', false);
+    setPanel('inspector', true);
   };
 
   const meta = sheet ? SHEETS[sheet] : null;
@@ -42,21 +72,23 @@ export function PhoneStudio({ chrome }) {
   return (
     <>
       <main aria-label="Design canvas" data-coach="canvas" className="relative min-h-0 flex-1">
-        <DesignCanvas className="absolute inset-0">{chrome ? <FloatingToolbar /> : null}</DesignCanvas>
+        <DesignCanvas className="absolute inset-0">
+          {chrome ? <FloatingToolbar /> : null}
+        </DesignCanvas>
       </main>
       {chrome ? <PhoneTabBar activeSheet={sheet} onSelect={onSelect} /> : null}
       <Sheet
         open={chrome && sheet !== null}
         onOpenChange={(open) => {
-          if (!open) setSheet(null);
+          if (!open) close();
         }}
         side="bottom"
-        title={meta?.title}
+        title={meta?.title ?? 'Studio panel'}
         eyebrow={meta?.eyebrow}
         bodyClassName="p-0"
       >
-        <div className="min-h-[55dvh]">
-          {sheet === 'library' ? <LibraryPanel variant="sheet" /> : null}
+        <div className="h-[60dvh]">
+          {sheet === 'library' ? <LibraryPanel variant="sheet" onItemUsed={close} /> : null}
           {sheet === 'inspect' || sheet === 'layers' ? <Inspector className="h-auto" /> : null}
         </div>
       </Sheet>

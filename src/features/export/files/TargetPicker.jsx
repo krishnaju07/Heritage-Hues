@@ -61,7 +61,8 @@ export function TargetPicker({ value, onChange, availability, thumbnails, labell
     <div role="radiogroup" aria-labelledby={labelledBy} className="grid gap-2">
       {EXPORT_TARGETS.map((target) => {
         const state = availability[target.id];
-        const descriptionId = `${name}-${target.id}`;
+        const nameId = `${name}-${target.id}-name`;
+        const descriptionId = `${name}-${target.id}-description`;
         return (
           <ChoiceCard
             key={target.id}
@@ -70,6 +71,7 @@ export function TargetPicker({ value, onChange, availability, thumbnails, labell
             checked={target.id === value}
             onSelect={onChange}
             disabled={disabled || !state?.available}
+            labelledBy={nameId}
             describedBy={descriptionId}
             className="items-center gap-3 p-2 pr-3"
           >
@@ -77,7 +79,9 @@ export function TargetPicker({ value, onChange, availability, thumbnails, labell
               <TargetThumb targetId={target.id} thumbnails={thumbnails} />
             </span>
             <span className="min-w-0">
-              <span className="block text-label font-medium text-ink">{target.label}</span>
+              <span id={nameId} className="block text-label font-medium text-ink">
+                {target.label}
+              </span>
               <span id={descriptionId} className="block text-micro text-ink-subtle">
                 {state?.available ? target.description : state?.reason}
               </span>

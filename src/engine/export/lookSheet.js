@@ -65,9 +65,22 @@ function drawSpecBlock(ctx, label, text, { x, y, color }) {
   return drawTextBlock(ctx, text, { x, y: y + 26, maxWidth: 330, lineHeight: 25, maxLines: 4 });
 }
 
-function drawCaption(ctx, text, x, y, color, align = 'left') {
-  ctx.fillStyle = color;
+/**
+ * Small tracked caption; over imagery (`chip`) it sits on a quiet paper chip so it stays legible on
+ * any print.
+ */
+export function drawCaption(ctx, text, x, y, color, align = 'left', { chip = null } = {}) {
   setFont(ctx, { family: SANS, size: 11, weight: 600 });
+  if (chip) {
+    const width = ctx.measureText(text).width + text.length * 11 * 0.18 + 16;
+    const left = align === 'right' ? x - width + 8 : x - 8;
+    ctx.fillStyle = toRgba(chip, 0.86) ?? chip;
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(left, y - 15, width, 22, 4);
+    else ctx.rect(left, y - 15, width, 22);
+    ctx.fill();
+  }
+  ctx.fillStyle = color;
   drawTracked(ctx, text, x, y, { tracking: 0.18, size: 11, align });
 }
 
@@ -87,7 +100,7 @@ function drawTopPanel(ctx, parts, panelColor) {
     const height = measureTextBlock(ctx, details, { maxWidth: 330, lineHeight: 25, maxLines: 4 });
     drawSpecBlock(ctx, 'DETAILS', details, { x: top.x + 20, y: top.y + top.h - 30 - height, color: ink });
   }
-  if (parts.back) drawCaption(ctx, 'BACK VIEW', top.x + top.w - 20, top.y + top.h - 20, mix(ink, panelColor, 0.35) ?? ink, 'right');
+  if (parts.back) drawCaption(ctx, 'BACK VIEW', top.x + top.w - 20, top.y + top.h - 20, SHEET_COLORS.muted, 'right', { chip: SHEET_COLORS.paper });
 }
 
 function drawDetailPanel(ctx, parts, plateColor) {
@@ -102,8 +115,7 @@ function drawDetailPanel(ctx, parts, plateColor) {
     ctx.drawImage(render, crop.sx, crop.sy, crop.sw, crop.sh, detail.x, detail.y, detail.w, detail.h);
   }
   ctx.restore();
-  const ink = readableInk(plateColor);
-  drawCaption(ctx, 'DETAIL', detail.x + 18, detail.y + detail.h - 20, mix(ink, plateColor, 0.35) ?? ink);
+  drawCaption(ctx, 'DETAIL', detail.x + 18, detail.y + detail.h - 20, SHEET_COLORS.muted, 'left', { chip: SHEET_COLORS.paper });
 }
 
 function coverFit(ctx, image, rect) {

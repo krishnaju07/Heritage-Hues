@@ -2,6 +2,8 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button } from '@/components/common';
+import { getLibraryTab } from '@/components/library';
+import { useEditorStore } from '@/stores';
 import { findCoachTarget, placeCoachCard } from './coachPlacement.js';
 
 const CARD_WIDTH = 288;
@@ -59,6 +61,13 @@ export function CoachMarks({ onboarding }) {
   useEffect(() => {
     if (active) cardRef.current?.focus({ preventScroll: true });
   }, [active, index]);
+
+  // "Pick a motif" should open on motifs, not on whichever section was last used.
+  useEffect(() => {
+    if (!active || step?.target !== 'library') return;
+    const editor = useEditorStore.getState();
+    if (!getLibraryTab(editor.libraryTab).category) editor.setLibraryTab('ajrakh');
+  }, [active, step]);
 
   if (!active || !step || typeof document === 'undefined') return null;
 

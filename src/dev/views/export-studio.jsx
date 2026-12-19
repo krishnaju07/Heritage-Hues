@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, FileStack } from 'lucide-react';
 import { GARMENTS } from '@/assets/garments';
 import { Button, Select, ToastProvider, TooltipProvider } from '@/components/common';
 import { ExportStudio } from '@/features/export';
-import { createProject } from '@/model';
+import { createMotifInstance, createProject } from '@/model';
 import { projectRepo } from '@/services';
 import { useCollectionStore, useProjectStore } from '@/stores';
 import { getErrorMessage, reportError } from '@/utils';
@@ -13,11 +13,13 @@ import { getErrorMessage, reportError } from '@/utils';
  *   /lab.html?view=export-studio&garment=saree&open=keepsakes|files&filed=1&theme=dark
  * `filed=1` opens the first look of a three-look lab collection (saved to local
  * storage once, then reused) so the collection presentation can be exercised.
+ * `motif=1` places a 240 × 240 Kalamkari lotus on the front, for placed-motif exports.
  */
 const params = new URLSearchParams(window.location.search);
 const initialGarment = GARMENTS.some((g) => g.id === params.get('garment')) ? params.get('garment') : 'kurta';
 const initialOpen = ['keepsakes', 'files'].includes(params.get('open')) ? params.get('open') : null;
 const filed = params.get('filed') === '1';
+const withMotif = params.get('motif') === '1';
 
 const LAB_COLLECTION = 'Monsoon Edit (lab)';
 const COMPANION_GARMENTS = ['saree', 'lehenga', 'blouse'];
@@ -29,7 +31,9 @@ const COMPANION_GARMENTS = ['saree', 'lehenga', 'blouse'];
 async function openLabProject(garmentId) {
   const name = `${GARMENTS.find((g) => g.id === garmentId)?.name ?? 'Garment'} study`;
   if (!filed) {
-    useProjectStore.getState().replace(createProject({ garmentId, name }));
+    const project = createProject({ garmentId, name });
+    const lotus = createMotifInstance({ source: { kind: 'motif', motifId: 'kalamkari-lotus' }, x: 600, y: 700, width: 240, height: 240 });
+    useProjectStore.getState().replace(withMotif ? { ...project, motifs: { ...project.motifs, front: [...project.motifs.front, lotus] } } : project);
     return;
   }
   const store = useCollectionStore.getState();
@@ -54,13 +58,20 @@ function ExportStudioLab() {
   const [error, setError] = useState(null);
   const project = useProjectStore((state) => state.project);
 
+  const hasProject = Boolean(project);
+  const openedFor = useRef(null);
+
+  // Re-open when the garment changes, and also when the store comes back empty (a hot
+  // reload of the store module while other modules are being edited).
   useEffect(() => {
+    if (hasProject && openedFor.current === garmentId) return;
+    openedFor.current = garmentId;
     setError(null);
     openLabProject(garmentId).catch((cause) => {
       reportError(cause, 'export-studio lab');
       setError(getErrorMessage(cause, 'The lab project could not be created.'));
     });
-  }, [garmentId]);
+  }, [garmentId, hasProject]);
 
   const show = (next) => {
     setTab(next);

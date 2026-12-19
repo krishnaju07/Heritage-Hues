@@ -3,7 +3,7 @@ import { setCanvasFactory } from '../canvas.js';
 import { callsOf, createMockCanvas, createMockImage, drawCentre, MockContext } from '../pattern/mockCanvas.fixture.js';
 import { bandOffset, buildBorderGeometry, removeLocalLoops } from './geometry.js';
 import { borderRun, computeBorderPlacements } from './layout.js';
-import { sliceRange, stripRun } from './strip.js';
+import { maxSliceBend, sliceRange, stripRun } from './strip.js';
 import { paintBorder, renderBorderStrip } from './paint.js';
 import { normalizeBorderLayer } from './style.js';
 
@@ -211,7 +211,14 @@ describe('paintBorder', () => {
     expect(callsOf(straight, 'drawImage').length).toBeLessThanOrEqual(7);
     const curved = new MockContext(createMockCanvas(300, 300));
     paintBorder(curved, { viewBorder: { path: 'M0 100 Q100 0 200 100', side: 'left' }, style: strip, getImage: () => image });
-    expect(callsOf(curved, 'drawImage').length).toBeGreaterThan(90);
+    expect(callsOf(curved, 'drawImage').length).toBeGreaterThan(callsOf(straight, 'drawImage').length * 8);
+  });
+
+  it('bends tall bands in finer steps so their edges stay within 0.6 device px', () => {
+    expect(maxSliceBend(10, 1)).toBeCloseTo(0.06, 9);
+    expect(maxSliceBend(48, 1)).toBeCloseTo(0.6 / 48, 9);
+    expect(maxSliceBend(48, 3)).toBeCloseTo(0.6 / 144, 9);
+    expect(maxSliceBend(5000, 4)).toBe(0.004);
   });
 
   it('slices adaptively: long slices on gentle stretches, < 1° per slice in bends', () => {

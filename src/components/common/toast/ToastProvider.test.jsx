@@ -23,7 +23,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const items = () => [...document.querySelectorAll('section[aria-label=Notifications] li')];
+const items = () => [...document.querySelectorAll('section[aria-label=Notifications] li[data-state=open]')];
 const advance = (ms) => act(() => vi.advanceTimersByTime(ms));
 const settle = () => act(() => vi.runOnlyPendingTimers());
 
@@ -51,7 +51,7 @@ describe('ToastProvider', () => {
     expect(items().map((li) => li.querySelector('p').textContent)).toEqual(['one', 'two', 'three']);
     const firstDismiss = items()[0].querySelector('button[aria-label="Dismiss notification"]');
     click(firstDismiss);
-    settle();
+    // The dismissed toast fades out (closing); the waiting one takes its place at once.
     expect(items().map((li) => li.querySelector('p').textContent)).toEqual(['two', 'three', 'four']);
   });
 

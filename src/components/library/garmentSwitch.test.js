@@ -19,7 +19,11 @@ const target = {
 describe('garmentSwitchLosses', () => {
   it('reports nothing for an untouched design', () => {
     const project = createProject({ garmentId: 'kurta' });
-    expect(garmentSwitchLosses(project, kurta, target)).toEqual({ regions: [], borders: [], count: 0 });
+    expect(garmentSwitchLosses(project, kurta, target)).toEqual({
+      regions: [],
+      borders: [],
+      count: 0,
+    });
   });
 
   it('lists customised regions and borders the new garment lacks', () => {

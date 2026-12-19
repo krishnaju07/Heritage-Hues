@@ -96,7 +96,8 @@ export function NumericInput({
           else if (event.key === 'ArrowDown') stepBy(event, -1);
         }}
         className={cx(
-          'w-full min-w-0 bg-transparent text-right tabular outline-none focus-visible:outline-none disabled:cursor-not-allowed',
+          // Fill the box so the whole 32 / 44 px frame is the tap target.
+          'h-full w-full min-w-0 bg-transparent text-right tabular outline-none focus-visible:outline-none disabled:cursor-not-allowed',
           inputClassName,
         )}
         {...rest}

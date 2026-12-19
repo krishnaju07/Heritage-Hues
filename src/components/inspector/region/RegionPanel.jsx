@@ -23,7 +23,7 @@ export function RegionPanel({ regionId, ctx, actions, gesture }) {
   const activeLayer = region.prints.find((l) => l.id === activeId) ?? region.prints.at(-1) ?? null;
 
   return (
-    <div className="grid content-start">
+    <div className="grid grid-cols-1 content-start">
       <PanelHeader
         eyebrow={`${ctx.garment.name} · piece`}
         title={meta.label}

@@ -13,6 +13,8 @@ export const KEEPSAKE_FONTS = Object.freeze({
 
 const ELLIPSIS = '…';
 const NBSP = '\u00a0';
+/** Never end a cut line on a separator: "Leather ·…" becomes "Leather…". */
+const TRAILING_SEPARATORS = /[\s·—–|,;:]+$/u;
 const MIN_FIT = 0.62;
 /** A single long word may shrink a title further rather than be cut. */
 const MIN_WORD_FIT = 0.45;
@@ -57,8 +59,9 @@ function drawLine(ctx, text, x, y, font) {
 
 /** Trim a line until it fits with an ellipsis. */
 function ellipsise(ctx, text, maxWidth, font) {
-  let out = text;
-  while (out.length > 1 && measureLine(ctx, `${out}${ELLIPSIS}`, font) > maxWidth) out = out.slice(0, -1).trimEnd();
+  const clean = (value) => value.replace(TRAILING_SEPARATORS, '');
+  let out = clean(text);
+  while (out.length > 1 && measureLine(ctx, `${out}${ELLIPSIS}`, font) > maxWidth) out = clean(out.slice(0, -1));
   return `${out}${ELLIPSIS}`;
 }
 
@@ -198,30 +201,53 @@ export function paintTextSlot(ctx, slot, text) {
   ctx.restore();
 }
 
-/** FABRIC / DETAILS: a caps serif heading over wrapped serif notes. */
-export function paintLabelSlot(ctx, slot, heading, body) {
-  const text = String(body ?? '').trim();
-  if (!text || slot.fontPx <= 0) return;
-  ctx.save();
-  const local = enterSlotFrame(ctx, slot.box, slot.rotate);
-  const headStyle = { font: 'serif', weight: 600, case: 'upper', tracking: 0.08, lineHeight: 1.2, align: slot.align };
+const HEADING_STYLE = Object.freeze({ font: 'serif', weight: 600, case: 'upper', tracking: 0.08, lineHeight: 1.2 });
+
+/**
+ * One FABRIC / DETAILS block at `top` inside `local`: caps serif heading over
+ * wrapped serif notes, at most `maxLines` lines and the room left.
+ * @returns {number} height used (0 when nothing fits)
+ */
+function drawNoteBlock(ctx, slot, local, top, heading, body) {
+  const headStyle = { ...HEADING_STYLE, align: slot.align };
   const headSize = slot.fontPx * 0.92;
+  const lineHeight = slot.fontPx * (slot.lineHeight ?? 1.35);
+  const headHeight = headSize * HEADING_STYLE.lineHeight;
+  const gap = slot.fontPx * 0.25;
+  const room = local.y + local.height - (top + headHeight + gap);
+  const maxLines = Math.min(slot.maxLines ?? 4, Math.floor(room / lineHeight));
+  if (maxLines < 1) return 0;
   const headFont = applyFont(ctx, headStyle, headSize);
-  const used = drawLines(ctx, [transformCase(heading, headStyle)], {
+  drawLines(ctx, [transformCase(heading, headStyle)], {
     size: headSize,
     font: headFont,
     style: headStyle,
     local,
     color: colorOf(slot, slot.headingColor ?? 'goldText'),
-    top: local.y,
+    top,
   });
-  const gap = slot.fontPx * 0.25;
-  const room = { ...local, y: local.y + used + gap, height: local.height - used - gap };
-  const lineHeight = slot.fontPx * (slot.lineHeight ?? 1.35);
-  const maxLines = Math.max(1, Math.min(slot.maxLines ?? 4, Math.floor(room.height / lineHeight)));
   const font = applyFont(ctx, slot, slot.fontPx);
-  const { lines } = wrapText(ctx, text, room.width, maxLines, font);
-  drawLines(ctx, lines, { size: slot.fontPx, font, style: slot, local: room, color: colorOf(slot, slot.color), top: room.y });
+  const { lines } = wrapText(ctx, body, local.width, maxLines, font);
+  const used = drawLines(ctx, lines, { size: slot.fontPx, font, style: slot, local, color: colorOf(slot, slot.color), top: top + headHeight + gap });
+  return headHeight + gap + used;
+}
+
+/**
+ * FABRIC / DETAILS. `blocks` are drawn one after another (a single label, or
+ * the flowing 'notes' slot that sets both), skipping empty ones.
+ * @param {Array<{ heading: string, body: string }>} blocks
+ */
+export function paintLabelSlot(ctx, slot, blocks) {
+  const filled = blocks.map((b) => ({ ...b, body: String(b.body ?? '').trim() })).filter((b) => b.body);
+  if (filled.length === 0 || slot.fontPx <= 0) return;
+  ctx.save();
+  const local = enterSlotFrame(ctx, slot.box, slot.rotate);
+  let top = local.y;
+  for (const block of filled) {
+    const used = drawNoteBlock(ctx, slot, local, top, block.heading, block.body);
+    if (used === 0) break;
+    top += used + slot.fontPx * 0.9;
+  }
   ctx.restore();
 }
 

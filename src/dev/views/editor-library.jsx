@@ -12,7 +12,9 @@ import { useEditorStore, useProjectStore } from '@/stores';
  *   &variant=sheet&theme=dark
  */
 const params = new URLSearchParams(window.location.search);
-const garmentId = GARMENTS.some((g) => g.id === params.get('garment')) ? params.get('garment') : 'kurta';
+const garmentId = GARMENTS.some((g) => g.id === params.get('garment'))
+  ? params.get('garment')
+  : 'kurta';
 
 function setUp() {
   const editor = useEditorStore.getState();
@@ -52,13 +54,31 @@ function SelectionReadout() {
         Fabric: <strong>{project?.fabric.textureId}</strong>
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => useEditorStore.getState().select({ type: 'region', id: garment.views.front.regions.at(-1).id })}>
+        <Button
+          size="sm"
+          onClick={() =>
+            useEditorStore
+              .getState()
+              .select({ type: 'region', id: garment.views.front.regions.at(-1).id })
+          }
+        >
           Select a region
         </Button>
-        <Button size="sm" onClick={() => useEditorStore.getState().select({ type: 'border', id: garment.views.front.borders[0].id })}>
+        <Button
+          size="sm"
+          onClick={() =>
+            useEditorStore
+              .getState()
+              .select({ type: 'border', id: garment.views.front.borders[0].id })
+          }
+        >
           Select a border
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => useEditorStore.getState().clearSelection()}>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => useEditorStore.getState().clearSelection()}
+        >
           Clear
         </Button>
       </div>
@@ -97,7 +117,12 @@ function Lab() {
           }
         }}
       />
-      {panelOpen ? <LibraryPanel id="lab-library" onCollapse={() => useEditorStore.getState().setPanel('library', false)} /> : null}
+      {panelOpen ? (
+        <LibraryPanel
+          id="lab-library"
+          onCollapse={() => useEditorStore.getState().setPanel('library', false)}
+        />
+      ) : null}
       <section className="flex-1 p-8">
         <SelectionReadout />
       </section>

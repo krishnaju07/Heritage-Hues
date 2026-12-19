@@ -5,30 +5,46 @@ import { LibraryTile } from './LibraryTile.jsx';
 import { renderPrintThumb } from './thumbRenderers.js';
 import { useLazyThumb } from './useLazyThumb.js';
 
-const ARCHIVE_IMAGES = new Map(SAMPLE_COLLECTION.archive.map((a) => [a.printPresetId, a.image]));
+const ARCHIVE = new Map(SAMPLE_COLLECTION.archive.map((a) => [a.printPresetId, a]));
+const familyLabel = (family) =>
+  family ? family.charAt(0).toUpperCase() + family.slice(1) : undefined;
 
 function CoverImage({ src }) {
   return (
-    <img src={src} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 size-full object-cover" />
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      className="absolute inset-0 size-full object-cover"
+    />
   );
 }
 
 /** A print preset: the archive photograph when it has one, else a rendered repeat. */
 export function PrintPresetTile({ preset, actions, targetLabel }) {
-  const archiveImage = ARCHIVE_IMAGES.get(preset.id) ?? null;
+  const archive = ARCHIVE.get(preset.id) ?? null;
+  const archiveImage = archive?.image ?? null;
   const { ref, src } = useLazyThumb(archiveImage ? null : `print:${preset.id}`, () =>
     renderPrintThumb(preset, actions.resolvers),
   );
   const shown = archiveImage?.src ?? src;
   return (
     <LibraryTile
-      name={preset.name}
-      detail={preset.archiveNumber ? `Print Archive ${preset.archiveNumber}` : preset.family}
+      name={archive?.name ?? preset.name}
+      detail={
+        preset.archiveNumber ? `Print Archive ${preset.archiveNumber}` : familyLabel(preset.family)
+      }
       description={preset.description}
       src={shown}
       preview={shown ? <CoverImage src={shown} /> : undefined}
       thumbRef={ref}
-      actionHint={targetLabel ? `Press to print it on the ${targetLabel.toLowerCase()}.` : 'Press to apply it.'}
+      actionHint={
+        targetLabel
+          ? `Press to print it on the ${targetLabel.toLowerCase()}.`
+          : 'Press to apply it.'
+      }
       onActivate={() => actions.applyPrintPreset(preset)}
     />
   );
@@ -45,7 +61,9 @@ export function PrintsView({ actions, targets }) {
   const { archive, others } = useMemo(() => {
     const sorted = [...PRINT_PRESETS];
     return {
-      archive: sorted.filter((p) => p.archiveNumber).sort((a, b) => a.archiveNumber.localeCompare(b.archiveNumber)),
+      archive: sorted
+        .filter((p) => p.archiveNumber)
+        .sort((a, b) => a.archiveNumber.localeCompare(b.archiveNumber)),
       others: sorted.filter((p) => !p.archiveNumber),
     };
   }, []);
@@ -56,10 +74,14 @@ export function PrintsView({ actions, targets }) {
         <h3 id={`prints-${id}`} className="type-eyebrow px-1 pb-2 text-ink-subtle">
           {title}
         </h3>
-        <ul className="grid grid-cols-2 gap-2">
+        <ul className="grid grid-cols-2 gap-2 @sm:grid-cols-3">
           {presets.map((preset) => (
             <li key={preset.id}>
-              <PrintPresetTile preset={preset} actions={actions} targetLabel={targets.regionLabel} />
+              <PrintPresetTile
+                preset={preset}
+                actions={actions}
+                targetLabel={targets.regionLabel}
+              />
             </li>
           ))}
         </ul>

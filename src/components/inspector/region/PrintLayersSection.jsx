@@ -47,6 +47,7 @@ export function PrintLayersSection({ regionId, region, activeLayerId, onActivate
       {prints.length === 0 ? (
         <EmptyState
           size="sm"
+          titleAs="h4"
           icon={Layers}
           title="No prints yet"
           description="Add a print to repeat a motif across this piece, or start from a preset below."

@@ -17,13 +17,18 @@ export function EditorLoadError({ kind, title, message, onRetry }) {
   const copy = {
     'not-found': {
       title: 'We could not find this design',
-      message: 'It may have been deleted, or it was saved in another browser. Designs live in the browser they were made in.',
+      message:
+        'It may have been deleted, or it was saved in another browser. Designs live in the browser they were made in.',
     },
     error: {
       title: 'This design did not open',
-      message: 'Something went wrong while reading it from this browser’s storage. Your other designs are safe.',
+      message:
+        'Something went wrong while reading it from this browser’s storage. Your other designs are safe.',
     },
-    'bad-link': { title: 'That link does not open a design', message: 'Start a new design from the home page.' },
+    'bad-link': {
+      title: 'That link does not open a design',
+      message: 'Start a new design from the home page.',
+    },
   }[kind];
 
   return (
@@ -40,7 +45,11 @@ export function EditorLoadError({ kind, title, message, onRetry }) {
             </Button>
           ) : null}
           {kind !== 'bad-link' ? (
-            <Button variant={kind === 'error' ? 'secondary' : 'primary'} icon={FolderOpen} to="/projects">
+            <Button
+              variant={kind === 'error' ? 'secondary' : 'primary'}
+              icon={FolderOpen}
+              to="/projects"
+            >
               Your designs
             </Button>
           ) : null}

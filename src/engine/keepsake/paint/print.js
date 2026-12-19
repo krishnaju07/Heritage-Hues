@@ -72,11 +72,11 @@ export function paintPrintField(ctx, slot, scene) {
 }
 
 /**
- * A gold double rule on ivory, used where the project has no border to lay:
+ * A gold double rule on the slot's ground, used where the project has no border to lay:
  * the card stays finished without inventing artwork that is not in the design.
  */
-function paintPlainBand(ctx, box, horizontal, pxPerMm) {
-  const g = getKeepsakeGround('paper');
+function paintPlainBand(ctx, box, horizontal, pxPerMm, groundId = 'paper') {
+  const g = getKeepsakeGround(groundId) ?? getKeepsakeGround('paper');
   ctx.fillStyle = g.base;
   ctx.fillRect(box.x, box.y, box.width, box.height);
   const line = hairline(pxPerMm);
@@ -142,7 +142,7 @@ export function paintBorderBand(ctx, slot, scene) {
   ctx.beginPath();
   ctx.rect(box.x, box.y, box.width, box.height);
   ctx.clip();
-  if (!scene.content.border) paintPlainBand(ctx, box, horizontal, scene.layout.pxPerMm);
+  if (!scene.content.border) paintPlainBand(ctx, box, horizontal, scene.layout.pxPerMm, slot.tone);
   else drawStrip(ctx, box, slot.outer ?? (horizontal ? 'bottom' : 'left'), scene);
   ctx.restore();
 }

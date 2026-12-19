@@ -25,9 +25,15 @@ export function RecentRow({ entries, context, onClear }) {
           Clear
         </button>
       </div>
-      <ul className="scrollbar-none flex gap-1 overflow-x-auto px-3 pb-1" aria-label="Recently used">
+      <ul
+        className="scrollbar-none flex gap-1 overflow-x-auto px-3 pb-1"
+        aria-label="Recently used"
+      >
         {entries.map((entry) => (
-          <li key={entry.key} className={entry.type === 'border' ? 'w-40 shrink-0' : 'w-18 shrink-0'}>
+          <li
+            key={entry.key}
+            className={entry.type === 'border' ? 'w-40 shrink-0' : 'w-18 shrink-0'}
+          >
             <LibraryEntryTile entry={entry} context={context} />
           </li>
         ))}

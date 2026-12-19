@@ -18,7 +18,9 @@ export function useSwatchBase() {
 }
 
 export function TextureTile({ texture, base, selected, onPick }) {
-  const { ref, src } = useLazyThumb(`texture:${texture.id}:${base}`, () => renderTextureThumb(texture, base));
+  const { ref, src } = useLazyThumb(`texture:${texture.id}:${base}`, () =>
+    renderTextureThumb(texture, base),
+  );
   return (
     <LibraryTile
       name={texture.name}
@@ -30,7 +32,14 @@ export function TextureTile({ texture, base, selected, onPick }) {
       onActivate={() => onPick(texture)}
       preview={
         src ? (
-          <img src={src} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 size-full object-cover" />
+          <img
+            src={src}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            className="absolute inset-0 size-full object-cover"
+          />
         ) : undefined
       }
     />
@@ -46,10 +55,15 @@ export function TexturesView({ actions }) {
   const current = useProjectStore((s) => s.project?.fabric?.textureId);
   const base = useSwatchBase();
   return (
-    <ul className="grid grid-cols-2 gap-2 px-3 pb-4" aria-label="Fabric textures">
+    <ul className="grid grid-cols-2 gap-2 px-3 pb-4 @sm:grid-cols-3" aria-label="Fabric textures">
       {TEXTURES.map((texture) => (
         <li key={texture.id}>
-          <TextureTile texture={texture} base={base} selected={texture.id === current} onPick={actions.setTexture} />
+          <TextureTile
+            texture={texture}
+            base={base}
+            selected={texture.id === current}
+            onPick={actions.setTexture}
+          />
         </li>
       ))}
     </ul>

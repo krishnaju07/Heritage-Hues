@@ -89,13 +89,3 @@ export function listPlacedMotifs(project) {
     })),
   );
 }
-
-/** Regions with prints that appear in the given view (keepsake "feature a print" choice). */
-export function printRegionsInView(regions, viewId) {
-  return regions.filter((region) => region.views.includes(viewId));
-}
-
-/** Border slots that appear in the given view. */
-export function borderSlotsInView(slots, viewId) {
-  return slots.filter((slot) => slot.views.includes(viewId));
-}

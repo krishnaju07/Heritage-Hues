@@ -47,7 +47,6 @@ export const KALAMKARI_BORDERS = [
     layers: [
       ['paisley-vine', { size: 0.84, spacing: 12, offset: 0.02 }],
       ['geometric-dot', { size: 0.1, spacing: 9, offset: -0.42, colors: dots('#d8283a') }],
-      ['floral-buti', { size: 0.2, spacing: 70, offset: 0.36, colors: { primary: '#5f9e2c', secondary: '#5f9e2c', accent: '#ec4a24', ink: '#3a2a10' } }],
     ],
   }),
   borderPreset({

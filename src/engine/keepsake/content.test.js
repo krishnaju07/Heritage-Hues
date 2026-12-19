@@ -90,6 +90,7 @@ describe('slot content resolution', () => {
     expect(content.season).toBe('Festive / Occasionwear');
     expect(eyebrowText('garment-season', content)).toBe(`${garment.name} · Festive / Occasionwear`);
     expect(eyebrowText('season', { ...content, season: null })).toBe(garment.name);
+    expect(eyebrowText('season-only', { ...content, season: null })).toBe('');
     expect(eyebrowText('front', content)).toBe('Front');
   });
 });

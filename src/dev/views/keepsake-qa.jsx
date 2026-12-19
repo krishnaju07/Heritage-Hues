@@ -10,7 +10,7 @@ import { getErrorMessage, reportError } from '@/utils';
  * Dev lab: exports every keepsake format × template × tier and checks the
  * files (pixel size, PNG / PDF signatures, 300 dpi stamp on print PNGs).
  * Results land in window.__keepsakeQa for scripts/qa/keepsake-engine/exports.mjs.
- * /lab.html?view=keepsake-qa[&look=05]
+ * /lab.html?view=keepsake-qa[&look=05][&run=none]  (run=none: only the export hook, no batch)
  */
 
 const resolvers = createResolvers();
@@ -38,6 +38,25 @@ async function inspect(result, format, tier) {
   return issues;
 }
 
+async function toBase64(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+/** Script hook: export one keepsake and hand the files back as base64 (scripts/qa/keepsake-engine/save-export.mjs). */
+window.__keepsakeExportOne = async ({ format, template, tier = 'digital', look = '01', background, line = 'Designed by Asha' }) => {
+  const project = createProjectFromSampleLook(getSampleLook(look));
+  const result = await exportKeepsake({ format, template, project, tier, text: { line }, options: { background } }, { resolvers });
+  return {
+    fileName: result.fileName,
+    png: await toBase64(result.blob),
+    pdfFileName: result.pdfFileName ?? null,
+    pdf: result.pdf ? await toBase64(result.pdf) : null,
+  };
+};
+
 function buildJobs() {
   const jobs = [];
   for (const format of KEEPSAKE_FORMATS) {
@@ -54,6 +73,10 @@ export default function KeepsakeQaView() {
   const [state, setState] = useState('running');
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('run') === 'none') {
+      setState('idle');
+      return undefined;
+    }
     let live = true;
     const look = getSampleLook(new URLSearchParams(window.location.search).get('look') ?? '01');
     const project = createProjectFromSampleLook(look);

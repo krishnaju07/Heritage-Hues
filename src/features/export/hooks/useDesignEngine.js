@@ -3,10 +3,17 @@ import { getGarment } from '@/assets/garments';
 import { downloadBlob, exportImage, exportPresentation } from '@/engine/export';
 import { projectRepo } from '@/services';
 import { throwIfAborted } from '../lib/abort.js';
-import { buildExportRequest, buildPresentationRequest, getTargetAvailability, normalizeDesignOptions } from '../lib/designRequests.js';
+import {
+  buildExportRequest,
+  buildPresentationRequest,
+  getTargetAvailability,
+  normalizeDesignOptions,
+  previewScaleFor,
+} from '../lib/designRequests.js';
 import { toFileName } from '../lib/fileNames.js';
-import { loadPresentationLooks, presentationCollection } from '../lib/presentationLooks.js';
+import { loadPresentationLooks, lookSheetMeta, presentationCollection } from '../lib/presentationLooks.js';
 import { formatPixelSize } from '../lib/sizes.js';
+import { yieldToBrowser } from '../lib/scheduling.js';
 import { createZip } from '../lib/zip.js';
 
 /** Small, quick versions of an export for the preview plate and the target thumbnails. */
@@ -37,8 +44,10 @@ export function useDesignEngine(context, options, fileBase) {
     async (target, overrides, signal) => {
       const quick = normalizeDesignOptions({ ...options, target, ...overrides }, context);
       if (target === 'presentation') {
-        const looks = await looksFor(null, signal);
-        const collection = presentationCollection(null, context.project);
+        // Preview this look's sheet only, numbered as it will be in its collection.
+        const position = Math.max(0, context.collection?.projectIds.indexOf(context.project.id) ?? 0);
+        const looks = (await looksFor(null, signal)).map((look) => ({ ...look, meta: lookSheetMeta(look.project, position) }));
+        const collection = presentationCollection(context.collection?.raw ?? null, context.project);
         const sheets = await exportPresentation({ ...buildPresentationRequest(quick, { collection, looks }), resolvers: context.resolvers, signal });
         return sheets[sheets.length - 1];
       }
@@ -51,10 +60,15 @@ export function useDesignEngine(context, options, fileBase) {
     ({ signal }) =>
       renderQuick(
         options.target,
-        { ...PREVIEW, tilePixels: Math.min(options.tilePixels, PREVIEW.tilePixels), motifPixels: Math.min(options.motifPixels, PREVIEW.motifPixels) },
+        {
+          ...PREVIEW,
+          scale: previewScaleFor(options, context),
+          tilePixels: Math.min(options.tilePixels, PREVIEW.tilePixels),
+          motifPixels: Math.min(options.motifPixels, PREVIEW.motifPixels),
+        },
         signal,
       ),
-    [renderQuick, options.target, options.tilePixels, options.motifPixels],
+    [renderQuick, options, context],
   );
 
   /** Thumbnail for the target list; none for unavailable targets or the presentation (drawn as a miniature). */
@@ -77,6 +91,7 @@ export function useDesignEngine(context, options, fileBase) {
         return { fileName, detail: formatPixelSize(result.width, result.height) };
       }
       onProgress({ step: 0, total: 1, label: 'Gathering the looks' });
+      await yieldToBrowser();
       const filed = context.collection?.raw ?? null;
       const looks = await looksFor(filed, signal);
       const sheets = await exportPresentation({

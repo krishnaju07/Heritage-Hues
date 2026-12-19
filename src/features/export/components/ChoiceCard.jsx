@@ -10,11 +10,12 @@ import { cn } from '@/utils';
  * @param {boolean} props.checked
  * @param {(value: string) => void} props.onSelect
  * @param {boolean} [props.disabled]
+ * @param {string} [props.labelledBy]       id of the name element, when the card also holds a description
  * @param {string} [props.describedBy]      id of a description/reason element
  * @param {string} [props.className]
  * @param {import('react').ReactNode} props.children
  */
-export function ChoiceCard({ name, value, checked, onSelect, disabled = false, describedBy, className, children }) {
+export function ChoiceCard({ name, value, checked, onSelect, disabled = false, labelledBy, describedBy, className, children }) {
   return (
     <label
       className={cn(
@@ -34,6 +35,7 @@ export function ChoiceCard({ name, value, checked, onSelect, disabled = false, d
         value={value}
         checked={checked}
         disabled={disabled}
+        aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         onChange={() => onSelect(value)}
         className="sr-only"

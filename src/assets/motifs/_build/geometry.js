@@ -17,11 +17,19 @@ export const KAPPA = 0.5522847498307936;
 
 const DEG = Math.PI / 180;
 
-/** Round to 2 decimals for compact path data; never emits "-0" or exponent notation. */
+/**
+ * Round to 2 decimals for compact path data; never emits "-0" or exponent notation.
+ * Formats from integers (much faster than float-to-string for the ~200k numbers of the library).
+ */
 export function fmt(value) {
   if (!Number.isFinite(value)) throw new Error(`Non-finite coordinate in motif path: ${value}`);
-  const rounded = Math.round(value * 100) / 100;
-  return rounded === 0 ? '0' : String(rounded);
+  const r = Math.round(value * 100);
+  if (r === 0) return '0';
+  const a = r < 0 ? -r : r;
+  const whole = Math.floor(a / 100);
+  const frac = a - whole * 100;
+  const text = frac === 0 ? `${whole}` : frac % 10 === 0 ? `${whole}.${frac / 10}` : `${whole}.${frac < 10 ? '0' : ''}${frac}`;
+  return r < 0 ? `-${text}` : text;
 }
 
 export const lineTo = (p) => ({ type: 'L', p });
@@ -164,18 +172,21 @@ export function flatten(c, steps = 24) {
  * @returns {Array<{ x: number, y: number, angle: number }>}
  */
 export function sampleContour(c, count, { from = 0, to = 1 } = {}) {
-  const poly = flatten(c);
+  const poly = flatten(c, 16);
   const lengths = [0];
   for (let i = 1; i < poly.length; i += 1) {
-    lengths.push(lengths[i - 1] + Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]));
+    const dx = poly[i][0] - poly[i - 1][0];
+    const dy = poly[i][1] - poly[i - 1][1];
+    lengths.push(lengths[i - 1] + Math.sqrt(dx * dx + dy * dy));
   }
   const total = lengths[lengths.length - 1];
   const out = [];
   const span = to - from;
+  let i = 1;
   for (let k = 0; k < count; k += 1) {
     const f = c.closed && span === 1 ? k / count : count === 1 ? 0.5 : k / (count - 1);
     const target = (from + span * f) * total;
-    let i = 1;
+    // Targets only increase, so the segment search resumes where the last one stopped.
     while (i < lengths.length - 1 && lengths[i] < target) i += 1;
     const seg = lengths[i] - lengths[i - 1] || 1;
     const t = (target - lengths[i - 1]) / seg;

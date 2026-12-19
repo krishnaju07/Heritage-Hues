@@ -1,8 +1,8 @@
 /*
  * Print layer builder: a complete PrintLayer without `id` (docs/ARCHITECTURE.md §4.3), defaults
- * taken from LIMITS. Layers that must line up (e.g. a motif and a filler between) share one repeat
- * type and cell (size + spacing) and differ only in offset, so alignment does not depend on how a
- * renderer phases different repeat types.
+ * taken from LIMITS. Cells follow engine/pattern: w = motif box width + spacingX, h = box height +
+ * spacingY (box long side = size). Layers that must line up (a motif and a filler between) share
+ * one repeat type and an exact integer cell, and differ only in offset.
  */
 import { LIMITS } from '@/constants';
 

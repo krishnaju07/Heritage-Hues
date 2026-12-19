@@ -53,7 +53,7 @@ export function ReorderableList({ label, items, onDrop, onMove, renderRow, class
 
   return (
     <>
-      <ul aria-label={label} className={cn('grid gap-px', className)}>
+      <ul aria-label={label} className={cn('grid grid-cols-1 gap-px', className)}>
         {items.map((item, index) => {
           const hint = dropHint?.id === item.id ? dropHint.position : null;
           return (

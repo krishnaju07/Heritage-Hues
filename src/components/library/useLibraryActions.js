@@ -17,7 +17,12 @@ function snapshot() {
   const { project } = useProjectStore.getState();
   const { selection, view } = useEditorStore.getState();
   const garment = getGarment(project?.garmentId);
-  return { project, garment, selection: selection ?? { type: 'none' }, view: view === 'back' ? 'back' : 'front' };
+  return {
+    project,
+    garment,
+    selection: selection ?? { type: 'none' },
+    view: view === 'back' ? 'back' : 'front',
+  };
 }
 
 const select = (selection) => useEditorStore.getState().select(selection);
@@ -39,7 +44,9 @@ export function useLibraryActions() {
       const { project, garment, view } = snapshot();
       if (!project || !garment) return false;
       if (!canAddMotifs(project, view)) {
-        toast.error(`This side already holds ${CAPS.motifsPerView} motifs. Remove some to add more.`);
+        toast.error(
+          `This side already holds ${CAPS.motifsPerView} motifs. Remove some to add more.`,
+        );
         return false;
       }
       const bounds = getSilhouetteBounds(garment, view);
@@ -71,7 +78,8 @@ export function useLibraryActions() {
     (source, { colors = null, regionId: explicit } = {}) => {
       const { project, garment, selection, view } = snapshot();
       if (!project || !garment) return false;
-      const regionId = explicit ?? (selection.type === 'region' ? selection.id : defaultRegionId(garment, view));
+      const regionId =
+        explicit ?? (selection.type === 'region' ? selection.id : defaultRegionId(garment, view));
       if (!regionId) return false;
       const style = getRegionStyle(project, regionId);
       const top = style?.prints?.at(-1);
@@ -80,7 +88,9 @@ export function useLibraryActions() {
       if (style && !style.visible) projectActions.setRegionVisible(regionId, true);
       select({ type: 'region', id: regionId });
       if (selection.type !== 'region') {
-        toast.info(`Printed on ${getRegionMeta(project.garmentId, regionId)?.label ?? 'the garment'}. Click another part to choose where.`);
+        toast.info(
+          `Printed on ${getRegionMeta(project.garmentId, regionId)?.label ?? 'the garment'}. Click another part to choose where.`,
+        );
       }
       return true;
     },
@@ -92,7 +102,9 @@ export function useLibraryActions() {
     (source, { colors = null, slotId: explicit } = {}) => {
       const { project, garment, selection, view } = snapshot();
       if (!project || !garment) return false;
-      const slotId = explicit ?? (selection.type === 'border' ? selection.id : defaultBorderId(project, garment, view));
+      const slotId =
+        explicit ??
+        (selection.type === 'border' ? selection.id : defaultBorderId(project, garment, view));
       if (!slotId) {
         toast.info('This garment has no border on this side. Flip to the other view to add one.');
         return false;
@@ -100,11 +112,18 @@ export function useLibraryActions() {
       const style = getBorderStyle(project, slotId);
       const top = style?.layers?.at(-1);
       if (top) projectActions.updateBorderLayer(slotId, top.id, { source, colors, visible: true });
-      else projectActions.addBorderLayer(slotId, { source, mode: 'motif', ...(colors ? { colors } : {}) });
+      else
+        projectActions.addBorderLayer(slotId, {
+          source,
+          mode: 'motif',
+          ...(colors ? { colors } : {}),
+        });
       if (!style?.visible) projectActions.setBorderVisible(slotId, true);
       select({ type: 'border', id: slotId });
       if (selection.type !== 'border') {
-        toast.info(`Added to the ${getBorderMeta(project.garmentId, slotId)?.label.toLowerCase() ?? 'border'}.`);
+        toast.info(
+          `Added to the ${getBorderMeta(project.garmentId, slotId)?.label.toLowerCase() ?? 'border'}.`,
+        );
       }
       return true;
     },
@@ -134,7 +153,9 @@ export function useLibraryActions() {
       projectActions.applyPrintPreset(regionId, preset.id);
       select({ type: 'region', id: regionId });
       if (selection.type !== 'region') {
-        toast.info(`${preset.name} applied to ${getRegionMeta(project.garmentId, regionId)?.label ?? 'the garment'}.`);
+        toast.info(
+          `${preset.name} applied to ${getRegionMeta(project.garmentId, regionId)?.label ?? 'the garment'}.`,
+        );
       }
       return true;
     },
@@ -145,16 +166,20 @@ export function useLibraryActions() {
     (preset) => {
       const { project, garment, selection, view } = snapshot();
       if (!project || !garment || !preset) return false;
-      const slotId = selection.type === 'border' ? selection.id : defaultBorderId(project, garment, view);
+      const slotId =
+        selection.type === 'border' ? selection.id : defaultBorderId(project, garment, view);
       if (!slotId) {
         toast.info('This garment has no border on this side. Flip to the other view to add one.');
         return false;
       }
       projectActions.applyBorderPreset(slotId, preset.id);
-      if (!getBorderStyle(useProjectStore.getState().project, slotId)?.visible) projectActions.setBorderVisible(slotId, true);
+      if (!getBorderStyle(useProjectStore.getState().project, slotId)?.visible)
+        projectActions.setBorderVisible(slotId, true);
       select({ type: 'border', id: slotId });
       if (selection.type !== 'border') {
-        toast.info(`${preset.name} applied to the ${getBorderMeta(project.garmentId, slotId)?.label.toLowerCase() ?? 'border'}.`);
+        toast.info(
+          `${preset.name} applied to the ${getBorderMeta(project.garmentId, slotId)?.label.toLowerCase() ?? 'border'}.`,
+        );
       }
       return true;
     },
@@ -174,7 +199,9 @@ export function useLibraryActions() {
       if (!project || !garment || !nextGarment || nextGarment.id === garment.id) return false;
       const losses = garmentSwitchLosses(project, garment, nextGarment);
       if (losses.count > 0) {
-        const parts = summariseLabels([...losses.regions, ...losses.borders]);
+        const parts = summariseLabels(
+          [...losses.regions, ...losses.borders].map((label) => label.toLowerCase()),
+        );
         const ok = await confirm({
           title: `Switch to the ${nextGarment.name.toLowerCase()}?`,
           description: `The ${nextGarment.name.toLowerCase()} has no ${parts}, so ${losses.count === 1 ? 'that styling' : 'their styling'} will be reset. Shared parts and placed motifs carry over, and you can undo.`,
@@ -191,7 +218,27 @@ export function useLibraryActions() {
   );
 
   return useMemo(
-    () => ({ addToGarment, fillRegion, decorateBorder, applySource, applyPrintPreset, applyBorderPreset, setTexture, switchGarment, resolvers }),
-    [addToGarment, fillRegion, decorateBorder, applySource, applyPrintPreset, applyBorderPreset, setTexture, switchGarment, resolvers],
+    () => ({
+      addToGarment,
+      fillRegion,
+      decorateBorder,
+      applySource,
+      applyPrintPreset,
+      applyBorderPreset,
+      setTexture,
+      switchGarment,
+      resolvers,
+    }),
+    [
+      addToGarment,
+      fillRegion,
+      decorateBorder,
+      applySource,
+      applyPrintPreset,
+      applyBorderPreset,
+      setTexture,
+      switchGarment,
+      resolvers,
+    ],
   );
 }

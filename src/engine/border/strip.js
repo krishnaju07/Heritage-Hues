@@ -1,7 +1,9 @@
 /*
  * Strip mode (§8.5): artwork stretched to the band height and tiled along the
- * curve. Straight segments draw whole tiles. Curved segments slice each tile
- * adaptively (each slice turns < 1° and spans ≤ 12 px), each rotated to the local tangent;
+ * curve. Straight segments draw whole tiles (overlapping by a fraction of a pixel at
+ * joins). Curved segments slice each tile
+ * adaptively (each slice spans ≤ 12 px and turns little enough that the band edge stays within
+ * 0.6 px of its neighbour), each rotated to the local tangent;
  * neighbouring slices overlap by the wedge the curvature opens on the convex
  * side (plus a fraction of a pixel), extending source and destination together
  * so the overlap repeats the same artwork and no seam shows.
@@ -9,9 +11,15 @@
 import { borderMotifBox, frameAt } from './layout.js';
 
 const MAX_SLICES = 8000;
-/** Longest slice in device px, and the most a slice may turn (radians, ~0.9°). */
+/** Longest slice in device px. */
 const MAX_SLICE_PX = 12;
-const MAX_BEND = 0.016;
+/** Largest mismatch, in device px, between neighbouring slices at the band's far edge. */
+const EDGE_TOLERANCE_PX = 0.6;
+
+/** Most a slice may turn (radians): taller bands bend in finer steps so their edges stay smooth. */
+export function maxSliceBend(reach, scale) {
+  return Math.min(0.06, Math.max(0.004, EDGE_TOLERANCE_PX / Math.max(1e-6, reach * scale)));
+}
 
 function isStraight(segment) {
   if (segment.closed || segment.centerline.length < 2) return false;
@@ -51,13 +59,15 @@ function drawSlice(ctx, base, image, slice) {
   // Source x must run along the slice's local x axis. That axis points backwards along the path
   // when the band is turned (right-hand bands) and is mirrored for alternate tiles.
   if (flipX !== (turn !== 0)) [sx0, sx1] = [iw - sx1, iw - sx0];
+  // Extend source and destination together where the artwork continues; at a tile's own edge the
+  // source runs out, so the destination still extends (a sub-pixel stretch) and tile joins overlap.
   const extend = overlap * perUnit;
   const sa = Math.max(0, sx0 - extend);
   const sb = Math.min(iw, sx1 + extend);
   if (sb - sa <= 1e-6) return;
   const length = u1 - u0;
-  const left = (sx0 - sa) / perUnit;
-  const right = (sb - sx1) / perUnit;
+  const left = overlap;
+  const right = overlap;
   const angle = frame.angle + turn;
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
@@ -79,15 +89,15 @@ function drawSlice(ctx, base, image, slice) {
 }
 
 /**
- * Split [u0, u1] into slices short enough to follow the curve: each turns by at most MAX_BEND
+ * Split [u0, u1] into slices short enough to follow the curve: each turns by at most maxBend
  * and spans at most maxLength, so straight stretches use a few long slices and tight bends many.
  * @returns {Array<{ u0: number, u1: number, bend: number }>}
  */
-export function sliceRange(segment, side, u0, u1, maxLength) {
+export function sliceRange(segment, side, u0, u1, maxLength, maxBend = 0.016) {
   const out = [];
   const visit = (a, fa, b, fb, depth) => {
     const bend = Math.abs(normalizeAngle(fb.angle - fa.angle));
-    if ((b - a <= maxLength && bend <= MAX_BEND) || depth >= 14) {
+    if ((b - a <= maxLength && bend <= maxBend) || depth >= 14) {
       out.push({ u0: a, u1: b, bend });
       return;
     }
@@ -130,12 +140,15 @@ export function drawStripSegment(ctx, segment, layer, image, { width, side, scal
       const a0 = Math.max(0, t0);
       const a1 = Math.min(length, t0 + run.tileLength);
       if (a1 - a0 <= 1e-6) continue;
-      const slices = straight ? [{ u0: a0, u1: a1, bend: 0 }] : sliceRange(segment, side, a0, a1, maxLength);
+      const slices = straight
+        ? [{ u0: a0, u1: a1, bend: 0 }]
+        : sliceRange(segment, side, a0, a1, maxLength, maxSliceBend(height / 2 + Math.abs(shift), scale));
       for (const { u0, u1, bend } of slices) {
         const frame = frameAt(segment, (u0 + u1) / 2, side);
         if (!frame) continue;
-        // Cover the wedge a bend opens on the convex side, plus a fraction of a pixel.
-        const overlap = straight ? 0 : ((height / 2 + Math.abs(shift)) * bend) / 2 + 0.35 / scale;
+        // Cover the wedge a bend opens on the convex side, plus a fraction of a pixel so abutting
+        // slices and tile joins never leave an anti-aliased hairline.
+        const overlap = ((height / 2 + Math.abs(shift)) * bend) / 2 + 0.35 / scale;
         drawSlice(ctx, base, image, {
           frame,
           u0,

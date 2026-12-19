@@ -107,7 +107,7 @@ function paintLight(ctx, box, strength) {
 }
 
 /** Board-form joints and round tie holes, as on the lookbook's concrete walls. */
-function paintFormwork(ctx, box, random, unit) {
+function paintFormwork(ctx, box, random, unit, holes) {
   const spacingY = unit * 58;
   const spacingX = unit * 34;
   const offsetY = random() * spacingY;
@@ -127,6 +127,10 @@ function paintFormwork(ctx, box, random, unit) {
   }
   const radius = unit * 1.7;
   const offsetX = random() * spacingX;
+  if (!holes) {
+    ctx.restore();
+    return;
+  }
   for (let y = box.y + offsetY + spacingY / 2; y < box.y + box.height; y += spacingY) {
     for (let x = box.x + offsetX; x < box.x + box.width; x += spacingX) {
       const cx = x + (random() - 0.5) * unit;
@@ -170,9 +174,10 @@ function paintPores(ctx, box, random, unit) {
  * @param {CanvasRenderingContext2D} ctx
  * @param {{ x: number, y: number, width: number, height: number }} box
  * @param {'paper'|'stone'|'charcoal'} groundId
- * @param {{ seed?: number, unit?: number, formwork?: boolean }} [options] unit = 1 % of the keepsake's short side
+ * @param {{ seed?: number, unit?: number, formwork?: boolean, holes?: boolean }} [options] unit = 1 % of the
+ *        keepsake's short side; formwork = board joints; holes = tie holes (off where text is set)
  */
-export function paintGround(ctx, box, groundId, { seed = 1, unit, formwork = true } = {}) {
+export function paintGround(ctx, box, groundId, { seed = 1, unit, formwork = true, holes = true } = {}) {
   const ground = getKeepsakeGround(groundId) ?? getKeepsakeGround('paper');
   const u = unit ?? Math.min(box.width, box.height) / 100;
   const random = createRandom(seed + groundId.length * 7919);
@@ -187,7 +192,7 @@ export function paintGround(ctx, box, groundId, { seed = 1, unit, formwork = tru
     paintBlotches(ctx, box, random, { cells: 4, alpha: 0.3, mode: 'soft-light', range: 0.6 });
     paintBlotches(ctx, box, random, { cells: 11, alpha: 0.16, mode: 'soft-light', range: 0.7 });
     paintBlotches(ctx, box, random, { cells: 46, alpha: 0.1, mode: 'soft-light', range: 0.8 });
-    if (formwork) paintFormwork(ctx, box, random, u);
+    if (formwork) paintFormwork(ctx, box, random, u, holes);
     paintPores(ctx, box, random, u);
     paintGrain(ctx, box, seed, 0.5, 'soft-light');
     paintLight(ctx, box, 0.55);

@@ -35,8 +35,9 @@ function NewProjectForm({ formId, initialGarmentId, initialCollectionId, onCreat
 
   return (
     <form
+      noValidate
       id={formId}
-      className="grid gap-6"
+      className="grid gap-5"
       onSubmit={(event) => {
         event.preventDefault();
         onCreate({
@@ -117,7 +118,7 @@ export function NewProjectDialog({
       onOpenChange={(next) => (next ? null : onClose())}
       eyebrow={`The ${BRAND.studio}`}
       title="Start a new design"
-      description="Choose a garment to dress. Its prints, borders, colours and motifs are all yours to change."
+      description="Choose a garment to dress; every print, border, colour and motif on it is yours to change."
       size="xl"
       footer={
         <>

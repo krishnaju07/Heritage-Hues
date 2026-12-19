@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { GARMENT_IDS } from '@/assets/garments';
-import { SAMPLE_LOOK_NUMBERS, STUDIO_EXTRAS, getSampleLook, getStudioExtra } from '@/assets/lookbook';
+import {
+  SAMPLE_LOOK_NUMBERS,
+  STUDIO_EXTRAS,
+  getSampleLook,
+  getStudioExtra,
+} from '@/assets/lookbook';
 import { TITLE_SUFFIX } from '@/config/brand.js';
 import { STORAGE_KEYS } from '@/constants';
 import { useLocalStorageState } from '@/hooks';
@@ -19,9 +24,14 @@ async function requireCollection(collectionId) {
   if (!collectionId) return;
   const store = useCollectionStore.getState();
   if (store.status !== 'ready') await store.load();
-  const found = (useCollectionStore.getState().collections ?? []).some((c) => c.id === collectionId);
+  const found = (useCollectionStore.getState().collections ?? []).some(
+    (c) => c.id === collectionId,
+  );
   if (!found) {
-    throw new AppError('new/missing-collection', 'That collection is no longer in this browser. Start the design from the home page instead.');
+    throw new AppError(
+      'new/missing-collection',
+      'That collection is no longer in this browser. Start the design from the home page instead.',
+    );
   }
 }
 
@@ -33,15 +43,19 @@ async function createFromIntent(intent) {
   await requireCollection(intent.collectionId);
   const collections = useCollectionStore.getState();
   if (intent.kind === 'remix' || intent.kind === 'extra') {
-    const sample = intent.kind === 'remix' ? getSampleLook(intent.lookNumber) : getStudioExtra(intent.extraId);
+    const sample =
+      intent.kind === 'remix' ? getSampleLook(intent.lookNumber) : getStudioExtra(intent.extraId);
     const id = await collections.remixSampleLook(sample);
     // Remixes start unfiled; a link from inside a collection files the copy there.
     if (intent.collectionId) await useCollectionStore.getState().moveLook(id, intent.collectionId);
     return id;
   }
   const { garmentId, name, collectionId } = intent;
-  if (collectionId) return collections.createLook(collectionId, { garmentId, name: name || undefined });
-  return useProjectStore.getState().create({ garmentId, name: name || undefined, collectionId: null });
+  if (collectionId)
+    return collections.createLook(collectionId, { garmentId, name: name || undefined });
+  return useProjectStore
+    .getState()
+    .create({ garmentId, name: name || undefined, collectionId: null });
 }
 
 /**
@@ -81,7 +95,8 @@ export default function NewProjectRoute() {
         navigate(`/studio/${id}`, { replace: true });
       },
       (error) => {
-        reportError(error, 'new project');
+        // AppErrors are expected outcomes (a stale collection link) and are shown; anything else is a bug.
+        if (!(error instanceof AppError)) reportError(error, 'new project');
         setFailure(error);
       },
     );
@@ -98,13 +113,19 @@ export default function NewProjectRoute() {
     document.title = `Preparing your design — ${TITLE_SUFFIX}`;
   }, []);
 
-  if (!parsed.ok) return <EditorLoadError kind="bad-link" title={parsed.error.title} message={parsed.error.message} />;
+  if (!parsed.ok)
+    return (
+      <EditorLoadError kind="bad-link" title={parsed.error.title} message={parsed.error.message} />
+    );
   if (failure) {
     return (
       <EditorLoadError
         kind="error"
         title="We could not start this design"
-        message={getErrorMessage(failure, 'Something went wrong while creating it in this browser. Please try again.')}
+        message={getErrorMessage(
+          failure,
+          'Something went wrong while creating it in this browser. Please try again.',
+        )}
         onRetry={start}
       />
     );

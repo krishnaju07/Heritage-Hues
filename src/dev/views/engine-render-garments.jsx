@@ -18,11 +18,13 @@ function GarmentPlate({ garment, viewId, settings, onTiming }) {
   const [state, setState] = useState({ status: 'rendering' });
   useEffect(() => {
     let alive = true;
-    const project = labProject(garment, params, {
+    const base = labProject(garment, params);
+    const project = {
+      ...base,
       realism: settings.realism,
-      fabric: { textureId: settings.texture, intensity: settings.intensity },
+      fabric: { textureId: settings.texture || base.fabric.textureId, intensity: settings.intensity },
       stage: { background: settings.stage, color: null, shadow: true },
-    });
+    };
     renderLab(ref.current, { project, garment, viewId, scale: settings.scale, layers: settings.layers })
       .then((timing) => {
         if (!alive) return;
@@ -75,7 +77,7 @@ export default function EngineRenderGarments() {
     shadows: Number(params.get('shadows') ?? 0.65),
     sheen: Number(params.get('sheen') ?? 0.35),
   });
-  const [texture, setTexture] = useState(params.get('texture') ?? 'cotton');
+  const [texture, setTexture] = useState(params.get('texture') ?? '');
   const [intensity, setIntensity] = useState(Number(params.get('intensity') ?? 0.5));
   const [stage, setStage] = useState(params.get('stage') ?? 'ivory');
   const [scale, setScale] = useState(Number(params.get('scale') ?? 0.4));
@@ -107,6 +109,7 @@ export default function EngineRenderGarments() {
           <Range label="texture" value={intensity} onChange={setIntensity} />
         </div>
         <select className="rounded-sm border border-line bg-sunken px-2 py-1 text-label" value={texture} onChange={(e) => setTexture(e.target.value)} aria-label="Fabric texture">
+          <option value="">Garment default</option>
           {TEXTURES.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}

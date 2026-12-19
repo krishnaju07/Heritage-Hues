@@ -73,6 +73,13 @@ describe('rasterizeFolds', () => {
     expect(Math.abs(at(height, grid, 101, 1))).toBeLessThan(Math.abs(at(height, grid, 101, 200)) * 0.05);
   });
 
+  it('narrows short folds into creases instead of round dimples', () => {
+    const short = { points: [[100, 200], [100, 230]], kind: 'valley', strength: 1, width: 40 };
+    const { height } = rasterizeFolds([short], grid);
+    expect(at(height, grid, 100 + 16, 215)).toBe(0);
+    expect(at(height, grid, 100, 215)).toBeLessThan(0);
+  });
+
   it('ignores malformed folds instead of throwing', () => {
     const bad = [null, { points: [[1, 1]], width: 10, strength: 1 }, { points: [[0, 0], [10, 10]], width: NaN, strength: 1 }];
     const { height } = rasterizeFolds(bad, grid);
@@ -155,10 +162,10 @@ describe('computeFoldLighting', () => {
   it('darkens the bottom of a valley and leaves flat cloth untouched', () => {
     const { height, relief } = rasterizeFolds([vertical(101, 'valley', 1, 40)], grid);
     const { shade, light } = computeFoldLighting(height, relief, grid);
-    expect(at(shade, grid, 101, 200)).toBeGreaterThan(0.2);
+    expect(at(shade, grid, 101, 200)).toBeGreaterThan(0.15);
     expect(at(shade, grid, 20, 200)).toBe(0);
     expect(at(light, grid, 20, 200)).toBe(0);
-    expect(Math.max(...shade)).toBeLessThan(0.62 + 1e-6); // Float32 storage of the 0.62 cap
+    expect(Math.max(...shade)).toBeLessThan(0.55 + 1e-6); // Float32 storage of the 0.55 cap
   });
 });
 

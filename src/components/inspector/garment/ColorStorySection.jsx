@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Paintbrush } from 'lucide-react';
+import { useId, useMemo, useState } from 'react';
+import { ChevronDown, Paintbrush } from 'lucide-react';
 import { FABRIC_SWATCHES, PALETTES } from '@/assets/palettes.js';
 import { Button } from '@/components/common';
 import { cn } from '@/utils';
@@ -42,12 +42,20 @@ function StoryButton({ story, active, onApply }) {
  * colours are chosen to stay legible on their cloth. One undo step.
  * @param {{ palette: string[], actions: object }} props
  */
+const PREVIEW_COUNT = 6;
+
 export function ColorStorySection({ palette, actions }) {
+  const [showAll, setShowAll] = useState(false);
   const lowered = useMemo(() => palette.map((c) => c.toLowerCase()), [palette]);
   const suggestions = useMemo(() => FABRIC_SWATCHES.filter((c) => !lowered.includes(c.toLowerCase())), [lowered]);
   const activeId = PALETTES.find(
     (story) => story.colors.length === lowered.length && story.colors.every((c, i) => c.toLowerCase() === lowered[i]),
   )?.id;
+  const listId = useId();
+  // Keep the applied story visible even when the list is collapsed.
+  const visibleStories = showAll
+    ? PALETTES
+    : PALETTES.filter((story, index) => index < PREVIEW_COUNT || story.id === activeId);
 
   return (
     <InspectorSection id="garment-story" title="Colour story" summary={`${palette.length} swatches`}>
@@ -62,9 +70,9 @@ export function ColorStorySection({ palette, actions }) {
         Recolour garment with these
       </Button>
       <div className="grid gap-1.5 border-t border-line pt-3">
-        <h4 className="type-eyebrow text-ink-subtle">Stories from the collection</h4>
-        <ul className="-mx-2 grid gap-0.5">
-          {PALETTES.map((story) => (
+        <h4 className="type-eyebrow text-ink-subtle">Colour stories</h4>
+        <ul id={listId} className="-mx-2 grid grid-cols-1 gap-0.5">
+          {visibleStories.map((story) => (
             <StoryButton
               key={story.id}
               story={story}
@@ -73,6 +81,19 @@ export function ColorStorySection({ palette, actions }) {
             />
           ))}
         </ul>
+        {PALETTES.length > PREVIEW_COUNT ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            iconRight={ChevronDown}
+            aria-expanded={showAll}
+            aria-controls={listId}
+            className="justify-self-start [&[aria-expanded=true]_svg]:rotate-180"
+            onClick={() => setShowAll(!showAll)}
+          >
+            {showAll ? 'Show fewer' : `Show all ${PALETTES.length} stories`}
+          </Button>
+        ) : null}
       </div>
     </InspectorSection>
   );

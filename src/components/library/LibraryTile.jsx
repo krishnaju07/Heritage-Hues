@@ -114,7 +114,9 @@ export function LibraryTile({
         {badge ? <span className="absolute left-1 top-1">{badge}</span> : null}
       </span>
       <span className="min-w-0 px-0.5">
-        <span className="line-clamp-2 block text-label font-medium leading-tight text-ink">{name}</span>
+        <span className="line-clamp-2 block text-label font-medium leading-tight text-ink">
+          {name}
+        </span>
         {detail ? (
           <span className="block truncate text-micro text-ink-subtle">{detail}</span>
         ) : null}

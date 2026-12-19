@@ -48,14 +48,19 @@ await context.addInitScript(
   ({ themeValue, tour }) => {
     window.sessionStorage.setItem('hues:welcomed', '1');
     window.localStorage.setItem('hues:theme', themeValue);
-    if (!tour) window.localStorage.setItem('hues:onboarding-seen', JSON.stringify({ version: 1, outcome: 'skipped' }));
+    if (!tour)
+      window.localStorage.setItem(
+        'hues:onboarding-seen',
+        JSON.stringify({ version: 1, outcome: 'skipped' }),
+      );
   },
   { themeValue: theme, tour: has('tour') },
 );
 const page = await context.newPage();
 const logs = [];
 page.on('console', (m) => {
-  if (m.type() === 'error' || m.type() === 'warning') logs.push(`[console.${m.type()}] ${m.text()}`);
+  if (m.type() === 'error' || m.type() === 'warning')
+    logs.push(`[console.${m.type()}] ${m.text()}`);
 });
 page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
 
@@ -91,7 +96,9 @@ try {
       console.log('url', page.url());
     }
   }
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
   if (overflow > 0) logs.push(`[layout] horizontal overflow of ${overflow}px`);
 } catch (error) {
   logs.push(`[script] ${error.message}`);

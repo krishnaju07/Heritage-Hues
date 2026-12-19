@@ -56,6 +56,12 @@ export function createGrid(width, height, cell) {
   return { cols: Math.max(2, Math.ceil(width / size)), rows: Math.max(2, Math.ceil(height / size)), cell: size };
 }
 
+function polylineLength(points) {
+  let length = 0;
+  for (let i = 1; i < points.length; i += 1) length += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+  return length;
+}
+
 function validFold(fold) {
   return (
     fold &&
@@ -132,7 +138,8 @@ export function rasterizeFolds(folds, grid) {
 
   for (const fold of folds ?? []) {
     if (!validFold(fold)) continue;
-    const width = clamp(fold.width, 1, 600);
+    // A short fold is a crease, not a dimple: its falloff never exceeds ~half its length.
+    const width = clamp(Math.min(fold.width, polylineLength(fold.points) * 0.45), 1, 600);
     const strength = clamp(fold.strength, 0, 1.5);
     const sign = fold.kind === 'ridge' ? 1 : -1;
     let minX = Infinity;
@@ -248,8 +255,8 @@ export function computeFoldLighting(height, relief, grid, light = KEY_LIGHT) {
     delta[i] = d;
     const valley = relief[i] < 0 ? Math.min(1, -relief[i]) : 0;
     const ridge = relief[i] > 0 ? Math.min(1, relief[i]) : 0;
-    shade[i] = Math.min(0.62, 0.5 * Math.max(0, -d / 0.3) + 0.34 * valley * valley + 0.1 * valley);
-    lit[i] = Math.min(0.42, 0.3 * Math.max(0, d / 0.3) + 0.1 * ridge * ridge);
+    shade[i] = Math.min(0.55, 0.44 * Math.max(0, -d / 0.3) + 0.24 * valley * valley + 0.08 * valley);
+    lit[i] = Math.min(0.4, 0.3 * Math.max(0, d / 0.3) + 0.1 * ridge * ridge);
   }
   return { shade, light: lit, delta };
 }

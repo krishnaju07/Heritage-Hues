@@ -40,8 +40,10 @@ export function useEditorCommands({ openExport, toggleShortcuts, saveNow }) {
     const setMode = (mode) => editor().setMode(mode);
 
     return {
-      undo: () => (useProjectStore.getState().canUndo() ? (useProjectStore.getState().undo(), true) : false),
-      redo: () => (useProjectStore.getState().canRedo() ? (useProjectStore.getState().redo(), true) : false),
+      undo: () =>
+        useProjectStore.getState().canUndo() ? (useProjectStore.getState().undo(), true) : false,
+      redo: () =>
+        useProjectStore.getState().canRedo() ? (useProjectStore.getState().redo(), true) : false,
 
       duplicate: withMotifs((view, ids) => {
         const copies = projectActions.duplicateMotifs(view, ids);
@@ -58,17 +60,28 @@ export function useEditorCommands({ openExport, toggleShortcuts, saveNow }) {
         const { selection } = editor();
         if (!doc || !selection) return false;
         if (selection.type === 'motifs' && selection.ids?.length) {
-          editor().setClipboard({ kind: 'motifs', items: copyMotifs(doc, viewOf(editor()), selection.ids) });
-          toast.info(selection.ids.length === 1 ? 'Motif copied.' : `${selection.ids.length} motifs copied.`);
+          editor().setClipboard({
+            kind: 'motifs',
+            items: copyMotifs(doc, viewOf(editor()), selection.ids),
+          });
+          toast.info(
+            selection.ids.length === 1 ? 'Motif copied.' : `${selection.ids.length} motifs copied.`,
+          );
           return true;
         }
         if (selection.type === 'region') {
-          editor().setClipboard({ kind: 'region-style', style: copyRegionStyle(doc, selection.id) });
+          editor().setClipboard({
+            kind: 'region-style',
+            style: copyRegionStyle(doc, selection.id),
+          });
           toast.info('Region style copied. Select another region and paste.');
           return true;
         }
         if (selection.type === 'border') {
-          editor().setClipboard({ kind: 'border-style', style: copyBorderStyle(doc, selection.id) });
+          editor().setClipboard({
+            kind: 'border-style',
+            style: copyBorderStyle(doc, selection.id),
+          });
           toast.info('Border style copied. Select another border and paste.');
           return true;
         }

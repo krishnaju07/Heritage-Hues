@@ -19,10 +19,16 @@ export function MotifsView({ category, previewColors, actions, targets, onUsed }
     return <p className="px-4 py-6 text-body text-ink-muted">No motifs in this family yet.</p>;
   }
   return (
-    <ul className="grid grid-cols-3 gap-1.5 px-3 pb-4" aria-label="Motifs">
+    <ul className="grid grid-cols-3 gap-1.5 px-3 pb-4 @sm:grid-cols-4" aria-label="Motifs">
       {motifs.map((motif) => (
         <li key={motif.id}>
-          <MotifTile motif={motif} colors={previewColors} actions={actions} targets={targets} onUsed={onUsed} />
+          <MotifTile
+            motif={motif}
+            colors={previewColors}
+            actions={actions}
+            targets={targets}
+            onUsed={onUsed}
+          />
         </li>
       ))}
     </ul>

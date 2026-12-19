@@ -81,7 +81,7 @@ function ProjectsContent() {
     );
   } else {
     body = (
-      <Stagger as="ul" itemAs="li" inView stagger={0.04} className={GRID}>
+      <Stagger as="ul" itemAs="li" itemClassName="min-w-0" inView stagger={0.04} className={GRID}>
         {filters.visible.map((meta) => (
           <ProjectTile
             key={meta.id}

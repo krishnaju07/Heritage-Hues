@@ -12,7 +12,7 @@ export const COACH_EDGE = 12;
 /**
  * Where to put a coach card next to its target. Small targets get the card on
  * the first side with room (right, left, below, above); a target covering
- * most of the viewport (the canvas) gets the card inside it, near the top.
+ * most of the viewport (the canvas) gets the card inside it, at its top-left.
  * The result is always clamped into the viewport.
  *
  * @param {Rect} target
@@ -32,7 +32,8 @@ export function placeCoachCard(target, card, viewport) {
   const centreX = target.left + target.width / 2 - card.width / 2;
 
   if (target.width > viewport.width * 0.5 && target.height > viewport.height * 0.4) {
-    return fit(target.top + COACH_GAP * 2, centreX, 'inside');
+    // Big targets (the canvas) keep the garment in the middle clear: the card sits top-left.
+    return fit(target.top + COACH_GAP * 2, target.left + COACH_GAP * 2, 'inside');
   }
   if (viewport.width - right >= card.width + COACH_GAP + COACH_EDGE)
     return fit(centreY, right + COACH_GAP, 'right');

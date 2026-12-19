@@ -11,7 +11,6 @@ const multi = (max) => (raw) => sanitizeMultiline(raw, max);
 
 function LookText({ field, label, description, multiline, max, value, onCommit }) {
   const [draft, change] = useDraftText(value, (raw) => onCommit(field, raw), multiline ? multi(max) : single(max));
-  const Control = multiline ? TextArea : TextField;
   const hint = (
     <span className="flex items-baseline justify-between gap-3">
       <span>{description}</span>
@@ -20,16 +19,8 @@ function LookText({ field, label, description, multiline, max, value, onCommit }
       </span>
     </span>
   );
-  return (
-    <Control
-      label={label}
-      description={hint}
-      value={draft}
-      maxLength={max}
-      minRows={multiline ? 3 : undefined}
-      onValueChange={change}
-    />
-  );
+  const common = { label, description: hint, value: draft, maxLength: max, onValueChange: change };
+  return multiline ? <TextArea {...common} minRows={3} /> : <TextField {...common} />;
 }
 
 /**

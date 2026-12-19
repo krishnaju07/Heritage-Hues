@@ -21,6 +21,7 @@ function DetailsForm({ formId, initial, onSubmit }) {
 
   return (
     <form
+      noValidate
       id={formId}
       className="grid gap-5"
       onSubmit={(event) => {

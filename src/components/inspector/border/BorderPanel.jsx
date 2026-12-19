@@ -23,7 +23,7 @@ export function BorderPanel({ slotId, ctx, actions, gesture }) {
   const activeLayer = border.layers.find((l) => l.id === activeId) ?? border.layers.at(-1) ?? null;
 
   return (
-    <div className="grid content-start">
+    <div className="grid grid-cols-1 content-start">
       <PanelHeader
         eyebrow={`${ctx.garment.name} · border`}
         title={meta.label}

@@ -28,7 +28,7 @@ export function SelectListbox({
     <>
       {search ? (
         <div className="border-b border-line p-1.5">
-          <label className="flex h-8 items-center gap-2 rounded-sm bg-sunken px-2.5 pointer-coarse:h-11">
+          <label className="flex h-8 items-center gap-2 rounded-sm border border-transparent bg-sunken px-2.5 has-[input:focus-visible]:border-accent has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-focus/40 pointer-coarse:h-11">
             <Search aria-hidden="true" size={14} strokeWidth={1.75} className="shrink-0 text-ink-subtle" />
             <input
               ref={search.inputRef}

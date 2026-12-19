@@ -65,7 +65,7 @@ export function InspectorSection({ id, title, actions, summary, defaultOpen = tr
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-          className="grid gap-3 px-4 pt-0.5 pb-4"
+          className="grid grid-cols-1 gap-3 px-4 pt-0.5 pb-4"
         >
           {children}
         </motion.div>
