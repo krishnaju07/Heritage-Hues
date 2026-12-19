@@ -2,7 +2,8 @@
  * useCollectionStore (ARCHITECTURE §11): the user's collections and the
  * metas of every saved project ("looks"). When a look is also open in the
  * studio, edits go through useProjectStore so history and autosave stay
- * consistent with what the editor shows.
+ * consistent with what the editor shows. Every project save (autosave, ⌘S,
+ * a new design) is folded into the loaded lists, so they never need a reload.
  */
 import { create } from 'zustand';
 import { CAPS } from '@/constants';
@@ -13,11 +14,14 @@ import {
   renameProject,
   setProjectCollection,
   toProjectMeta,
+  updateLook,
   validateCollection,
+  validateProjectMeta,
 } from '@/model';
 import { byUpdatedDesc, collectionRepo, projectRepo } from '@/services/storage';
 import { AppError, reportError } from '@/utils';
 import { reconcileCollections, reorderIds } from './collectionMembership.js';
+import { onProjectSaved } from './projectSaves.js';
 import { useProjectStore } from './projectStore.js';
 
 const COLLECTION_FIELDS = ['name', 'description', 'season', 'coverProjectId'];
@@ -44,9 +48,26 @@ async function editProject(id, operation, ...args) {
   return next === project ? project : projectRepo.save(next);
 }
 
+/** Metas saved while a load was reading storage win over the (possibly older) listed ones. */
+function withSaved(metas, saved) {
+  if (!saved.size) return metas;
+  const byId = new Map(metas.map((m) => [m.id, m]));
+  for (const meta of saved.values()) {
+    const listed = byId.get(meta.id);
+    if (!listed || listed.updatedAt <= meta.updatedAt) byId.set(meta.id, meta);
+  }
+  return [...byId.values()].sort(byUpdatedDesc);
+}
+
 export const useCollectionStore = create((set, get) => {
   const findCollection = (id) => get().collections.find((c) => c.id === id) ?? null;
   const findMeta = (id) => get().projects.find((m) => m.id === id) ?? null;
+  /** The running load(), shared by concurrent callers. */
+  let loading = null;
+  /** Metas stored while `loading` runs (its storage read may predate them). */
+  let savedDuringLoad = new Map();
+  /** Looks deleted in this session; a save landing after the delete must not list them again. */
+  const removedIds = new Set();
 
   /** Store a collection and put it into state (newest-updated first). */
   async function storeCollection(collection) {
@@ -55,14 +76,44 @@ export const useCollectionStore = create((set, get) => {
     return stored;
   }
 
-  /** Put a project's meta into state (replacing an older one), newest first. */
-  function upsertMeta(project) {
-    const meta = toProjectMeta(project);
+  /** Put a meta into state (replacing an older one), newest first. */
+  function putMeta(meta) {
+    if (loading) savedDuringLoad.set(meta.id, meta);
     set({
       projects: [meta, ...get().projects.filter((m) => m.id !== meta.id)].sort(byUpdatedDesc),
     });
+  }
+
+  /** Put a project's meta into state (replacing an older one), newest first. */
+  function upsertMeta(project) {
+    const meta = toProjectMeta(project);
+    putMeta(meta);
     return meta;
   }
+
+  /**
+   * A project was stored outside this store (autosave, ⌘S, the studio's create):
+   * refresh its meta and file it in its collection's order. Before the first
+   * load there are no lists to refresh; during a load the meta is kept for it.
+   */
+  function syncSaved(stored) {
+    const meta = validateProjectMeta(stored);
+    if (!meta || removedIds.has(meta.id)) return;
+    if (loading) savedDuringLoad.set(meta.id, meta);
+    if (get().status !== 'ready') return;
+    const current = findMeta(meta.id);
+    if (current && current.updatedAt > meta.updatedAt) return;
+    putMeta(meta);
+    const { collections, changed } = reconcileCollections(get().collections, get().projects);
+    if (!changed.length) return;
+    set({ collections });
+    Promise.all(changed.map((c) => collectionRepo.save(c))).catch((error) => {
+      // The repaired order is already shown; it is written again on the next change.
+      reportError(error, 'collections: membership repair not saved');
+    });
+  }
+
+  onProjectSaved(syncSaved);
 
   async function withoutLook(collectionId, projectId) {
     const collection = findCollection(collectionId);
@@ -94,26 +145,39 @@ export const useCollectionStore = create((set, get) => {
     status: 'idle',
     error: null,
 
-    /** Read collections and project metas, reconciling membership (repairs are saved back). */
-    async load() {
+    /**
+     * Read collections and project metas, reconciling membership (repairs are
+     * saved back). Concurrent calls share one read.
+     * @returns {Promise<void>}
+     */
+    load() {
+      if (loading) return loading;
+      savedDuringLoad = new Map();
       set({ status: 'loading', error: null });
-      try {
-        const [stored, projects] = await Promise.all([collectionRepo.list(), projectRepo.list()]);
-        const { collections, changed } = reconcileCollections(stored, projects);
-        set({ collections, projects, status: 'ready' });
-        await Promise.all(changed.map((c) => collectionRepo.save(c))).catch((error) => {
-          // The repaired order is already shown; it is written again on the next change.
-          reportError(error, 'collections: membership repair not saved');
-        });
-      } catch (error) {
-        const shown =
-          error instanceof AppError
-            ? error
-            : new AppError('collection/load-failed', 'Your collections could not be loaded.', {
-                cause: error,
-              });
-        set({ status: 'error', error: shown });
-      }
+      loading = (async () => {
+        try {
+          const [stored, listed] = await Promise.all([collectionRepo.list(), projectRepo.list()]);
+          const projects = withSaved(listed, savedDuringLoad).filter((m) => !removedIds.has(m.id));
+          const { collections, changed } = reconcileCollections(stored, projects);
+          set({ collections, projects, status: 'ready' });
+          await Promise.all(changed.map((c) => collectionRepo.save(c))).catch((error) => {
+            // The repaired order is already shown; it is written again on the next change.
+            reportError(error, 'collections: membership repair not saved');
+          });
+        } catch (error) {
+          const shown =
+            error instanceof AppError
+              ? error
+              : new AppError('collection/load-failed', 'Your collections could not be loaded.', {
+                  cause: error,
+                });
+          set({ status: 'error', error: shown });
+        }
+      })().finally(() => {
+        loading = null;
+        savedDuringLoad = new Map();
+      });
+      return loading;
     },
 
     /** @returns {Promise<object>} the new Collection */
@@ -179,6 +243,21 @@ export const useCollectionStore = create((set, get) => {
       upsertMeta(await editProject(id, renameProject, name));
     },
 
+    /**
+     * Patch a look's details (description, fabric, details, season, notes),
+     * sanitised and clamped by the model's updateLook, then saved. An open
+     * design changes through the studio (one undo step, saved now).
+     * @param {string} projectId
+     * @param {object} patch partial LookMeta
+     * @returns {Promise<object>} the stored Project
+     * @throws {AppError} collection/look-missing, storage/…
+     */
+    async updateLookMeta(projectId, patch) {
+      const stored = await editProject(projectId, updateLook, patch);
+      if (!removedIds.has(stored.id)) upsertMeta(stored);
+      return stored;
+    },
+
     /** Move a look to another collection, or to "Unfiled" with null. */
     async moveLook(id, collectionId) {
       const meta = findMeta(id);
@@ -205,6 +284,7 @@ export const useCollectionStore = create((set, get) => {
       const meta = findMeta(id);
       if (useProjectStore.getState().project?.id === id) useProjectStore.getState().close();
       await projectRepo.remove(id);
+      removedIds.add(id);
       set({ projects: get().projects.filter((m) => m.id !== id) });
       if (meta?.collectionId) await withoutLook(meta.collectionId, id);
     },
