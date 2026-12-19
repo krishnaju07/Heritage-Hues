@@ -3,17 +3,22 @@
  * per region (array order) base colour × opacity → prints displaced by the
  * fold field → borders cut to their regions. Placed motifs are not part of
  * the base: the editor draws them as live Konva nodes above it.
+ *
+ * Written as a step generator (engine/cooperative.js): one progress unit per
+ * region and per border band, ticks inside the heavy ones.
  */
-import { displaceContextRect } from '@/engine/fabric/displace.js';
+import { displaceContextRectSteps } from '@/engine/fabric/displace.js';
 import { MAX_DISPLACEMENT } from '@/engine/fabric/foldMath.js';
+import { releaseCanvas } from '@/engine/fabric/canvasKit.js';
+import { runSteps } from '@/engine/cooperative.js';
 import { getPath2D, getPathBounds } from '@/engine/geometry';
 import { normalizeBorderStyle, paintBorder } from '@/engine/border';
 import { isTilingRepeat, paintPrintLayer } from '@/engine/pattern';
 import { borderImageGetter, getAssetImage } from './assets.js';
-import { bandBounds, borderDisplacement, getBorderGeometry } from './borderWarp.js';
+import { bandBounds, borderDisplacement, viewBorderGeometry } from './borderWarp.js';
 import { getPiece, objectId, storePiece } from './pieceCache.js';
 import { borderStyleOf, SHEER_OPACITY, visiblePrints, visibleRegions } from './projectView.js';
-import { acquireScratch, pixelRect } from './scratch.js';
+import { pixelRect, sharedScratchPool } from './scratch.js';
 import { rowSpans } from './spans.js';
 import { paintGarmentShadow, paintStage } from './stage.js';
 
@@ -30,6 +35,12 @@ export function regionBounds(region) {
 }
 
 const NO_WARP = Object.freeze({ type: 'none' });
+
+/** Lower-case label of a garment piece or border slot for progress messages. */
+function metaLabel(list, id, fallback) {
+  const label = list?.find((meta) => meta?.id === id)?.label;
+  return typeof label === 'string' && label ? label.toLowerCase() : fallback;
+}
 
 /** Cache key of a piece, or null when it must not be cached (missing images, export scales). */
 function pieceKey(frame, kind, owner, payload, images) {
@@ -53,7 +64,10 @@ function compositeScratch(ctx, canvas, rect, { scale, clip = null, alpha = 1 }) 
   ctx.restore();
 }
 
-function paintRegion(ctx, frame, region, style) {
+/** The scratch pool of a frame: its own for cooperative renders, the shared one otherwise. */
+const scratchOf = (frame) => frame.scratch ?? sharedScratchPool;
+
+function* regionSteps(ctx, frame, region, style) {
   const { scale, layers, width, height, field, folds, assets, sheer } = frame;
   const path = getPath2D(region.path);
   const alpha = style.opacity * (sheer ? SHEER_OPACITY : 1);
@@ -71,6 +85,7 @@ function paintRegion(ctx, frame, region, style) {
   const images = prints.map((layer) => getAssetImage(assets, layer.source, layer.colors, (Number(layer.size) || 72) * scale));
   const key = pieceKey(frame, 'region', region, JSON.stringify([style.color, prints]), images);
   let piece = getPiece(key);
+  let scratch = null;
   if (!piece) {
     const bounds = regionBounds(region);
     const warp = region.warp ?? NO_WARP;
@@ -83,30 +98,34 @@ function paintRegion(ctx, frame, region, style) {
     const rect = pixelRect(bounds, scale, displace && !unwarped ? 0 : margin, width, height);
     if (!rect) return;
     const grown = { x: bounds.x - margin, y: bounds.y - margin, width: bounds.width + margin * 2, height: bounds.height + margin * 2 };
-    const { canvas, ctx: s } = acquireScratch('region', rect.width, rect.height);
+    scratch = scratchOf(frame).acquire('region', rect.width, rect.height);
+    const s = scratch.ctx;
     s.setTransform(scale, 0, 0, scale, -rect.x, -rect.y);
     if (layers.base) {
       s.fillStyle = style.color;
       s.fillRect(rect.x / scale, rect.y / scale, rect.width / scale, rect.height / scale);
     }
-    prints.forEach((layer, index) => {
-      if (!images[index]) return;
+    for (const [index, layer] of prints.entries()) {
+      // A print whose image is missing (an upload that no longer exists) is skipped; the rest still paint.
+      if (!images[index]) continue;
       const layout = unwarped && isTilingRepeat(layer.repeat) ? grown : bounds;
       s.save();
       paintPrintLayer(s, { layer, bounds: layout, grain: region.grain ?? 0, warp, scale, image: images[index] });
       s.restore();
-    });
+      yield null;
+    }
     if (displace) {
-      displaceContextRect(s, rect.width, rect.height, field, folds, {
+      yield* displaceContextRectSteps(s, rect.width, rect.height, field, folds, {
         scale,
         originX: rect.x / scale,
         originY: rect.y / scale,
         rowSpans: rowSpans(region.path, rect, scale),
       });
     }
-    piece = key ? storePiece(key, canvas, rect) : { canvas, rect };
+    piece = key ? storePiece(key, scratch.canvas, rect) : { canvas: scratch.canvas, rect };
   }
   compositeScratch(ctx, piece.canvas, piece.rect, { scale, clip: path, alpha });
+  if (scratch?.oneOff) releaseCanvas(scratch.canvas);
 }
 
 /** Images paintBorder will ask for (mirrors its long-side request and aspect follow-up). */
@@ -123,23 +142,27 @@ function bandImages(style, scale, getImage) {
   return images;
 }
 
-function paintBand(ctx, frame, entry, style, clipRegions) {
+function* bandSteps(ctx, frame, entry, style, clipRegions) {
   const { scale, width, height, field, folds, assets } = frame;
   const getImage = borderImageGetter(assets);
   const clipIds = clipRegions.map((region) => objectId(region)).join(',');
   const key = pieceKey(frame, 'band', entry, `${JSON.stringify(style)}|${clipIds}`, bandImages(style, scale, getImage));
   let piece = getPiece(key);
+  const owned = [];
   if (!piece) {
-    const geometry = getBorderGeometry(entry, style.width);
+    const geometry = viewBorderGeometry(entry, style.width);
     const bounds = bandBounds(geometry);
     const rect = bounds && pixelRect(bounds, scale, 3, width, height);
     if (!rect) return;
-    const { canvas, ctx: s } = acquireScratch('border', rect.width, rect.height);
+    const pool = scratchOf(frame);
+    const band = pool.acquire('border', rect.width, rect.height);
+    const s = band.ctx;
     s.setTransform(scale, 0, 0, scale, -rect.x, -rect.y);
     paintBorder(s, { viewBorder: entry, style, scale, getImage });
+    yield null;
     const warp = folds > 0 ? borderDisplacement(entry, style.width, field) : null;
     if (warp) {
-      displaceContextRect(s, rect.width, rect.height, warp.grid, folds, {
+      yield* displaceContextRectSteps(s, rect.width, rect.height, warp.grid, folds, {
         scale,
         originX: rect.x / scale,
         originY: rect.y / scale,
@@ -148,17 +171,73 @@ function paintBand(ctx, frame, entry, style, clipRegions) {
       });
     }
     // Cut to the union of the band's visible clip regions (a mask unions robustly, whatever the path winding).
-    const { canvas: mask, ctx: m } = acquireScratch('mask', rect.width, rect.height);
+    const mask = pool.acquire('mask', rect.width, rect.height);
+    const m = mask.ctx;
     m.setTransform(scale, 0, 0, scale, -rect.x, -rect.y);
     m.fillStyle = '#ffffff';
     for (const region of clipRegions) m.fill(getPath2D(region.path));
     s.setTransform(1, 0, 0, 1, 0, 0);
     s.globalCompositeOperation = 'destination-in';
-    s.drawImage(mask, 0, 0, rect.width, rect.height, 0, 0, rect.width, rect.height);
+    s.drawImage(mask.canvas, 0, 0, rect.width, rect.height, 0, 0, rect.width, rect.height);
     s.globalCompositeOperation = 'source-over';
-    piece = key ? storePiece(key, canvas, rect) : { canvas, rect };
+    if (mask.oneOff) releaseCanvas(mask.canvas);
+    if (band.oneOff) owned.push(band.canvas);
+    piece = key ? storePiece(key, band.canvas, rect) : { canvas: band.canvas, rect };
   }
   compositeScratch(ctx, piece.canvas, piece.rect, { scale });
+  for (const canvas of owned) releaseCanvas(canvas);
+}
+
+/**
+ * Border bands of a view that render: visible slot styles with at least one visible clip region.
+ * @returns {Array<{ entry: object, style: object, clipRegions: object[] }>}
+ */
+export function visibleBands(project, view, regions = visibleRegions(project, view)) {
+  const byId = new Map(regions.map((entry) => [entry.region.id, entry.region]));
+  const bands = [];
+  for (const entry of view.borders ?? []) {
+    const style = borderStyleOf(project, entry.id);
+    if (!style?.visible || style.opacity <= 0 || style.width <= 0) continue;
+    const clipRegions = (entry.clip ?? []).map((id) => byId.get(id)).filter(Boolean);
+    if (clipRegions.length > 0) bands.push({ entry, style, clipRegions });
+  }
+  return bands;
+}
+
+/**
+ * Progress units baseLayerSteps reports for a frame-like input (see countRenderSteps).
+ * @param {{ project: object, view: object, layers: Record<string, boolean> }} input
+ */
+export function countBaseLayerUnits({ project, view, layers }) {
+  const regions = visibleRegions(project, view);
+  return 1 + (layers.base || layers.prints ? regions.length : 0) + (layers.borders ? visibleBands(project, view, regions).length : 0);
+}
+
+/**
+ * Step generator of paintBaseLayer: units 'Lighting the stage', one per region, one per band.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {object} frame  render frame from `createRenderFrame`
+ */
+export function* baseLayerSteps(ctx, frame) {
+  const { project, view, garment, scale, layers, stageColor, coverage } = frame;
+  if (layers.stage && stageColor) paintStage(ctx, stageColor, { scale });
+  if (layers.shadow && project?.stage?.shadow !== false && coverage) {
+    paintGarmentShadow(ctx, coverage, { scale, stageColor });
+  }
+  yield 'Lighting the stage';
+  const regions = visibleRegions(project, view);
+  if (layers.base || layers.prints) {
+    for (const { region, style } of regions) {
+      yield* regionSteps(ctx, frame, region, style);
+      const name = metaLabel(garment?.regions, region.id, 'a piece');
+      yield `${layers.prints && visiblePrints(style).length > 0 ? 'Printing' : 'Dyeing'} the ${name}`;
+    }
+  }
+  if (!layers.borders) return;
+  for (const { entry, style, clipRegions } of visibleBands(project, view, regions)) {
+    yield* bandSteps(ctx, frame, entry, style, clipRegions);
+    yield `Laying the ${metaLabel(garment?.borders, entry.id, 'border').replace(/ border$/, '')} border`;
+  }
 }
 
 /**
@@ -167,21 +246,5 @@ function paintBand(ctx, frame, entry, style, clipRegions) {
  * @param {object} frame  render frame from `createRenderFrame`
  */
 export function paintBaseLayer(ctx, frame) {
-  const { project, view, scale, layers, stageColor, coverage } = frame;
-  if (layers.stage && stageColor) paintStage(ctx, stageColor, { scale });
-  if (layers.shadow && project?.stage?.shadow !== false && coverage) {
-    paintGarmentShadow(ctx, coverage, { scale, stageColor });
-  }
-  const regions = visibleRegions(project, view);
-  if (layers.base || layers.prints) {
-    for (const { region, style } of regions) paintRegion(ctx, frame, region, style);
-  }
-  if (!layers.borders) return;
-  const byId = new Map(regions.map((entry) => [entry.region.id, entry.region]));
-  for (const entry of view.borders ?? []) {
-    const style = borderStyleOf(project, entry.id);
-    if (!style?.visible || style.opacity <= 0 || style.width <= 0) continue;
-    const clipRegions = (entry.clip ?? []).map((id) => byId.get(id)).filter(Boolean);
-    if (clipRegions.length > 0) paintBand(ctx, frame, entry, style, clipRegions);
-  }
+  runSteps(baseLayerSteps(ctx, frame));
 }

@@ -3,7 +3,7 @@
  * border band is under a point, topmost first (reverse draw order).
  */
 import { getPathBounds, isPointInPath } from '@/engine/geometry';
-import { getBorderGeometry } from './borderWarp.js';
+import { viewBorderGeometry } from './borderWarp.js';
 import { borderStyleOf, regionStyleOf } from './projectView.js';
 
 const silhouetteCache = new WeakMap();
@@ -50,7 +50,7 @@ export function hitTestBorder(garment, viewId, project, x, y) {
     const entry = borders[i];
     const style = borderStyleOf(project, entry.id);
     if (!style?.visible || style.width <= 0) continue;
-    const { bandPath } = getBorderGeometry(entry, style.width);
+    const { bandPath } = viewBorderGeometry(entry, style.width);
     if (!bandPath || !isPointInPath(bandPath, x, y)) continue;
     const inClip = (entry.clip ?? []).some((regionId) => {
       const region = view.regions.find((r) => r.id === regionId);

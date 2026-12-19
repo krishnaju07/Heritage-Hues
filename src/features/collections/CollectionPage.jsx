@@ -3,7 +3,12 @@ import { useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Button, EmptyState, Skeleton } from '@/components/common';
 import { SITE_CONTAINER } from '@/components/layout/site';
-import { SAMPLE_COLLECTION, SAMPLE_COLLECTION_ID, SAMPLE_COLLECTION_SLUG } from '@/assets/lookbook';
+import {
+  SAMPLE_COLLECTION,
+  SAMPLE_COLLECTION_ID,
+  SAMPLE_COLLECTION_SLUG,
+  STUDIO_EXTRAS,
+} from '@/assets/lookbook';
 import { useCollectionStore } from '@/stores';
 import { SitePage } from '@/features/projects';
 import { useCollectionsLoaded } from '@/features/projects/projects/useCollectionsLoaded.js';
@@ -60,7 +65,7 @@ function UserCollectionRoute({ collectionId }) {
 
 function SampleRoute() {
   useScrollToHash(true);
-  return <SampleCollectionView collection={SAMPLE_COLLECTION} />;
+  return <SampleCollectionView collection={SAMPLE_COLLECTION} extras={STUDIO_EXTRAS} />;
 }
 
 /** Route "/collections/:collectionId": the sample lookbook (by slug) or a visitor's collection. */

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { cx } from '../internal/cx.js';
+import { INPUT_FOCUS_WITHIN } from './inputStyles.js';
 import { formatNumber, normalizeValue, parseNumericInput } from './numeric.js';
 
 /**
@@ -60,7 +61,8 @@ export function NumericInput({
     <span
       className={cx(
         'inline-flex h-7 min-w-0 items-center rounded-xs border border-transparent bg-sunken px-1.5 text-label text-ink transition-colors duration-150',
-        'hover:border-line has-[input:focus-visible]:border-accent has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-focus/40 pointer-coarse:h-11',
+        'hover:border-line pointer-coarse:h-11',
+        INPUT_FOCUS_WITHIN,
         disabled && 'opacity-50',
         className,
       )}

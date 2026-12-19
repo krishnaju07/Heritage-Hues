@@ -5,9 +5,14 @@ import { cx } from '../internal/cx.js';
 import { renderIcon } from '../internal/renderIcon.jsx';
 import { MENU_ITEM_ATTRIBUTE, useMenuLevel, useMenuRoot } from './menuContext.js';
 
+/*
+ * Highlight: a soft ink tint for the item under the pointer or focus; keyboard
+ * focus also gets a 1 px inset ring in the focus token, since the tint alone is
+ * too faint (about 1.1:1) to show where focus is.
+ */
 export const MENU_ITEM_CLASSES =
   'relative flex min-h-8 w-full cursor-default select-none items-center gap-2.5 rounded-xs px-2 py-1 text-left text-body text-ink ' +
-  'outline-none focus:bg-ink/6 focus-visible:outline-none pointer-coarse:min-h-11 ' +
+  'focus:bg-ink/6 focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-focus pointer-coarse:min-h-11 ' +
   'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45';
 
 /**

@@ -107,7 +107,8 @@ export function getCoverageMask(project, view, { scale, width, height, sheer = f
     cache = createLru({ max: 4, maxCost: 24_000_000, costOf: canvasCost });
     coverageCache.set(view, cache);
   }
-  const cached = cache.get(key);
+  // Uncached masks (large exports) are always fresh, so the render that asked may release them.
+  const cached = keep ? cache.get(key) : undefined;
   if (cached) return cached;
   const canvas = newCanvas(width, height);
   const ctx = context2d(canvas);

@@ -135,9 +135,7 @@ const joinLines = (value, separator) =>
 
 const LOOK_FIELDS = ['description', 'fabric', 'details', 'season', 'notes'];
 const isFilled = (key, value) =>
-  key === 'season'
-    ? SEASON_IDS.includes(value)
-    : typeof value === 'string' && value.trim() !== '';
+  key === 'season' ? SEASON_IDS.includes(value) : typeof value === 'string' && value.trim() !== '';
 
 /**
  * LookMeta field by field: the value authored with the remix when it is filled

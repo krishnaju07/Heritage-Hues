@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLEND_IDS, CAPS, COLOR_SLOTS, LIMITS, REPEAT_IDS } from '@/constants';
+import { ARTBOARD, BLEND_IDS, CAPS, COLOR_SLOTS, LIMITS, REPEAT_IDS } from '@/constants';
 import { getMotif } from '@/assets/motifs';
 import { getBorderPreset } from '@/assets/borders';
 import { ARCHIVE_PRINT_PRESETS, PRINT_PRESETS, PRINT_PRESET_IDS, getArchivePreset, getPrintPreset } from '@/assets/prints';
@@ -11,6 +11,11 @@ const within = (value, { min, max }) => {
   expect(value).toBeLessThanOrEqual(max);
 };
 const unit = { min: 0, max: 1 };
+/** Height of a layer's motif box in garment units (size is the long side, §4.3). */
+const boxHeight = (layer) => {
+  const [w, h] = getMotif(layer.source.motifId).size;
+  return (layer.size * h) / Math.max(w, h);
+};
 
 describe('print presets', () => {
   it('include the Print Archive 01–10 with archive numbers', () => {
@@ -34,6 +39,33 @@ describe('print presets', () => {
     expect(getPrintPreset('archive-09').borderPresetId).toBe('kalamkari-paisley-aubergine');
     expect(getPrintPreset('archive-10').borderPresetId).toBe('kalamkari-paisley-border');
     PRINT_PRESETS.filter((p) => p.borderPresetId).forEach((p) => expect(getBorderPreset(p.borderPresetId)).not.toBeNull());
+  });
+
+  describe.each(['archive-09', 'archive-10'])('%s band', (id) => {
+    const [field, ground, ...band] = getPrintPreset(id).prints;
+    const span = (layer) => [layer.offsetY - boxHeight(layer) / 2, layer.offsetY + boxHeight(layer) / 2];
+
+    it('shows its band once per garment region, below the centre as on the swatch', () => {
+      expect(field.spacingY).toBeLessThan(200);
+      for (const layer of [ground, ...band]) {
+        const pitch = boxHeight(layer) + layer.spacingY;
+        // The next copy of the band lies outside even an artboard-tall region centred on the band.
+        expect(pitch - Math.abs(layer.offsetY) - boxHeight(layer) / 2, layer.source.motifId).toBeGreaterThan(ARTBOARD.height / 2);
+        expect(layer.offsetY).toBeLessThan(ARTBOARD.height / 4);
+      }
+      expect(ground.offsetY).toBeGreaterThan(0);
+    });
+
+    it('clears the field behind the paisley row with a continuous band ground', () => {
+      expect(ground.source.motifId).toBe('geometric-beaded-band');
+      expect(getMotif(ground.source.motifId).continuous).toBe(true);
+      expect(ground.spacingX).toBe(0);
+      const paisleys = band.find((layer) => layer.source.motifId === 'paisley-vine');
+      const [top, bottom] = span(ground);
+      const [rowTop, rowBottom] = span(paisleys);
+      expect(top).toBeLessThanOrEqual(rowTop);
+      expect(bottom).toBeGreaterThanOrEqual(rowBottom);
+    });
   });
 
   describe.each(PRINT_PRESETS.map((p) => [p.id, p]))('%s', (id, preset) => {

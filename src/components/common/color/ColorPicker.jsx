@@ -3,6 +3,7 @@ import { Pipette } from 'lucide-react';
 import { reportError } from '@/utils';
 import { IconButton } from '../buttons/IconButton.jsx';
 import { cx } from '../internal/cx.js';
+import { INPUT_FOCUS_WITHIN } from '../forms/inputStyles.js';
 import { hexToHsv, hsvToHex, normalizeHex } from './colorMath.js';
 import { HueSlider } from './HueSlider.jsx';
 import { SaturationArea } from './SaturationArea.jsx';
@@ -126,7 +127,13 @@ export function ColorPicker({
         <HueSlider hue={hsv.h} onChange={(h) => emit({ ...hsv, h })} onChangeStart={onChangeStart} onChangeEnd={endGesture} />
       </div>
       <div className="grid gap-1">
-        <label className="flex h-8 items-center gap-2 rounded-sm border border-line bg-sunken px-2.5 text-body transition-colors duration-150 hover:border-line-strong has-[input:focus-visible]:border-accent has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-focus/40 has-[input[aria-invalid=true]]:border-danger pointer-coarse:h-11">
+        <label
+          className={cx(
+            'flex h-8 items-center gap-2 rounded-sm border border-line bg-sunken px-2.5 text-body transition-colors duration-150 hover:border-line-strong pointer-coarse:h-11',
+            INPUT_FOCUS_WITHIN,
+            'has-[input[aria-invalid=true]]:border-danger',
+          )}
+        >
           <span className="text-label font-medium text-ink-subtle">Hex</span>
           <span aria-hidden="true" className="text-ink-subtle">
             #

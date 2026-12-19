@@ -7,12 +7,17 @@
  *   texture (soft-light) the procedural weave, following each piece's grain
  * All three are cut to the garment coverage, so the stage is never touched.
  * Every effect scales with its realism slider; at 0 the canvas is null.
+ *
+ * Each canvas is built on its own (its drawing never reads another one), as a
+ * step generator (engine/cooperative.js), so a large export can build, draw and
+ * free them one at a time instead of holding all three at full size.
  */
-import { getAmbientOcclusion } from '@/engine/fabric/ambientOcclusion.js';
-import { context2d, drawGridCanvas, newCanvas } from '@/engine/fabric/canvasKit.js';
+import { ambientOcclusionSteps } from '@/engine/fabric/ambientOcclusion.js';
+import { context2d, drawGridCanvas, newCanvas, releaseCanvas } from '@/engine/fabric/canvasKit.js';
 import { canvasCost, createLru } from '@/engine/fabric/lru.js';
 import { getSheenCanvas } from '@/engine/fabric/sheen.js';
 import { getFabricTexture } from '@/engine/fabric/texture.js';
+import { runSteps } from '@/engine/cooperative.js';
 import { getPath2D, getPathBounds } from '@/engine/geometry';
 import { clamp, toRadians } from '@/utils/math.js';
 import { regionBounds } from './baseLayer.js';
@@ -55,8 +60,12 @@ function unionBounds(list) {
   return { x, y, width: right - x, height: bottom - y };
 }
 
-/** Cross-axis gradient of a piece: dark at both turning edges (heavier away from the light), a soft lit band. */
-function paintForm(shade, light, region, extent, strength, lustre) {
+/**
+ * Cross-axis gradient of a piece: dark at both turning edges (heavier away from the light) on the
+ * shade canvas, a soft lit band on the light canvas.
+ * @param {'shade'|'light'} kind
+ */
+function paintForm(ctx, kind, region, extent, strength, lustre) {
   const g = toRadians(region.grain || 0);
   const ux = Math.cos(g);
   const uy = Math.sin(g);
@@ -72,28 +81,24 @@ function paintForm(shade, light, region, extent, strength, lustre) {
   const path = getPath2D(region.path);
   const bounds = regionBounds(region);
 
-  const dark = shade.createLinearGradient(x0, y0, x1, y1);
-  for (const [stop, alpha] of [[0, 0.24], [0.1, 0.1], [0.26, 0.015], [0.42, 0], [0.68, 0.025], [0.86, 0.11], [1, 0.3]]) {
-    dark.addColorStop(stop, `rgba(${SHADE_RGB}, ${(alpha * weight).toFixed(4)})`);
+  const gradient = ctx.createLinearGradient(x0, y0, x1, y1);
+  if (kind === 'shade') {
+    for (const [stop, alpha] of [[0, 0.24], [0.1, 0.1], [0.26, 0.015], [0.42, 0], [0.68, 0.025], [0.86, 0.11], [1, 0.3]]) {
+      gradient.addColorStop(stop, `rgba(${SHADE_RGB}, ${(alpha * weight).toFixed(4)})`);
+    }
+  } else {
+    for (const [stop, alpha] of [[0, 0], [0.16, 0], [0.31, 0.085], [0.47, 0], [1, 0]]) {
+      gradient.addColorStop(stop, `rgba(${LIGHT_RGB}, ${(alpha * weight * lustre).toFixed(4)})`);
+    }
   }
-  shade.save();
-  shade.clip(path);
-  shade.fillStyle = dark;
-  shade.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
-  shade.restore();
-
-  const lit = light.createLinearGradient(x0, y0, x1, y1);
-  for (const [stop, alpha] of [[0, 0], [0.16, 0], [0.31, 0.085], [0.47, 0], [1, 0]]) {
-    lit.addColorStop(stop, `rgba(${LIGHT_RGB}, ${(alpha * weight * lustre).toFixed(4)})`);
-  }
-  light.save();
-  light.clip(path);
-  light.fillStyle = lit;
-  light.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
-  light.restore();
+  ctx.save();
+  ctx.clip(path);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+  ctx.restore();
 }
 
-function paintFormShading(shade, light, frame) {
+function paintFormShading(ctx, kind, frame) {
   const lustre = lustreOf(frame.texture);
   const regions = visibleRegions(frame.project, frame.view);
   const bodyExtent = unionBounds(
@@ -102,33 +107,36 @@ function paintFormShading(shade, light, frame) {
   for (const { region } of regions) {
     const group = regionGroup(frame.garment, region.id);
     const extent = group === 'body' && bodyExtent ? bodyExtent : regionBounds(region);
-    paintForm(shade, light, region, extent, frame.realism.shadows, lustre);
+    paintForm(ctx, kind, region, extent, frame.realism.shadows, lustre);
   }
 }
 
-/** Gentle falloff from the top-left key light across the whole garment. */
-function paintKeyLight(shade, light, frame) {
+/** Gentle falloff from the top-left key light across the whole garment (shade), and its glow (light). */
+function paintKeyLight(ctx, kind, frame) {
   const b = viewBounds(frame.view);
   const s = frame.realism.shadows;
-  const fall = shade.createLinearGradient(b.x, b.y, b.x + b.width, b.y + b.height);
-  fall.addColorStop(0, `rgba(${SHADE_RGB}, 0)`);
-  fall.addColorStop(0.45, `rgba(${SHADE_RGB}, ${(0.035 * s).toFixed(4)})`);
-  fall.addColorStop(1, `rgba(${SHADE_RGB}, ${(0.2 * s).toFixed(4)})`);
-  shade.fillStyle = fall;
-  shade.fillRect(b.x, b.y, b.width, b.height);
-
+  if (kind === 'shade') {
+    const fall = ctx.createLinearGradient(b.x, b.y, b.x + b.width, b.y + b.height);
+    fall.addColorStop(0, `rgba(${SHADE_RGB}, 0)`);
+    fall.addColorStop(0.45, `rgba(${SHADE_RGB}, ${(0.035 * s).toFixed(4)})`);
+    fall.addColorStop(1, `rgba(${SHADE_RGB}, ${(0.2 * s).toFixed(4)})`);
+    ctx.fillStyle = fall;
+    ctx.fillRect(b.x, b.y, b.width, b.height);
+    return;
+  }
   const gx = b.x + b.width * 0.3;
   const gy = b.y + b.height * 0.2;
-  const glow = light.createRadialGradient(gx, gy, 0, gx, gy, Math.hypot(b.width, b.height) * 0.55);
+  const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, Math.hypot(b.width, b.height) * 0.55);
   glow.addColorStop(0, `rgba(${LIGHT_RGB}, ${(0.11 * s * lustreOf(frame.texture)).toFixed(4)})`);
   glow.addColorStop(1, `rgba(${LIGHT_RGB}, 0)`);
-  light.fillStyle = glow;
-  light.fillRect(b.x, b.y, b.width, b.height);
+  ctx.fillStyle = glow;
+  ctx.fillRect(b.x, b.y, b.width, b.height);
 }
 
-function paintTexture(ctx, frame) {
+function* paintTextureSteps(ctx, frame) {
   const { scale, fabric, texture } = frame;
   const tile = getFabricTexture(fabric.textureId, { scale, seed: TEXTURE_SEED, params: texture.params });
+  yield null;
   const pattern = ctx.createPattern(tile, 'repeat');
   if (!pattern) return;
   ctx.globalAlpha = Math.min(1, fabric.intensity * TEXTURE_GAIN);
@@ -147,6 +155,7 @@ function paintTexture(ctx, frame) {
     ctx.fillStyle = pattern;
     ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
     ctx.restore();
+    yield null;
   }
   ctx.globalAlpha = 1;
 }
@@ -159,58 +168,91 @@ function cutToCoverage(ctx, coverage) {
   ctx.restore();
 }
 
-function buildShadeAndLight(frame) {
-  const { width, height, scale, realism, field, view, texture } = frame;
+/** Which overlays a frame has (each one is null when its effects are all at 0). */
+export function planOverlays(frame) {
+  const { realism, field, texture, fabric } = frame;
   const folds = field && !field.empty ? realism.folds : 0;
-  const hasShade = folds > 0 || realism.shadows > 0;
   const sheenParams = texture.params.sheen;
-  const sheen = {
-    strength: Math.max(sheenParams.strength, MIN_SHEEN.strength),
-    angle: sheenParams.angle,
-    width: sheenParams.strength > 0 ? sheenParams.width : MIN_SHEEN.width,
+  return {
+    folds,
+    sheen: {
+      strength: Math.max(sheenParams.strength, MIN_SHEEN.strength),
+      angle: sheenParams.angle,
+      width: sheenParams.strength > 0 ? sheenParams.width : MIN_SHEEN.width,
+    },
+    shade: folds > 0 || realism.shadows > 0,
+    light: folds > 0 || realism.shadows > 0 || (realism.sheen > 0 && Boolean(field) && !field.empty),
+    texture: fabric.intensity > 0,
   };
-  const hasLight = folds > 0 || realism.shadows > 0 || (realism.sheen > 0 && field && !field.empty);
-  let shade = null;
-  let light = null;
-  if (hasShade || hasLight) {
-    shade = newCanvas(width, height);
-    light = newCanvas(width, height);
-    const sc = context2d(shade);
-    const lc = context2d(light);
-    if (folds > 0) {
-      drawGridCanvas(sc, field.shade, { cell: field.cell, scale, alpha: folds });
-      drawGridCanvas(lc, field.light, { cell: field.cell, scale, alpha: folds * lustreOf(texture) });
-    }
-    if (realism.sheen > 0 && field && !field.empty) {
-      drawGridCanvas(lc, getSheenCanvas(field, sheen, texture.params.weave), { cell: field.cell, scale, alpha: realism.sheen });
-    }
-    if (realism.shadows > 0) {
-      sc.save();
-      sc.globalAlpha = realism.shadows;
-      const occlusion = getAmbientOcclusion(view, { width, height, scale, hiddenRegions: hiddenRegionIds(frame.project, view), cache: frame.cacheable });
-      sc.imageSmoothingEnabled = true;
-      sc.imageSmoothingQuality = 'high';
-      sc.drawImage(occlusion, 0, 0, width, height);
-      sc.restore();
-      sc.setTransform(scale, 0, 0, scale, 0, 0);
-      lc.setTransform(scale, 0, 0, scale, 0, 0);
-      paintFormShading(sc, lc, frame);
-      paintKeyLight(sc, lc, frame);
-    }
-    cutToCoverage(sc, frame.coverage);
-    cutToCoverage(lc, frame.coverage);
+}
+
+function* shadeSteps(frame, plan) {
+  const { width, height, scale, realism, field, view } = frame;
+  const canvas = newCanvas(width, height);
+  const sc = context2d(canvas);
+  if (plan.folds > 0) drawGridCanvas(sc, field.shade, { cell: field.cell, scale, alpha: plan.folds });
+  if (realism.shadows > 0) {
+    sc.save();
+    sc.globalAlpha = realism.shadows;
+    const occlusion = yield* ambientOcclusionSteps(view, { width, height, scale, hiddenRegions: hiddenRegionIds(frame.project, view), cache: frame.cacheable });
+    sc.imageSmoothingEnabled = true;
+    sc.imageSmoothingQuality = 'high';
+    sc.drawImage(occlusion, 0, 0, width, height);
+    sc.restore();
+    // An uncached occlusion canvas (large exports) is this render's own: free it now.
+    if (!frame.cacheable) releaseCanvas(occlusion);
+    yield null;
+    sc.setTransform(scale, 0, 0, scale, 0, 0);
+    paintFormShading(sc, 'shade', frame);
+    paintKeyLight(sc, 'shade', frame);
   }
-  return { shade: hasShade ? shade : null, light: hasLight ? light : null };
+  yield null;
+  cutToCoverage(sc, frame.coverage);
+  return canvas;
+}
+
+function* lightSteps(frame, plan) {
+  const { width, height, scale, realism, field, texture } = frame;
+  const canvas = newCanvas(width, height);
+  const lc = context2d(canvas);
+  if (plan.folds > 0) drawGridCanvas(lc, field.light, { cell: field.cell, scale, alpha: plan.folds * lustreOf(texture) });
+  if (realism.sheen > 0 && field && !field.empty) {
+    drawGridCanvas(lc, getSheenCanvas(field, plan.sheen, texture.params.weave), { cell: field.cell, scale, alpha: realism.sheen });
+  }
+  if (realism.shadows > 0) {
+    lc.setTransform(scale, 0, 0, scale, 0, 0);
+    paintFormShading(lc, 'light', frame);
+    paintKeyLight(lc, 'light', frame);
+  }
+  yield null;
+  cutToCoverage(lc, frame.coverage);
+  return canvas;
+}
+
+function* textureSteps(frame) {
+  const canvas = newCanvas(frame.width, frame.height);
+  const tc = context2d(canvas);
+  yield* paintTextureSteps(tc, frame);
+  cutToCoverage(tc, frame.coverage);
+  return canvas;
 }
 
 /**
- * Overlay canvases for a render frame (cached by view, size, realism, fabric and coverage).
- * Callers must not mutate them.
- * @returns {{ shade: object|null, light: object|null, texture: object|null }}
+ * Build one overlay canvas, uncached (the caller owns it). Null when the frame has no such effect.
+ * @param {object} frame
+ * @param {'shade'|'light'|'texture'} name
+ * @returns {Generator<null, HTMLCanvasElement|OffscreenCanvas|null>}
  */
-export function getOverlayLayers(frame) {
+export function* overlayCanvasSteps(frame, name, plan = planOverlays(frame)) {
+  if (!plan[name]) return null;
+  if (name === 'shade') return yield* shadeSteps(frame, plan);
+  if (name === 'light') return yield* lightSteps(frame, plan);
+  return yield* textureSteps(frame);
+}
+
+function overlayKey(frame) {
   const { view, width, height, scale, realism, fabric, project, texture } = frame;
-  const key = [
+  return [
     `${width}x${height}@${scale}`,
     realism.folds,
     realism.shadows,
@@ -220,21 +262,44 @@ export function getOverlayLayers(frame) {
     JSON.stringify(texture.params),
     coverageSignature(project, view, texture.params.sheer),
   ].join('|');
+}
+
+function overlayCacheOf(view) {
   let cache = overlayCache.get(view);
   if (!cache) {
     cache = createLru({ max: 3, maxCost: 36_000_000, costOf: (v) => canvasCost(v.shade) + canvasCost(v.light) + canvasCost(v.texture) });
     overlayCache.set(view, cache);
   }
+  return cache;
+}
+
+/** Cached overlays of a frame, or undefined when they have not been built yet. */
+export function peekOverlayLayers(frame) {
+  return overlayCacheOf(frame.view).get(overlayKey(frame));
+}
+
+/**
+ * Step generator of getOverlayLayers (engine/cooperative.js).
+ * @returns {Generator<null, { shade: object|null, light: object|null, texture: object|null }>}
+ */
+export function* overlayLayerSteps(frame) {
+  const cache = overlayCacheOf(frame.view);
+  const key = overlayKey(frame);
   const cached = cache.get(key);
   if (cached) return cached;
-  const { shade, light } = buildShadeAndLight(frame);
-  let textureCanvas = null;
-  if (fabric.intensity > 0) {
-    textureCanvas = newCanvas(width, height);
-    const tc = context2d(textureCanvas);
-    paintTexture(tc, frame);
-    cutToCoverage(tc, frame.coverage);
-  }
-  const layers = Object.freeze({ shade, light, texture: textureCanvas });
+  const plan = planOverlays(frame);
+  const shade = yield* overlayCanvasSteps(frame, 'shade', plan);
+  const light = yield* overlayCanvasSteps(frame, 'light', plan);
+  const texture = yield* overlayCanvasSteps(frame, 'texture', plan);
+  const layers = Object.freeze({ shade, light, texture });
   return frame.cacheable ? cache.set(key, layers) : layers;
+}
+
+/**
+ * Overlay canvases for a render frame (cached by view, size, realism, fabric and coverage).
+ * Callers must not mutate them.
+ * @returns {{ shade: object|null, light: object|null, texture: object|null }}
+ */
+export function getOverlayLayers(frame) {
+  return runSteps(overlayLayerSteps(frame));
 }

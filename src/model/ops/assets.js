@@ -7,7 +7,9 @@ import { VIEWS } from '@/constants';
 
 /** Keep `list` (same reference) unless some entry draws an upload that `isGone` rejects. */
 function keepDrawable(list, isGone) {
-  const next = list.filter((item) => !(item.source?.kind === 'asset' && isGone(item.source.assetId)));
+  const next = list.filter(
+    (item) => !(item.source?.kind === 'asset' && isGone(item.source.assetId)),
+  );
   return next.length === list.length ? list : next;
 }
 

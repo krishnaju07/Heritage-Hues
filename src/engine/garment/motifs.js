@@ -4,6 +4,7 @@
  * the static equivalent used by exports, thumbnails and the parity check.
  */
 import { BLEND_IDS } from '@/constants';
+import { runSteps } from '@/engine/cooperative.js';
 import { getPath2D } from '@/engine/geometry';
 import { clamp, toRadians } from '@/utils/math.js';
 import { getAssetImage } from './assets.js';
@@ -54,7 +55,16 @@ export function drawMotifInstance(ctx, instance, image, { scale, clipPath, offse
  * @param {{ project: object, view: object, viewId: string, scale: number, assets: object }} frame
  * @returns {number} instances drawn (missing images are skipped)
  */
-export function drawMotifInstances(ctx, { project, view, viewId, scale, assets }) {
+export function drawMotifInstances(ctx, frame) {
+  return runSteps(motifInstanceSteps(ctx, frame));
+}
+
+/**
+ * Step generator of drawMotifInstances (engine/cooperative.js): a tick after each instance drawn.
+ * Instances whose image is missing (an upload that no longer exists) are skipped quietly.
+ * @returns {Generator<null, number>} instances drawn
+ */
+export function* motifInstanceSteps(ctx, { project, view, viewId, scale, assets }) {
   let drawn = 0;
   for (const instance of project?.motifs?.[viewId] ?? []) {
     if (!instance || instance.visible === false || !instance.source) continue;
@@ -65,6 +75,7 @@ export function drawMotifInstances(ctx, { project, view, viewId, scale, assets }
     if (!image) continue;
     drawMotifInstance(ctx, instance, image, { scale, clipPath });
     drawn += 1;
+    yield null;
   }
   return drawn;
 }

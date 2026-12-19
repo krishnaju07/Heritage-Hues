@@ -34,9 +34,11 @@ export function Skeleton({ shape = 'rect', lines = 1, className, 'aria-label': a
   return <SkeletonBlock reduced={reduced} className={cx(SHAPES[shape] ?? SHAPES.rect, className)} {...semantics} {...rest} />;
 }
 
+// The ink tint (as for highlights) sits a step off any surface in both themes;
+// bg-sunken is near-black in dark and made placeholders read as holes.
 function SkeletonBlock({ reduced, className, ...rest }) {
   return (
-    <div aria-hidden="true" {...rest} className={cx('relative isolate overflow-hidden bg-sunken', className)}>
+    <div aria-hidden="true" {...rest} className={cx('relative isolate overflow-hidden bg-ink/6', className)}>
       {reduced ? null : (
         <motion.span
           className="absolute inset-0 bg-[linear-gradient(90deg,transparent,var(--color-raised),transparent)] opacity-70"

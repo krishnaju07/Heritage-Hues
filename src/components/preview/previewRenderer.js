@@ -2,7 +2,7 @@
  * Renders project previews through the engine (the same renderer as the
  * studio and every export), one at a time so a grid of cards never stalls the
  * page, and caches the results as object URLs keyed by project id, its
- * updatedAt, the view and the pixel width.
+ * updatedAt, the view, the pixel width and the stage shown.
  */
 import { getGarment } from '@/assets/garments';
 import { ARTBOARD } from '@/constants';
@@ -18,13 +18,15 @@ const inflight = new Map();
 let chain = Promise.resolve();
 
 /**
- * Cache key for a project preview.
- * @param {{ id: string, updatedAt: string }} project
+ * Cache key for a project preview. The stage is part of it, because a preview
+ * can show a design on a theme stage (previewStage.js) as well as its own.
+ * @param {{ id: string, updatedAt: string, stage?: { background?: string, color?: string|null } }} project
  * @param {'front'|'back'} view
  * @param {number} pixelWidth
  */
 export function previewKey(project, view, pixelWidth) {
-  return `${project?.id ?? 'unsaved'}|${project?.updatedAt ?? ''}|${view}|${Math.round(pixelWidth)}`;
+  const stage = `${project?.stage?.background ?? ''}${project?.stage?.color ? `:${project.stage.color}` : ''}`;
+  return `${project?.id ?? 'unsaved'}|${project?.updatedAt ?? ''}|${view}|${Math.round(pixelWidth)}|${stage}`;
 }
 
 /** Cached preview URL, refreshed as most recently used; null when not rendered yet. */

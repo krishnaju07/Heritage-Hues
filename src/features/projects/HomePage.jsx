@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { SAMPLE_COLLECTION } from '@/assets/lookbook';
+import { SAMPLE_COLLECTION, STUDIO_EXTRAS } from '@/assets/lookbook';
 import { BRAND } from '@/config/brand.js';
 import { useCollectionStore } from '@/stores';
 import { SitePage } from './SitePage.jsx';
@@ -11,6 +11,7 @@ import { KeepItSection } from './home/KeepItSection.jsx';
 import { PrintArchiveStrip } from './home/PrintArchiveStrip.jsx';
 import { RecentDesigns } from './home/RecentDesigns.jsx';
 import { FirstVisitPrompt } from './home/FirstVisitPrompt.jsx';
+import { AboutNilaya } from './home/AboutNilaya.jsx';
 import { useCollectionsLoaded } from './projects/useCollectionsLoaded.js';
 import { recentProjects } from './lib/projectList.js';
 
@@ -61,10 +62,12 @@ function HomeContent() {
       <KeepItSection archive={SAMPLE_COLLECTION.archive} onStart={openAtelier} />
       <PrintArchiveStrip
         archive={SAMPLE_COLLECTION.archive}
+        extras={STUDIO_EXTRAS}
         activeNumber={activeNumber}
         onTry={tryPrint}
       />
       {ready && projects.length === 0 ? <FirstVisitPrompt onStart={openAtelier} /> : null}
+      <AboutNilaya />
     </>
   );
 }

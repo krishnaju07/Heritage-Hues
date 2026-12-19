@@ -3,13 +3,19 @@
  * motifs at their on-card pixel sizes, garment view assets, the signature
  * motif, fonts) so renderKeepsake can run synchronously. The returned bag also
  * memoises the expensive derived canvases (garment renders, border strips), so
- * re-rendering after a text edit is cheap.
+ * re-rendering after a text edit is cheap. `prerenderGarments(scheduler)` builds
+ * the garment renders cooperatively first (exports, previews), so the heavy part
+ * of a keepsake never blocks the page.
+ *
+ * Designs can outlive their uploads: a print, border layer or signature motif
+ * whose source no longer exists is skipped quietly and the rest still draws.
  */
 import { ARTBOARD } from '@/constants';
 import { renderBorderStrip } from '@/engine/border';
 import { createCanvas } from '@/engine/canvas.js';
-import { getSilhouetteBounds, prepareGarmentAssets, renderGarment } from '@/engine/garment';
-import { createResolvers, getSourceAspect, loadSourceImage, peekSourceImage, sourceKey } from '@/engine/motif';
+import { releaseCanvas } from '@/engine/fabric/canvasKit.js';
+import { countRenderSteps, getSilhouetteBounds, loadSourceImageOrNull, prepareGarmentAssets, renderGarment, renderGarmentAsync } from '@/engine/garment';
+import { createResolvers, getSourceAspect, peekSourceImage, sourceKey } from '@/engine/motif';
 import { AppError } from '@/utils';
 import { resolveKeepsakeContent } from './content.js';
 import { ensureKeepsakeFonts } from './fonts.js';
@@ -88,7 +94,8 @@ async function loadAll(entries, resolvers) {
   const out = new Map();
   await Promise.all(
     [...entries].map(async ([key, entry]) => {
-      out.set(key, await loadSourceImage(entry.source, entry.colors, entry.pixelSize, resolvers));
+      const image = await loadSourceImageOrNull(entry.source, entry.colors, entry.pixelSize, resolvers, 'keepsake');
+      if (image) out.set(key, image);
     }),
   );
   return out;
@@ -103,6 +110,18 @@ function createAssetBag({ request, resolvers, prints, borders, garments, motif }
   const renders = new Map();
   const imageOf = (map, layer, pixelSize) =>
     map.get(sourceKey(layer.source, layer.colors ?? {})) ?? peekSourceImage(layer.source, layer.colors ?? {}, pixelSize);
+  const renderOptions = (view, entry) => ({
+    project: request.project,
+    garment: request.garment,
+    viewId: view,
+    scale: entry.scale,
+    assets: entry.assets,
+    transparent: true,
+  });
+  const store = (view, entry, canvas) => {
+    renders.set(view, { canvas, scale: entry.scale, bounds: garmentFrameBounds(request.garment, view) });
+    return renders.get(view);
+  };
 
   return {
     request,
@@ -126,17 +145,33 @@ function createAssetBag({ request, resolvers, prints, borders, garments, motif }
       if (!entry) return null;
       if (!renders.has(view)) {
         const canvas = createCanvas(ARTBOARD.width * entry.scale, ARTBOARD.height * entry.scale);
-        renderGarment(canvas.getContext('2d'), {
-          project: request.project,
-          garment: request.garment,
-          viewId: view,
-          scale: entry.scale,
-          assets: entry.assets,
-          transparent: true,
-        });
-        renders.set(view, { canvas, scale: entry.scale, bounds: garmentFrameBounds(request.garment, view) });
+        renderGarment(canvas.getContext('2d'), renderOptions(view, entry));
+        store(view, entry, canvas);
       }
       return renders.get(view);
+    },
+    /** Progress units prerenderGarments reports (one garment render per plate view). */
+    countGarmentSteps() {
+      let units = 0;
+      for (const view of garments.keys()) if (!renders.has(view)) units += countRenderSteps(request.project, request.garment, view);
+      return units;
+    },
+    /**
+     * Render every garment plate cooperatively (same pixels as getGarmentRender, which then hits the memo).
+     * @param {import('@/engine/cooperative.js').Scheduler} scheduler
+     */
+    async prerenderGarments(scheduler) {
+      for (const [view, entry] of garments) {
+        if (renders.has(view)) continue;
+        const canvas = createCanvas(ARTBOARD.width * entry.scale, ARTBOARD.height * entry.scale);
+        await renderGarmentAsync(canvas.getContext('2d'), renderOptions(view, entry), { scheduler });
+        store(view, entry, canvas);
+      }
+    },
+    /** Free the memoised garment renders (a one-off export is done with them). */
+    release() {
+      for (const { canvas } of renders.values()) releaseCanvas(canvas);
+      renders.clear();
     },
   };
 }
@@ -171,7 +206,7 @@ export async function prepareKeepsakeAssets(request, { resolvers, width, signal 
     loadAll(plan.prints, res),
     loadAll(plan.borders, res),
     Promise.all(garmentJobs).then((entries) => new Map(entries)),
-    content.motif && plan.motifPx > 0 ? loadSourceImage(content.motif.source, content.motif.colors, plan.motifPx, res) : null,
+    content.motif && plan.motifPx > 0 ? loadSourceImageOrNull(content.motif.source, content.motif.colors, plan.motifPx, res, 'keepsake motif') : null,
   ]);
   throwIfAborted(signal);
   return createAssetBag({ request: req, resolvers: res, prints, borders, garments, motif });

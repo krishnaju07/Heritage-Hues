@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { DesignCanvas } from '@/components/canvas';
 import { Sheet } from '@/components/common';
 import { Inspector } from '@/components/inspector';
@@ -7,6 +7,7 @@ import { FloatingToolbar } from '@/components/toolbar';
 import { useEditorStore } from '@/stores';
 import { useEditorUi } from './EditorUiContext.jsx';
 import { PhoneTabBar } from './PhoneTabBar.jsx';
+import { useStudioCanvasFit } from './useStudioCanvasFit.js';
 
 const SHEETS = {
   library: { title: 'Library', eyebrow: 'Add to your design' },
@@ -30,6 +31,7 @@ export function PhoneStudio({ chrome }) {
   const setPanel = useEditorStore((s) => s.setPanel);
   const setInspectorTab = useEditorStore((s) => s.setInspectorTab);
   const { openExport } = useEditorUi();
+  const [sheetContent, setSheetContent] = useState(null);
 
   // Phones open on a clear canvas; panels left open on a wider screen become closed sheets.
   useEffect(() => {
@@ -68,17 +70,28 @@ export function PhoneStudio({ chrome }) {
   };
 
   const meta = sheet ? SHEETS[sheet] : null;
+  const sheetOpen = chrome && sheet !== null;
+  // The garment refits into the strip above an open sheet, so edits stay in view.
+  const fit = useStudioCanvasFit({
+    preview: !chrome,
+    sheet: { open: sheetOpen, content: sheetContent },
+  });
 
   return (
     <>
-      <main aria-label="Design canvas" data-coach="canvas" className="relative min-h-0 flex-1">
-        <DesignCanvas className="absolute inset-0">
+      <main
+        ref={fit.canvasRef}
+        aria-label="Design canvas"
+        data-coach="canvas"
+        className="relative min-h-0 flex-1"
+      >
+        <DesignCanvas className="absolute inset-0" insets={fit.insets}>
           {chrome ? <FloatingToolbar /> : null}
         </DesignCanvas>
       </main>
       {chrome ? <PhoneTabBar activeSheet={sheet} onSelect={onSelect} /> : null}
       <Sheet
-        open={chrome && sheet !== null}
+        open={sheetOpen}
         onOpenChange={(open) => {
           if (!open) close();
         }}
@@ -87,7 +100,7 @@ export function PhoneStudio({ chrome }) {
         eyebrow={meta?.eyebrow}
         bodyClassName="p-0"
       >
-        <div className="h-[60dvh]">
+        <div ref={setSheetContent} className="h-[60dvh]">
           {sheet === 'library' ? <LibraryPanel variant="sheet" onItemUsed={close} /> : null}
           {sheet === 'inspect' || sheet === 'layers' ? <Inspector className="h-auto" /> : null}
         </div>

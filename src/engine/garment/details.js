@@ -6,6 +6,7 @@
 import { darken, isDark, lighten } from '@/engine/color';
 import { context2d, newCanvas } from '@/engine/fabric/canvasKit.js';
 import { canvasCost, createLru } from '@/engine/fabric/lru.js';
+import { runSteps } from '@/engine/cooperative.js';
 import { flattenPath, getPath2D, isPointInPath } from '@/engine/geometry';
 import { regionStyleOf, visibleRegions } from './projectView.js';
 
@@ -109,7 +110,7 @@ function paintDetail(ctx, detail, project, view) {
   else strokeWithGlint(ctx, path, { width: 0.95, alpha: 0.36 });
 }
 
-function paintDetails(ctx, frame) {
+function* paintDetailsSteps(ctx, frame) {
   const { project, view, scale } = frame;
   const regions = visibleRegions(project, view);
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -117,13 +118,16 @@ function paintDetails(ctx, frame) {
   ctx.lineJoin = 'round';
   // Piece edges (construction lines of the technical flat).
   for (const { region } of regions) strokeWithGlint(ctx, getPath2D(region.path), { width: 0.9, alpha: 0.26, glint: 0.1 });
+  yield null;
   // Topstitching along the seams.
   for (const seam of view.seams ?? []) {
     if (typeof seam === 'string' && seam) {
       strokeWithGlint(ctx, getPath2D(seam), { width: 0.85, alpha: 0.42, glint: 0.16, dash: [4.4, 2.8] });
     }
   }
+  yield null;
   for (const detail of view.details ?? []) paintDetail(ctx, detail, project, view);
+  yield null;
   // Outline: the silhouette when everything shows, otherwise the visible pieces.
   const outlines = regions.length === view.regions.length ? [view.silhouette] : regions.map(({ region }) => region.path);
   for (const d of outlines) strokeWithGlint(ctx, getPath2D(d), { width: 1.7, alpha: 0.55, glint: 0.08 });
@@ -145,6 +149,15 @@ function detailsKey(frame) {
  * @returns {HTMLCanvasElement|OffscreenCanvas}
  */
 export function getDetailsLayer(frame) {
+  return runSteps(detailsLayerSteps(frame));
+}
+
+/**
+ * Step generator of getDetailsLayer (engine/cooperative.js). Uncached frames (large exports) always
+ * get a fresh canvas of their own, which the caller may release once drawn.
+ * @returns {Generator<null, HTMLCanvasElement|OffscreenCanvas>}
+ */
+export function* detailsLayerSteps(frame) {
   const { view, width, height } = frame;
   let cache = detailsCache.get(view);
   if (!cache) {
@@ -152,9 +165,9 @@ export function getDetailsLayer(frame) {
     detailsCache.set(view, cache);
   }
   const key = detailsKey(frame);
-  const cached = cache.get(key);
+  const cached = frame.cacheable ? cache.get(key) : undefined;
   if (cached) return cached;
   const canvas = newCanvas(width, height);
-  paintDetails(context2d(canvas), frame);
+  yield* paintDetailsSteps(context2d(canvas), frame);
   return frame.cacheable ? cache.set(key, canvas) : canvas;
 }

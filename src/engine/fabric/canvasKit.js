@@ -19,6 +19,20 @@ export function context2d(canvas, { readback = false } = {}) {
   return ctx;
 }
 
+/**
+ * Hand a canvas's pixel memory back now instead of at garbage collection (a 4× export canvas is
+ * over 100 MB). Only for canvases nothing else holds: it is left as a 1 × 1 blank.
+ */
+export function releaseCanvas(canvas) {
+  if (!canvas || typeof canvas !== 'object') return;
+  try {
+    canvas.width = 1;
+    canvas.height = 1;
+  } catch {
+    // Transferred or detached canvases cannot be resized; the collector frees them.
+  }
+}
+
 /** Fill a new canvas from RGBA bytes. */
 export function canvasFromPixels(pixels, width, height) {
   const canvas = newCanvas(width, height);

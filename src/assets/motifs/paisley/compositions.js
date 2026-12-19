@@ -9,12 +9,14 @@ import {
   leaf,
   line,
   mirrorX,
+  mirrored,
   paisley,
   paisleyHeart,
   petal,
   petalRing,
   rotate,
   sampleContour,
+  scale,
   smooth,
   spiralPoints,
   stroke,
@@ -166,28 +168,42 @@ export const paisleyDamask = defineMotif({
   id: 'paisley-damask',
   name: 'Damask buta',
   category: 'paisley',
-  tags: ['damask', 'mirrored', 'paisley', 'ornament', 'archive-02', 'look-08', 'symmetric'],
+  tags: ['damask', 'mirrored', 'paisley', 'ornament', 'jewel', 'kalga', 'archive-02', 'look-08', 'symmetric'],
   size: [180, 220],
   defaultColors: { primary: '#e8327a', secondary: '#2fb5a8', accent: '#2b5fd0', ink: '#2e1838' },
-  origin: 'Mirrored butas under a fleur crown, the jewel-toned damask of Print Archive 02 and Nocturne Drape.',
+  origin: 'A jewelled kalga of mirrored paisley wings around a teal heart, under a lotus crown with feathered fronds: the damask of Print Archive 02 and Nocturne Drape.',
   shapes: (() => {
-    const right = { x: 118, y: 112, height: 118, angle: 24, plump: 0.95, hook: 1.3 };
+    // Wings hang body-up with their tips hooked out at the foot, so the kalga reads as a shield.
+    const right = { x: 119, y: 124, height: 116, angle: 176, flip: true, plump: 1.04, hook: 1.3 };
     const both = (build) => [build((c) => c), build((c) => transform(c, mirrorX(90)))];
-    const crown = [-34, 0, 34].map((a, i) => petal({ x: 90, y: 62, length: i === 1 ? 44 : 32, width: i === 1 ? 20 : 16, angle: a, belly: 0.5 }));
-    const scroll = (t) => t(stroke([[136, 150], [162, 140], [170, 118], [164, 100], ...spiralPoints(154, 104, { from: 9, to: 1.6, turns: 1.2, start: 90, dir: -1, steps: 14 })], { width: 5, taper: 'end', minWidth: 0.25 }));
+    const heart = mirrored([[90, 99, true], [99, 90], [111, 91], [118, 103], [114, 119], [103, 133], [90, 148, true]], 90);
+    const frond = (t) => [
+      t(stroke([[146, 158], [161, 140], [166, 118], [161, 100], ...spiralPoints(152, 101, { from: 8, to: 1.6, turns: 1.1, start: 90, dir: -1, steps: 12 })], { width: 4.2, taper: 'end', minWidth: 0.3 })),
+      ...[[158, 146, 128], [165, 128, 100], [167, 111, 70], [161, 95, 36]].map(([x, y, a]) => t(petal({ x, y, length: 13, width: 7, angle: a, belly: 0.5 }))),
+    ];
+    const crown = [-34, 0, 34].map((a, i) => petal({ x: 90, y: 74, length: i === 1 ? 34 : 24, width: i === 1 ? 19 : 14, angle: a, belly: 0.55 }));
+    const fleur = [180, 136, 224].map((a, i) => petal({ x: 90, y: 168, length: i === 0 ? 30 : 18, width: i === 0 ? 14 : 10, angle: a, belly: 0.5 }));
     return [
-      fill(both(scroll), 'accent'),
-      ...both((t) => [inked(t(paisley(right)), 'primary', HAIR), fill(t(paisley({ ...right, inset: 0.16 })), 'secondary'), fill(t(paisley({ ...right, inset: 0.42 })), 'accent')]).flat(),
-      inked(crown, 'primary', HAIR),
-      fill([-34, 0, 34].map((a, i) => petal({ x: 90, y: 62, length: i === 1 ? 28 : 18, width: 7, angle: a })), 'secondary'),
-      inked(petal({ x: 90, y: 22, length: 14, width: 10, angle: 0 }), 'accent', HAIR),
-      inked(petalRing({ x: 90, y: 116, count: 4, length: 14, width: 9, offset: 45, tip: 'round' }), 'primary', HAIR),
-      fill(circle(90, 116, 4), 'accent'),
-      inked(petal({ x: 90, y: 168, length: 36, width: 22, angle: 180, belly: 0.62 }), 'secondary', HAIR),
-      fill(petal({ x: 90, y: 168, length: 22, width: 9, angle: 180, belly: 0.62 }), 'accent'),
-      inked(petalRing({ x: 90, y: 208, count: 3, length: 9, width: 6, offset: 120 }), 'accent', HAIR),
-      fill(dotsOnCircle(90, 150, 10, 2, 2.2, 90), 'primary'),
-      fill([circle(40, 60, 3), circle(140, 60, 3)], 'secondary'),
+      fill(both(frond).flat(), 'accent'),
+      ...both((t) => [
+        inked(t(paisley(right)), 'primary', 1.1),
+        fill(t(dotsAlong(paisley({ ...right, inset: 0.13 }), 16, 1.5)), 'secondary'),
+        inked(t(paisley({ ...right, inset: 0.52 })), 'accent', 0.9),
+        fill(t(paisley({ ...right, inset: 0.72 })), 'secondary'),
+        fill(t(circle(...paisleyHeart(right), 4.2)), 'primary'),
+      ]).flat(),
+      inked(stroke([[58, 66], [68, 83], [90, 91], [112, 83], [122, 66]], { width: 8, taper: 'both', minWidth: 0.25 }), 'secondary', 0.9),
+      inked(heart, 'secondary', 1.2),
+      line(scale(heart, 0.78, 0.78, 90, 118), 'accent', 1.1),
+      inked(petalRing({ x: 90, y: 118, count: 5, length: 11, width: 7.4, tip: 'round' }), 'primary', 0.8),
+      fill(circle(90, 118, 3.4), 'accent'),
+      inked(crown, 'primary', 0.9),
+      fill([-34, 0, 34].map((a, i) => petal({ x: 90, y: 74, length: i === 1 ? 22 : 14, width: 7, angle: a })), 'secondary'),
+      fill(circle(90, 58, 4.6), 'ink'),
+      inked(petal({ x: 90, y: 38, length: 13, width: 8, angle: 0 }), 'accent', 0.8),
+      inked(fleur, 'accent', 0.9),
+      fill(circle(90, 170, 4.6), 'primary'),
+      fill(dotsOnCircle(90, 118, 21, 6, 1.6, 30), 'primary'),
     ];
   })(),
 });

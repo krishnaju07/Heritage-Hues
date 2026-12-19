@@ -1,3 +1,4 @@
+import { ajrakhBuddedSquare, ajrakhLaceRoundel } from './fillers.js';
 import { ajrakhCarnationRoundel, ajrakhDiamondMedallion, ajrakhMihrab, ajrakhPhoolCross } from './medallions.js';
 import {
   ajrakhEightPointStar,
@@ -34,4 +35,6 @@ export const AJRAKH_MOTIFS = Object.freeze([
   ajrakhDiamondMedallion,
   ajrakhSunStar,
   ajrakhPhoolCross,
+  ajrakhLaceRoundel,
+  ajrakhBuddedSquare,
 ]);

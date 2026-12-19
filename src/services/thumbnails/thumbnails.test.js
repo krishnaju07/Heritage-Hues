@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStore } from 'zustand/vanilla';
-import { createProject } from '@/model';
+import { addMotif, addPrintLayer, createProject, listUsedAssetIds } from '@/model';
 import { createThumbnailer, renderThumbnail, startThumbnails } from './thumbnails.js';
 
 vi.mock('@/assets/garments', () => import('@/model/__fixtures__/garments.js'));
@@ -50,6 +50,21 @@ describe('renderThumbnail', () => {
       }),
     );
     expect(engine.canvas.toDataURL).toHaveBeenCalledWith('image/webp', 0.85);
+  });
+
+  it('leaves out uploads that no longer exist and renders the rest of the design', async () => {
+    const engine = fakeEngine();
+    const upload = (assetId) => ({ kind: 'asset', assetId });
+    let project = createProject({ garmentId: 'kurta' });
+    project = addPrintLayer(project, 'collar', { source: upload('ast_deleted001') });
+    project = addPrintLayer(project, 'collar', { source: upload('ast_present01') });
+    project = addMotif(project, 'front', { source: upload('ast_deleted001') });
+    const getAsset = (id) => (id === 'ast_present01' ? { id } : null);
+    expect(await renderThumbnail(project, { engine, getAsset })).toBe(URL_OK);
+    const drawn = engine.prepareGarmentAssets.mock.calls[0][0];
+    expect(listUsedAssetIds(drawn)).toEqual(['ast_present01']);
+    expect(drawn.regions['front-body']).toBe(project.regions['front-body']);
+    expect(engine.renderGarment.mock.calls[0][1].project).toBe(drawn);
   });
 
   it('rejects unknown garments and unsafe output', async () => {

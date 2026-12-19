@@ -3,7 +3,8 @@
  * Theme toggle probe: click the header / top-bar theme toggle and sample, on
  * every animation frame for ~300 ms, how many visible elements still show a
  * colour that differs from their final colour. 0 on the first frame = the
- * switch is instant (no transition flash). Also checks data-theme, the
+ * switch is instant (no transition flash). "Final" = the last frame of a
+ * 450 ms window, so later, unrelated page changes do not count. Also checks data-theme, the
  * theme-color meta and the stored setting, and takes before / after shots.
  *
  *   node scripts/qa/fix-ui-kit/theme-switch.mjs <url> <outDir> [--from=light|dark] [--wait=ms]
@@ -42,15 +43,17 @@ await page.screenshot({ path: join(outDir, `${tag}-before.png`) });
 
 const label = await toggle.getAttribute('aria-label');
 await page.evaluate(() => {
+  // A fixed element list keeps indices stable while the DOM changes (the icon swap, tooltips).
+  window.__elements = Array.from(document.querySelectorAll('body, body *'))
+    .filter((el) => el.getClientRects().length > 0)
+    .slice(0, 1500);
   const sample = () =>
-    Array.from(document.querySelectorAll('body, body *'))
-      .filter((el) => el.getClientRects().length > 0)
-      .slice(0, 1500)
-      .map((el) => {
-        const style = getComputedStyle(el);
-        return `${style.backgroundColor}|${style.color}|${style.borderTopColor}`;
-      });
-  window.__elements = Array.from(document.querySelectorAll('body, body *')).filter((el) => el.getClientRects().length > 0).slice(0, 1500);
+    window.__elements.map((el) => {
+      if (!el.isConnected) return 'detached';
+      const style = getComputedStyle(el);
+      return `${style.backgroundColor}|${style.color}|${style.borderTopColor}`;
+    });
+  window.__before = sample();
   window.__frames = [];
   document.addEventListener(
     'click',
@@ -58,7 +61,7 @@ await page.evaluate(() => {
       const start = performance.now();
       const tick = () => {
         window.__frames.push(sample());
-        if (performance.now() - start < 300) requestAnimationFrame(tick);
+        if (performance.now() - start < 450) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     },
@@ -68,32 +71,23 @@ await page.evaluate(() => {
 await toggle.click();
 await page.waitForTimeout(1200);
 const result = await page.evaluate(() => {
-  const final = Array.from(document.querySelectorAll('body, body *'))
-    .filter((el) => el.getClientRects().length > 0)
-    .slice(0, 1500)
-    .map((el) => {
-      const style = getComputedStyle(el);
-      return `${style.backgroundColor}|${style.color}|${style.borderTopColor}`;
-    });
-  // Compare element by element (the DOM can change after the click, e.g. the icon swap).
-  const finalOf = (el) => {
-    const style = getComputedStyle(el);
-    return `${style.backgroundColor}|${style.color}|${style.borderTopColor}`;
-  };
-  const finals = window.__elements.map((el) => (el.isConnected ? finalOf(el) : null));
-  const stale = window.__frames.map((frame) => frame.filter((value, i) => finals[i] !== null && value !== finals[i]).length);
-  const last = window.__frames[window.__frames.length - 1] ?? [];
-  const staleDetail = last
+  // Settled colours = the last frame of the 450 ms window (the longest token transition is 300 ms).
+  const finals = window.__frames[window.__frames.length - 1] ?? [];
+  const differs = (frame) => frame.filter((value, i) => finals[i] !== undefined && value !== 'detached' && value !== finals[i]).length;
+  const first = window.__frames[0] ?? [];
+  const staleDetail = first
     .map((value, i) => ({ value, i }))
-    .filter(({ value, i }) => finals[i] !== null && value !== finals[i])
+    .filter(({ value, i }) => value !== 'detached' && finals[i] !== undefined && value !== finals[i])
     .slice(0, 5)
-    .map(({ value, i }) => `${window.__elements[i].tagName}.${String(window.__elements[i].className).slice(0, 80)} ${value} -> ${finals[i]}`);
+    .map(({ value, i }) => `${window.__elements[i].tagName}.${String(window.__elements[i].className).slice(0, 60)} ${value} -> ${finals[i]}`);
   return {
     theme: document.documentElement.dataset.theme,
     meta: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
     stored: window.localStorage.getItem('hues:theme'),
-    elements: final.length,
-    staleByFrame: stale,
+    sampled: window.__elements.length,
+    changedBySwitch: differs(window.__before),
+    frames: window.__frames.length,
+    staleByFrame: window.__frames.map(differs),
     staleDetail,
   };
 });

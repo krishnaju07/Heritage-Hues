@@ -84,6 +84,28 @@ describe('Inspector', () => {
     expect(container.textContent).toContain('Repeat style');
   });
 
+  it('renames a print layer in the real document as one undo step', async () => {
+    await render();
+    select({ type: 'region', id: 'front-body' });
+    await click(button('Add print'));
+    const layer = project().regions['front-body'].prints.at(-1);
+    const row = container.querySelector('ul[aria-label^="Print layers"] li button[aria-current]');
+    act(() => row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 })));
+    const input = container.querySelector('input[aria-label="Print layer name"]');
+    const past = useProjectStore.getState().past.length;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Hem vines');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+    const renamed = project().regions['front-body'].prints.find((l) => l.id === layer.id);
+    expect(renamed.name).toBe('Hem vines');
+    expect(useProjectStore.getState().past.length).toBe(past + 1);
+    expect(container.querySelector('ul[aria-label^="Print layers"]').textContent).toContain('Hem vines');
+    act(() => useProjectStore.getState().undo());
+    expect(project().regions['front-body'].prints.find((l) => l.id === layer.id).name).toBe('');
+  });
+
   it('toggles a border on', async () => {
     await render();
     select({ type: 'border', id: 'bottom-border' });

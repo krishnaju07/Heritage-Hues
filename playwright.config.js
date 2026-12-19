@@ -18,12 +18,19 @@ const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:5173';
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.spec.js',
+  globalSetup: './e2e/support/global-setup.js',
   timeout: 240_000,
   expect: { timeout: 45_000 },
   fullyParallel: true,
   // Two workers: more would starve the shared dev server and make cold loads time out.
   workers: 2,
-  retries: process.env.CI ? 1 : 0,
+  /*
+   * One retry: while other people edit the sources, Vite's module graph is briefly
+   * inconsistent (two copies of a module behind different ?t= stamps), which crashes a
+   * route for a few seconds. Such a retry is reported as "flaky", never hidden; assertions
+   * are never relaxed.
+   */
+  retries: 1,
   forbidOnly: Boolean(process.env.CI),
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'e2e-report' }]],
   outputDir: 'e2e-results',

@@ -138,6 +138,32 @@ describe('startAutosave', () => {
     expect(store.getState().save.error.userMessage).not.toContain('internal');
   });
 
+  it('hands the stored record (new updatedAt) to markPersisted for every saved project', async () => {
+    const store = makeStore(doc('prj_a'));
+    const calls = [];
+    const markPersisted = store.getState().markPersisted;
+    store.setState({
+      markPersisted: (project, stored) => {
+        calls.push([project, stored]);
+        markPersisted(project, stored);
+      },
+    });
+    const repo = makeRepo();
+    start(store, repo);
+    const edited = doc('prj_a', 1);
+    store.setState({ project: edited });
+    await vi.advanceTimersByTimeAsync(800);
+    store.setState({ project: doc('prj_a', 2) });
+    store.setState({ project: doc('prj_b', 1), persisted: null });
+    await vi.advanceTimersByTimeAsync(800);
+    expect(calls).toEqual([
+      [edited, { ...edited, updatedAt: 't1' }],
+      [doc('prj_a', 2), { ...doc('prj_a', 2), updatedAt: 't2' }],
+      [doc('prj_b', 1), { ...doc('prj_b', 1), updatedAt: 't3' }],
+    ]);
+    expect(calls[0][0]).toBe(edited);
+  });
+
   it('saves the previous project when switching, even with a save in flight', async () => {
     const store = makeStore(doc('prj_a'));
     let release;

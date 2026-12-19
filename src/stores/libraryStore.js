@@ -1,19 +1,24 @@
 /*
  * useLibraryStore (ARCHITECTURE §11): the user's uploads (assets) and saved
  * motifs. Uploads go through services/uploads (validated, sanitised,
- * re-encoded) before they reach storage or the canvas.
+ * re-encoded) before they reach storage or the canvas. Deleting an upload
+ * takes it off the open design, the stored designs and undo history.
  */
 import { create } from 'zustand';
-import { createSavedMotif, NAME_LENGTH } from '@/model';
+import { createSavedMotif, NAME_LENGTH, removeAssetUsage } from '@/model';
 import { assetRepo, savedMotifRepo } from '@/services/storage';
 import { processUpload } from '@/services/uploads';
 import { AppError, sanitizeText } from '@/utils';
+import { removeAssetFromStoredProjects } from './assetCleanup.js';
+import { setHistoryAssetCheck, useProjectStore } from './projectStore.js';
 
 /** Files accepted in one upload batch. */
 export const MAX_FILES_PER_UPLOAD = 20;
 
 const IDLE_UPLOAD = Object.freeze({ active: false, done: 0, total: 0 });
 const byIdCache = new WeakMap();
+/** Uploads deleted in this session (known gone even before the library has loaded). */
+const removedAssetIds = new Set();
 
 /** Id → asset map for the current assets array (cached per array reference). */
 function indexAssets(assets) {
@@ -87,17 +92,25 @@ export const useLibraryStore = create((set, get) => ({
     return added;
   },
 
-  /** Remove an upload and the saved motifs that use it. */
+  /**
+   * Remove an upload and everything that uses it: saved motifs made from it,
+   * its print layers, border layers and placed motifs in the open design (one
+   * undo step; undo never brings the upload back) and in every stored design.
+   * @returns {Promise<void>}
+   * @throws {AppError} storage/… when the upload itself could not be deleted
+   */
   async removeAsset(id) {
     await assetRepo.remove(id);
+    removedAssetIds.add(id);
+    set({ assets: get().assets.filter((a) => a.id !== id) });
+    const openId = useProjectStore.getState().project?.id ?? null;
+    useProjectStore.getState().apply(removeAssetUsage, id);
     const dependent = get().savedMotifs.filter(
       (m) => m.source.kind === 'asset' && m.source.assetId === id,
     );
     await Promise.all(dependent.map((m) => savedMotifRepo.remove(m.id)));
-    set({
-      assets: get().assets.filter((a) => a.id !== id),
-      savedMotifs: get().savedMotifs.filter((m) => !dependent.includes(m)),
-    });
+    set({ savedMotifs: get().savedMotifs.filter((m) => !dependent.includes(m)) });
+    await removeAssetFromStoredProjects(id, { skipId: openId });
   },
 
   /**
@@ -145,3 +158,15 @@ export const useLibraryStore = create((set, get) => ({
 export function getLibraryAsset(id) {
   return indexAssets(useLibraryStore.getState().assets).get(id) ?? null;
 }
+
+/**
+ * Whether an upload still exists: false once deleted, or when the loaded
+ * library lacks it. Before the library has loaded, unknown uploads count as present.
+ */
+function assetStillExists(id) {
+  if (removedAssetIds.has(id)) return false;
+  const { status, assets } = useLibraryStore.getState();
+  return status !== 'ready' || indexAssets(assets).has(id);
+}
+
+setHistoryAssetCheck(assetStillExists);

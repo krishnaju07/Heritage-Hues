@@ -11,6 +11,7 @@ import {
   createCollection as createCollectionDocument,
   createProject,
   createProjectFromSampleLook,
+  isDeepEqual,
   renameProject,
   setProjectCollection,
   toProjectMeta,
@@ -79,6 +80,8 @@ export const useCollectionStore = create((set, get) => {
   /** Put a meta into state (replacing an older one), newest first. */
   function putMeta(meta) {
     if (loading) savedDuringLoad.set(meta.id, meta);
+    const current = findMeta(meta.id);
+    if (current && isDeepEqual(current, meta)) return;
     set({
       projects: [meta, ...get().projects.filter((m) => m.id !== meta.id)].sort(byUpdatedDesc),
     });
@@ -102,7 +105,7 @@ export const useCollectionStore = create((set, get) => {
     if (loading) savedDuringLoad.set(meta.id, meta);
     if (get().status !== 'ready') return;
     const current = findMeta(meta.id);
-    if (current && current.updatedAt > meta.updatedAt) return;
+    if (current && (current.updatedAt > meta.updatedAt || isDeepEqual(current, meta))) return;
     putMeta(meta);
     const { collections, changed } = reconcileCollections(get().collections, get().projects);
     if (!changed.length) return;

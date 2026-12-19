@@ -6,8 +6,8 @@ const ASPECTS = { square: 'aspect-square', portrait: 'aspect-[4/5]', landscape: 
 /**
  * Square preview tile for libraries and pickers (motifs, prints, garments,
  * borders). Hover lifts it 2 px; selected = 2 px primary ring (primary-text
- * tone, so it keeps 3:1 contrast in dark mode) with a gold
- * corner tick; focus shows the gold ring. A button with aria-pressed when
+ * tone, so it keeps 3:1 contrast in dark mode) with a Sandstone corner tick;
+ * focus shows the focus-token ring. A button with aria-pressed when
  * `selected` is a boolean. Extra props (draggable, onDragStart, onContextMenu,
  * onKeyDown …) pass through, so tiles can be drag sources.
  *

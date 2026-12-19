@@ -7,7 +7,7 @@ import { nextPreviewScale } from '../lib/renderScale.js';
 import { useUserResting } from './useUserResting.js';
 
 /** Quiet time after the last zoom, edit or input before warming starts. */
-const QUIET_MS = 900;
+const QUIET_MS = 1200;
 /** Wait before asking again while a render runs or the person is busy. */
 const RETRY_MS = 600;
 const IDLE_TIMEOUT_MS = 4000;

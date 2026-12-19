@@ -1,6 +1,7 @@
 /* Stores (ARCHITECTURE §11): zustand v5 stores, action wrappers and stable selector hooks. */
 export { useProjectStore } from './projectStore.js';
 export { projectActions } from './projectActions.js';
+export { onProjectSaved } from './projectSaves.js';
 export { MERGE_WINDOW_MS } from './history.js';
 export {
   useEditorStore,

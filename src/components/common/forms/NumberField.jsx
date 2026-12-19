@@ -1,6 +1,7 @@
 import { useId, useRef } from 'react';
 import { cx } from '../internal/cx.js';
 import { renderIcon } from '../internal/renderIcon.jsx';
+import { INPUT_FOCUS_WITHIN } from './inputStyles.js';
 import { formatNumber, normalizeValue, parseNumericInput } from './numeric.js';
 import { useValueGesture } from './useValueGesture.js';
 import { NumericInput } from './NumericInput.jsx';
@@ -79,7 +80,7 @@ export function NumberField({
     <div
       className={cx(
         'group inline-flex h-8 min-w-0 items-center rounded-sm border border-line bg-sunken text-label text-ink transition-colors duration-150 hover:border-line-strong pointer-coarse:h-11',
-        'has-[input:focus-visible]:border-accent has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-focus/40',
+        INPUT_FOCUS_WITHIN,
         disabled && 'opacity-50',
         className,
       )}

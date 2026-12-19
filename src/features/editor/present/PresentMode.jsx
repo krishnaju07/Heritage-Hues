@@ -12,7 +12,7 @@ import { PresentLookText } from './PresentLookText.jsx';
 
 /** Present-mode slides: both views with the look text, then each view large. */
 export const PRESENT_SLIDES = Object.freeze([
-  { id: 'overview', label: 'Front and back' },
+  { id: 'overview', label: 'Front and back', shortLabel: 'Both' },
   { id: 'front', label: 'Front' },
   { id: 'back', label: 'Back' },
 ]);
@@ -154,7 +154,10 @@ export function PresentMode({ project, garment, onExit }) {
               />
             </motion.div>
           </AnimatePresence>
-          <section className="min-h-0 flex-1 md:max-w-[34rem] md:py-2" aria-live="polite">
+          <section
+            className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain md:max-w-[34rem] md:py-2"
+            aria-live="polite"
+          >
             <PresentLookText
               project={project}
               garment={garment}
@@ -166,7 +169,7 @@ export function PresentMode({ project, garment, onExit }) {
           </section>
         </div>
 
-        <footer className="flex shrink-0 items-center gap-2 border-t border-line px-4 py-2 md:px-10">
+        <footer className="flex shrink-0 items-center gap-1 border-t border-line px-2 py-2 sm:gap-2 sm:px-4 md:px-10">
           <IconButton
             icon={ChevronLeft}
             label="Previous slide"
@@ -179,16 +182,24 @@ export function PresentMode({ project, garment, onExit }) {
                 <button
                   type="button"
                   aria-current={i === index ? 'step' : undefined}
+                  aria-label={s.label}
                   onClick={() => setIndex(i)}
                   className={cn(
-                    'min-h-9 rounded-sm px-2.5 text-label transition-colors duration-150',
+                    'min-h-9 whitespace-nowrap rounded-sm px-2 text-label transition-colors duration-150 pointer-coarse:min-h-11 sm:px-2.5',
                     'focus-visible:outline-2 focus-visible:outline-focus',
                     i === index
                       ? 'bg-primary-soft text-primary-text'
                       : 'text-ink-muted hover:text-ink',
                   )}
                 >
-                  {s.label}
+                  {s.shortLabel ? (
+                    <>
+                      <span className="sm:hidden">{s.shortLabel}</span>
+                      <span className="hidden sm:inline">{s.label}</span>
+                    </>
+                  ) : (
+                    s.label
+                  )}
                 </button>
               </li>
             ))}
@@ -207,7 +218,22 @@ export function PresentMode({ project, garment, onExit }) {
               onClick={fullscreen.toggle}
             />
           ) : null}
-          <Button variant="secondary" size="sm" icon={X} onClick={onExit}>
+          {/* Phones keep the footer on one line: the exit becomes an icon button. */}
+          <IconButton
+            icon={X}
+            label="Exit present mode"
+            shortcut="escape"
+            variant="secondary"
+            onClick={onExit}
+            className="sm:hidden"
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={X}
+            onClick={onExit}
+            className="hidden shrink-0 sm:inline-flex"
+          >
             Exit
           </Button>
         </footer>

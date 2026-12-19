@@ -2,7 +2,10 @@
  * renderKeepsake: compose a project into a keepsake format, synchronously,
  * from prepared assets. Resolution-independent: it draws at whatever size the
  * context's canvas is (preview or 300 dpi), as long as the aspect matches.
+ * keepsakeSteps is the same drawing as a step generator (engine/cooperative.js):
+ * one progress unit per slot, for cooperative exports.
  */
+import { runSteps } from '@/engine/cooperative.js';
 import { resolveKeepsakeContent, eyebrowText } from './content.js';
 import { resolveKeepsakeLayout } from './layout.js';
 import { createEmptyKeepsakeAssets } from './assets.js';
@@ -42,15 +45,31 @@ const PAINTERS = Object.freeze({
   brandMark: (ctx, slot) => paintBrandMark(ctx, slot),
 });
 
+/** Progress label of a slot type. */
+const SLOT_LABELS = Object.freeze({
+  background: 'Laying the ground',
+  panel: 'Laying the panel',
+  printField: 'Printing the swatch',
+  borderBand: 'Laying the border',
+  frame: 'Framing the card',
+  garmentPlate: 'Placing the garment',
+  motifAccent: 'Placing the motif',
+  palette: 'Mixing the palette',
+  rule: 'Ruling the lines',
+  tasselHole: 'Punching the tassel hole',
+  brandMark: 'Adding the mark',
+});
+
+/** Slots of a resolved layout that paint (one progress unit each in keepsakeSteps). */
+export function paintedSlots(layout) {
+  return layout.slots.filter((slot) => PAINTERS[slot.type]);
+}
+
 /**
- * Draw a keepsake into a 2D context.
- * @param {CanvasRenderingContext2D} ctx  its canvas size sets the output resolution
- * @param {{ format: string|object, template: string|object, project: object, garment?: object, assets?: object,
- *           text?: { title?: string, line?: string }, tier?: 'digital'|'print', options?: object }} params
- *        assets from prepareKeepsakeAssets for the same project; without them only grounds and text are drawn
- * @returns {{ layout: object, content: object }} what was drawn (for captions and tests)
+ * Step generator of renderKeepsake: a unit after each painted slot.
+ * @returns {Generator<string, { layout: object, content: object }>}
  */
-export function renderKeepsake(ctx, params) {
+export function* keepsakeSteps(ctx, params) {
   const request = normalizeKeepsakeRequest(params);
   const assets = params.assets ?? createEmptyKeepsakeAssets(request);
   const { width, height } = ctx.canvas;
@@ -63,13 +82,24 @@ export function renderKeepsake(ctx, params) {
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   ctx.clearRect(0, 0, width, height);
-  for (const slot of layout.slots) {
-    const paint = PAINTERS[slot.type];
-    if (!paint) continue;
+  for (const slot of paintedSlots(layout)) {
     ctx.save();
-    paint(ctx, slot, scene);
+    PAINTERS[slot.type](ctx, slot, scene);
     ctx.restore();
+    yield SLOT_LABELS[slot.type] ?? 'Setting the type';
   }
   ctx.restore();
   return { layout, content };
+}
+
+/**
+ * Draw a keepsake into a 2D context.
+ * @param {CanvasRenderingContext2D} ctx  its canvas size sets the output resolution
+ * @param {{ format: string|object, template: string|object, project: object, garment?: object, assets?: object,
+ *           text?: { title?: string, line?: string }, tier?: 'digital'|'print', options?: object }} params
+ *        assets from prepareKeepsakeAssets for the same project; without them only grounds and text are drawn
+ * @returns {{ layout: object, content: object }} what was drawn (for captions and tests)
+ */
+export function renderKeepsake(ctx, params) {
+  return runSteps(keepsakeSteps(ctx, params));
 }

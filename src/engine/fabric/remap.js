@@ -73,12 +73,14 @@ function sampleWeighted(src, i00, i10, i01, i11, wx, wy) {
  * @param {number} height
  * @param {DisplacementGrid} grid
  * @param {{ scale: number, amount: number, originX?: number, originY?: number,
- *   rowSpans?: { start: Int32Array, end: Int32Array } }} options
+ *   rowSpans?: { start: Int32Array, end: Int32Array }, rowStart?: number, rowEnd?: number }} options
  *        scale = pixels per garment unit; origin = garment position of pixel (0, 0)'s corner;
- *        rowSpans = per-row inclusive pixel range worth remapping (pixels outside are kept)
+ *        rowSpans = per-row inclusive pixel range worth remapping (pixels outside are kept);
+ *        rowStart / rowEnd = the band of rows to remap (end exclusive). Rows only read `src` and
+ *        write their own row of `dst`, so remapping in bands gives exactly the same pixels.
  * @returns {number} count of pixels that moved
  */
-export function remapPixels(src, dst, width, height, grid, { scale, amount, originX = 0, originY = 0, rowSpans = null }) {
+export function remapPixels(src, dst, width, height, grid, { scale, amount, originX = 0, originY = 0, rowSpans = null, rowStart = 0, rowEnd = height }) {
   const gain = scale * amount;
   if (!(gain > 0) || width <= 0 || height <= 0) return 0;
   const { cols, cell } = grid;
@@ -100,7 +102,8 @@ export function remapPixels(src, dst, width, height, grid, { scale, amount, orig
   const pxPerCol = scale * cell;
   let moved = 0;
 
-  for (let y = 0; y < height; y += 1) {
+  const yEnd = Math.min(height, rowEnd);
+  for (let y = Math.max(0, rowStart); y < yEnd; y += 1) {
     const fy = (originY + (y + 0.5) / scale) / cell - 0.5;
     const spanX = interpolateRow(grid.dx, grid, fy, rowDx);
     const spanY = interpolateRow(grid.dy, grid, fy, rowDy);

@@ -30,9 +30,10 @@ const state = () =>
   });
 const check = (name, ok, detail = '') => results.push({ name, ok: Boolean(ok), detail });
 const open = async (query) => {
-  await page.goto(lab(query), { waitUntil: 'load', timeout: 120000 });
-  await page.waitForFunction(() => window.__inspectorLab?.useProjectStore.getState().project, null, { timeout: 60000 });
-  await page.getByRole('tab', { name: 'Properties' }).waitFor({ timeout: 60000 });
+  // Generous timeouts: the shared dev server can be slow to transform modules.
+  await page.goto(lab(query), { waitUntil: 'load', timeout: 300000 });
+  await page.waitForFunction(() => window.__inspectorLab?.useProjectStore.getState().project, null, { timeout: 300000 });
+  await page.getByRole('tab', { name: 'Properties' }).waitFor({ timeout: 300000 });
   await page.waitForTimeout(600);
 };
 
@@ -93,6 +94,49 @@ try {
   const preset = await state();
   check('Print Archive preset replaces the prints in one step', preset.past === prePreset.past + 1 && preset.project.regions['front-body'].color !== prePreset.project.regions['front-body'].color, `past ${prePreset.past}→${preset.past}`);
   if (shotsDir) await page.screenshot({ path: `${shotsDir}/qa-region.png` });
+
+  // Print layer rename: double-click, type, Enter = one undo step; Escape from the menu cancels.
+  await open('select=region:front-body');
+  await page.getByRole('button', { name: 'Add print' }).first().click();
+  const topPrintRow = () => page.locator('ul[aria-label^="Print layers"] > li:first-child button').first();
+  const r0 = await state();
+  const renamedId = r0.project.regions['front-body'].prints.at(-1).id;
+  await topPrintRow().dblclick();
+  const nameField = page.getByRole('textbox', { name: 'Print layer name' });
+  await nameField.waitFor();
+  check('Rename field takes focus', await nameField.evaluate((el) => document.activeElement === el));
+  check('Row is not draggable while renaming', await nameField.evaluate((el) => el.closest('li').draggable === false));
+  // Pointer drag inside the field selects text instead of picking the row up.
+  const fieldBox = await nameField.boundingBox();
+  await page.mouse.move(fieldBox.x + 6, fieldBox.y + fieldBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(fieldBox.x + fieldBox.width * 0.6, fieldBox.y + fieldBox.height / 2, { steps: 6 });
+  await page.mouse.up();
+  const selected = await nameField.evaluate((el) => el.selectionEnd - el.selectionStart);
+  check('Pointer drag selects text in the rename field', selected > 0 && (await nameField.isVisible()), `selected ${selected} chars`);
+  await nameField.fill('Hem vines');
+  await nameField.press('Enter');
+  const r1 = await state();
+  const renamed = r1.project.regions['front-body'].prints.find((l) => l.id === renamedId);
+  check('Rename stores the name in one undo step', renamed?.name === 'Hem vines' && r1.past === r0.past + 1, `name=${renamed?.name} past ${r0.past}→${r1.past}`);
+  check('Enter returns focus to the row', await topPrintRow().evaluate((el) => document.activeElement === el));
+  await page.getByRole('button', { name: 'Hem vines options' }).click();
+  await page.getByRole('menuitem', { name: 'Rename' }).click();
+  await nameField.waitFor();
+  check('Menu Rename opens a focused field', await nameField.evaluate((el) => document.activeElement === el));
+  await nameField.fill('Not kept');
+  await nameField.press('Escape');
+  const r2 = await state();
+  check('Escape cancels the rename', r2.past === r1.past && r2.project.regions['front-body'].prints.find((l) => l.id === renamedId).name === 'Hem vines');
+
+  // Wearer's side hint: sided pieces in the front view only.
+  const header = page.locator('aside[aria-label="Inspector"] header').first();
+  await page.evaluate(() => window.__inspectorLab.useEditorStore.getState().select({ type: 'region', id: 'left-sleeve' }));
+  await page.waitForTimeout(300);
+  check('Front view hints the wearer’s left', (await header.innerText()).includes('wearer’s left'));
+  await page.evaluate(() => window.__inspectorLab.useEditorStore.getState().setView('back'));
+  await page.waitForTimeout(300);
+  check('Back view shows no side hint', !(await header.innerText()).includes('wearer’s'));
 
   // Border: show, width drag, preset.
   await open('select=border:bottom-border');

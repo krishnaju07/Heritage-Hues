@@ -9,7 +9,7 @@ import { buildBorderGeometry } from '@/engine/border';
 const warpCache = new WeakMap();
 
 /** Band geometry of a view border at a width (engine/border caches it). */
-export function getBorderGeometry(entry, width) {
+export function viewBorderGeometry(entry, width) {
   return buildBorderGeometry(entry, width);
 }
 
@@ -90,7 +90,7 @@ export function borderDisplacement(entry, width, field) {
   }
   const key = `${width}|${field.key}`;
   if (byKey.has(key)) return byKey.get(key);
-  const geometry = getBorderGeometry(entry, width);
+  const geometry = viewBorderGeometry(entry, width);
   const bounds = bandBounds(geometry);
   let result = null;
   const centerlines = (geometry.segments ?? []).map((segment) => segment.centerline).filter((line) => line?.length >= 2);

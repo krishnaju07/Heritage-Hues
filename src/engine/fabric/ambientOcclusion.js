@@ -13,7 +13,8 @@
 import { ARTBOARD } from '@/constants';
 import { getPath2D, getPathBounds } from '@/engine/geometry';
 import { clamp } from '@/utils/math.js';
-import { context2d, newCanvas } from './canvasKit.js';
+import { runSteps } from '../cooperative.js';
+import { context2d, newCanvas, releaseCanvas } from './canvasKit.js';
 import { canvasCost, createLru } from './lru.js';
 
 const TINT = '38, 24, 22';
@@ -36,13 +37,15 @@ function boundsOf(region) {
   return bounds;
 }
 
-/** Reusable work canvases for one AO build. */
+/** Reusable work canvases for one AO build (`bench.release()` frees them when the build is done). */
 function createWorkbench() {
   const slots = new Map();
-  return (name, width, height) => {
+  const bench = (name, width, height) => {
     let canvas = slots.get(name);
     if (!canvas || canvas.width < width || canvas.height < height) {
+      const previous = canvas;
       canvas = newCanvas(Math.max(width, canvas?.width ?? 0), Math.max(height, canvas?.height ?? 0));
+      if (previous) releaseCanvas(previous);
       slots.set(name, canvas);
     }
     const ctx = context2d(canvas);
@@ -52,6 +55,11 @@ function createWorkbench() {
     ctx.clearRect(0, 0, width, height);
     return { canvas, ctx };
   };
+  bench.release = () => {
+    for (const canvas of slots.values()) releaseCanvas(canvas);
+    slots.clear();
+  };
+  return bench;
 }
 
 /**
@@ -149,7 +157,15 @@ function paintSeamGrooves(ctx, view, scale) {
  *        receive); cache = false for one-off renders (large exports) that should not stay in memory
  * @returns {HTMLCanvasElement|OffscreenCanvas} warm black + alpha, draw with multiply
  */
-export function getAmbientOcclusion(view, { width, height, scale, hiddenRegions = [], cache: keep = true } = {}) {
+export function getAmbientOcclusion(view, options) {
+  return runSteps(ambientOcclusionSteps(view, options));
+}
+
+/**
+ * Step generator of getAmbientOcclusion (engine/cooperative.js): a tick after each piece.
+ * @returns {Generator<null, HTMLCanvasElement|OffscreenCanvas>}
+ */
+export function* ambientOcclusionSteps(view, { width, height, scale, hiddenRegions = [], cache: keep = true } = {}) {
   if (!view || typeof view !== 'object') throw new TypeError('getAmbientOcclusion: a garment view is required');
   const s = Number(scale) > 0 ? Number(scale) : (Number(width) || ARTBOARD.width) / ARTBOARD.width;
   const w = Math.round(Number(width) || ARTBOARD.width * s);
@@ -161,15 +177,19 @@ export function getAmbientOcclusion(view, { width, height, scale, hiddenRegions 
     cache = createLru({ max: 4, maxCost: 12_000_000, costOf: canvasCost });
     aoCache.set(view, cache);
   }
-  const cached = cache.get(key);
+  // Uncached builds (large exports) always return a fresh canvas, which the caller may release.
+  const cached = keep ? cache.get(key) : undefined;
   if (cached) return cached;
   const aoScale = s * AO_RESOLUTION;
   const canvas = newCanvas(Math.max(1, Math.round(w * AO_RESOLUTION)), Math.max(1, Math.round(h * AO_RESOLUTION)));
   const ctx = context2d(canvas);
   const bench = createWorkbench();
   for (const region of view.regions ?? []) {
-    if (!hidden.has(region.id)) paintRegionOcclusion(ctx, bench, region, aoScale);
+    if (hidden.has(region.id)) continue;
+    paintRegionOcclusion(ctx, bench, region, aoScale);
+    yield null;
   }
   paintSeamGrooves(ctx, view, aoScale);
+  bench.release();
   return keep ? cache.set(key, canvas) : canvas;
 }

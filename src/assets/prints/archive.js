@@ -1,10 +1,11 @@
 /*
  * "The Print Archive" (Rupa V, Hues Collection 1, page 2) recreated as vector repeats.
  * Calibration: one archive swatch (about 248 px on the page) ≈ 600 garment units, so 1 px ≈ 2.42
- * units; colours were sampled from the page. Patterns 09 and 10 are fields with a border band: the
- * band is approximated here as a widely spaced paisley row (pitch = size + the 400-unit spacing
- * limit) and the matching border preset, with its bead rows and rules, is named in
- * `borderPresetId` so the studio can apply the true band to a garment edge.
+ * units; colours were sampled from the page. Patterns 09 and 10 are a field with one border band:
+ * every band layer repeats at more than the artboard height (pitch = box + 1200, the spacing limit)
+ * and sits just below the region centre, so each garment region shows the band exactly once, as the
+ * swatch does. A beaded band ground clears the field behind it. The matching border preset is named
+ * in `borderPresetId`, so the studio can also run the true band along a hem.
  */
 import { printLayer, solid } from './_layer.js';
 
@@ -22,15 +23,15 @@ const archive = (number, name, description, color, prints, extra = {}) => ({
 const CORAL = { primary: '#f48a6e', secondary: '#fbb894', accent: '#fdd6b8', ink: '#e85a4e' };
 
 export const ARCHIVE_PRESETS = [
-  archive('01', 'Coral medallion lattice', 'Tone-on-tone coral lozenges and rosettes in a diagonal lattice, ringed dots and saffron buds between.', '#f8b08c', [
-    printLayer('ajrakh-diamond-medallion', { size: 200, spacingX: 100, spacingY: 74, colors: CORAL }),
-    printLayer('ajrakh-rosette', { size: 128, spacingX: 172, spacingY: 146, offsetX: 150, offsetY: 137, colors: CORAL }),
-    printLayer('geometric-dot', { size: 44, spacingX: 106, spacingY: 93, colors: { primary: '#f69b7e', secondary: '#fde3cf', accent: '#d8283a', ink: '#e85a4e' } }),
-    printLayer('paisley-droplet', { size: 24, spacingX: 284, spacingY: 250, offsetX: -150, colors: { primary: '#f5c518', secondary: '#ef8a1a', accent: '#fde68a', ink: '#e0a010' } }),
+  archive('01', 'Coral medallion lattice', 'Tone-on-tone coral lozenge medallions and lace roundels in a diagonal lattice, with framed squares, saffron buds, small lozenges and ringed dots crowding every space between.', '#f8b08c', [
+    printLayer('ajrakh-diamond-medallion', { size: 196, spacingX: 104, spacingY: 84, colors: CORAL }),
+    printLayer('ajrakh-lace-roundel', { size: 192, spacingX: 108, spacingY: 88, offsetX: 150, offsetY: 140, colors: CORAL }),
+    printLayer('ajrakh-budded-square', { repeat: 'diamond', size: 104, spacingX: 196, spacingY: 176, offsetX: 150, colors: { ...CORAL, accent: '#f5b81a', ink: '#e8664f' } }),
+    printLayer('geometric-dot', { size: 56, spacingX: 94, spacingY: 84, offsetX: 75, offsetY: 70, colors: { primary: '#f48a6e', secondary: '#fde3cf', accent: '#d8283a', ink: '#e85a4e' } }),
   ]),
-  archive('02', 'Purple ogee damask', 'Jewel-toned damask butas in pink, teal and cobalt between tone-on-tone lace lozenges on royal purple.', '#5b0275', [
+  archive('02', 'Purple ogee damask', 'Jewelled kalga butas, red-pink wings around a teal heart under a lotus crown with cobalt fronds, between tone-on-tone lace lozenges on royal purple.', '#5b0275', [
     printLayer('ajrakh-diamond-medallion', { size: 150, spacingX: 148, spacingY: 36, offsetX: 149, offsetY: 93, colors: { primary: '#7a1a95', secondary: '#650a82', accent: '#8a2aa5', ink: '#6c0d88' } }),
-    printLayer('paisley-damask', { size: 165, spacingX: 163, spacingY: 21, colors: { primary: '#f06a9a', secondary: '#dc2a4e', accent: '#3ec9c0', ink: '#3a0a50' } }),
+    printLayer('paisley-damask', { size: 180, spacingX: 151, spacingY: 6, colors: { primary: '#e4285a', secondary: '#3ec9c0', accent: '#4a6fe0', ink: '#3a0a50' } }),
   ]),
   archive('03', 'Green cypress stripe', 'Rows of feathered cypresses, alternately upright under a yellow star and inverted over a red dot, on leaf green.', '#729503', [
     printLayer('floral-cypress-grove', { size: 210, spacingX: 0, spacingY: 0, colors: { primary: '#d8d27a', secondary: '#d4202a', accent: '#f5e11c', ink: '#a8a040' } }),
@@ -55,12 +56,16 @@ export const ARCHIVE_PRESETS = [
     printLayer('paisley-crowned', { size: 108, spacingX: 140, spacingY: 102, offsetX: -50 }),
     printLayer('paisley-crowned', { size: 108, spacingX: 140, spacingY: 102, rotation: 180, offsetX: 50, offsetY: 105 }),
   ]),
-  archive('09', 'Purple paisley border field', 'A tone-on-tone damask field on deep purple above a band of flame paisleys in gold vines; the bead rows and rules come with its border preset.', '#5c037b', [
+  archive('09', 'Purple paisley border field', 'A tone-on-tone damask field on deep purple above one band of flame paisleys in gold vines, between an orange bead row and a beaded pink rule.', '#5c037b', [
     printLayer('geometric-ogee', { size: 120, spacingX: 0, spacingY: 0, colors: { primary: '#6a0c88', secondary: '#6e1290', accent: '#741896', ink: '#5c037b' } }),
-    printLayer('paisley-vine', { size: 170, spacingX: 8, spacingY: 400, offsetY: 175, colors: { primary: '#f26a1b', secondary: '#c8b02a', accent: '#fbd23a', ink: '#3a0a40' } }),
+    printLayer('geometric-beaded-band', { size: 408, spacingX: 0, spacingY: 1200, offsetY: 68, colors: { primary: '#64067f', secondary: '#c04a9a', accent: '#f2a01e', ink: '#e04a8a' } }),
+    printLayer('paisley-vine', { size: 132, spacingX: 0, spacingY: 1200, offsetY: 64, colors: { primary: '#f26a1b', secondary: '#c8b02a', accent: '#fbd23a', ink: '#3a0a40' } }),
+    printLayer('geometric-dot', { size: 14, spacingX: 6, spacingY: 1200, offsetY: -17, colors: { primary: '#f2a01e', secondary: '#fbd23a', accent: '#e04a8a', ink: '#f2a01e' } }),
   ], { borderPresetId: 'kalamkari-paisley-aubergine' }),
-  archive('10', 'Yellow dot field, paisley border', 'Magenta droplet butis in brick rows on bright yellow above a band of flame paisleys in green vines; its border preset adds the beaded rule.', '#fdec03', [
-    printLayer('paisley-droplet', { repeat: 'brick', size: 18, spacingX: 104, spacingY: 40, colors: { primary: '#a8306a', secondary: '#e0503a', accent: '#d06a8a', ink: '#7a1a4a' } }),
-    printLayer('paisley-vine', { size: 176, spacingX: 10, spacingY: 400, offsetY: 172 }),
+  archive('10', 'Yellow dot field, paisley border', 'Magenta droplet butis in brick rows on bright yellow above one band of flame paisleys in green vines, with green phool crosses between and a beaded rule beneath.', '#fdec03', [
+    printLayer('paisley-droplet', { repeat: 'brick', size: 18, spacingX: 104, spacingY: 39, offsetY: -23, colors: { primary: '#a8306a', secondary: '#e0503a', accent: '#d06a8a', ink: '#7a1a4a' } }),
+    printLayer('geometric-beaded-band', { size: 460, spacingX: 0, spacingY: 1200, offsetY: 123, colors: { primary: '#fdec03', secondary: '#b6cf3a', accent: '#d8283a', ink: '#4f9a2c' } }),
+    printLayer('paisley-vine', { size: 165, spacingX: 0, spacingY: 1200, offsetY: 112 }),
+    printLayer('ajrakh-phool-cross', { size: 48, spacingX: 102, spacingY: 1200, offsetX: 75, offsetY: 52, colors: { primary: '#6aa52a', secondary: '#ef7a1e', accent: '#f6c33a', ink: '#3f7a1f' } }),
   ], { borderPresetId: 'kalamkari-paisley-border' }),
 ];

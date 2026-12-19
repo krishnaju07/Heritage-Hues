@@ -21,6 +21,7 @@ import { CollectionFormDialog } from '../shared/CollectionFormDialog.jsx';
 import { useCollectionActions } from '../shared/useCollectionActions.js';
 import { CollectionBreadcrumb } from './CollectionBreadcrumb.jsx';
 import { LookDetailsDialog } from './LookDetailsDialog.jsx';
+import { LookbookRemixMenu } from './LookbookRemixMenu.jsx';
 import { UserLookGrid } from './UserLookGrid.jsx';
 import { UserLookSpread } from './UserLookSpread.jsx';
 import { ViewControls } from './ViewControls.jsx';
@@ -60,8 +61,8 @@ export function UserCollectionView({ collection, projects }) {
   return (
     <div className={cn(SITE_CONTAINER, 'pb-20 pt-8 md:pt-12')}>
       <CollectionBreadcrumb name={collection.name} />
-      <header className="grid gap-6 pb-10 pt-6 md:grid-cols-12 md:items-end">
-        <div className="md:col-span-7">
+      <header className="grid gap-6 pb-10 pt-6 lg:grid-cols-12 lg:items-end">
+        <div className="lg:col-span-7">
           <p className="type-eyebrow text-accent-text">
             Your collection{season ? ` · ${season}` : ''}
           </p>
@@ -82,14 +83,15 @@ export function UserCollectionView({ collection, projects }) {
             </button>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-3 md:col-span-5 md:justify-end">
-          <p className="basis-full text-label text-ink-subtle md:basis-auto">
+        <div className="flex flex-wrap items-center gap-3 lg:col-span-5 lg:justify-end">
+          <p className="basis-full text-label text-ink-subtle lg:text-right">
             {looks.length} {looks.length === 1 ? 'look' : 'looks'} · updated{' '}
             {formatDate(collection.updatedAt)}
           </p>
           <Button variant="primary" icon={Plus} onClick={newLook} disabled={full}>
             New look
           </Button>
+          <LookbookRemixMenu collectionId={collection.id} disabled={full} />
           <Menu
             label={`Actions for ${collection.name}`}
             align="end"
@@ -119,11 +121,14 @@ export function UserCollectionView({ collection, projects }) {
           <EmptyState
             icon={Shirt}
             title="No looks yet"
-            description="Start a design for this collection, or move an existing one here from its menu on the Projects page."
+            description="Start a design for this collection, remix a look from the lookbook, or move an existing design here from its menu on the Projects page."
             action={
-              <Button variant="primary" icon={Plus} onClick={newLook}>
-                Create the first look
-              </Button>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Button variant="primary" icon={Plus} onClick={newLook}>
+                  Create the first look
+                </Button>
+                <LookbookRemixMenu collectionId={collection.id} align="start" />
+              </div>
             }
           />
         </div>

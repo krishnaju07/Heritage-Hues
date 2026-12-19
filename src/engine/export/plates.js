@@ -6,19 +6,31 @@
 import { ARTBOARD } from '@/constants';
 import { darken, isDark, lighten } from '@/engine/color';
 import { context2d, newCanvas } from '@/engine/fabric/canvasKit.js';
-import { getSilhouetteBounds, prepareGarmentAssets, renderGarment } from '@/engine/garment';
+import { countRenderSteps, getSilhouetteBounds, prepareGarmentAssets, renderGarment, renderGarmentAsync } from '@/engine/garment';
 import { getPath2D } from '@/engine/geometry';
 
 const PROFILE_SCALE = 0.1; // garment units → profile px (one row per 10 units)
+/** Plates are transparent renders without the stage (the cast shadow is kept). */
+const PLATE_LAYERS = Object.freeze({ stage: false });
+
+/** Progress units renderPlateView reports through a scheduler. */
+export function countPlateSteps(project, garment, viewId) {
+  return countRenderSteps(project, garment, viewId, { layers: PLATE_LAYERS });
+}
 
 /**
- * Render one view without stage (shadow kept) at a scale.
+ * Render one view without stage (shadow kept) at a scale. With a scheduler (engine/cooperative.js)
+ * the render is cooperative: same pixels, yields to the browser, honours the scheduler's signal.
+ * @param {import('@/engine/cooperative.js').Scheduler} [scheduler]
  * @returns {Promise<HTMLCanvasElement|OffscreenCanvas>}
  */
-export async function renderPlateView(project, garment, viewId, scale, resolvers) {
+export async function renderPlateView(project, garment, viewId, scale, resolvers, scheduler) {
   const assets = await prepareGarmentAssets(project, garment, viewId, { scale, resolvers });
+  scheduler?.check();
   const canvas = newCanvas(ARTBOARD.width * scale, ARTBOARD.height * scale);
-  renderGarment(context2d(canvas), { project, garment, viewId, scale, assets, transparent: true, layers: { stage: false } });
+  const options = { project, garment, viewId, scale, assets, transparent: true, layers: PLATE_LAYERS };
+  if (scheduler) await renderGarmentAsync(context2d(canvas), options, { scheduler });
+  else renderGarment(context2d(canvas), options);
   return canvas;
 }
 

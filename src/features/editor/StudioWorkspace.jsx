@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { useId } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { PanelRightClose, PanelRightOpen, SlidersHorizontal } from 'lucide-react';
 import { DesignCanvas } from '@/components/canvas';
@@ -6,10 +6,9 @@ import { IconButton, useReducedMotionSafe } from '@/components/common';
 import { Inspector } from '@/components/inspector';
 import { LibraryPanel, LibraryRail } from '@/components/library';
 import { FloatingToolbar } from '@/components/toolbar';
-import { useElementSize } from '@/hooks';
 import { useEditorStore } from '@/stores';
 import { cn } from '@/utils';
-import { overlayFitInsets } from './canvasInsets.js';
+import { useStudioCanvasFit } from './useStudioCanvasFit.js';
 
 /** Slide-in for tablet overlay panels (transform + opacity only). */
 function useOverlayMotion(side) {
@@ -20,30 +19,6 @@ function useOverlayMotion(side) {
     animate: { opacity: 1, x: 0 },
     exit: { opacity: 0, x },
     transition: transition('base'),
-  };
-}
-
-/**
- * Tablet overlays cover part of the canvas: measure what they cover so "fit"
- * keeps the garment clear of them and the floating toolbar centres in the
- * part of the canvas that is still visible.
- */
-function useCoveredCanvas({ tablet, libraryOpen, inspectorOpen }) {
-  const canvas = useElementSize();
-  const library = useElementSize({ box: 'border-box' });
-  const inspector = useElementSize({ box: 'border-box' });
-  const left = tablet && libraryOpen ? Math.round(library.width) : 0;
-  const right = tablet && inspectorOpen ? Math.round(inspector.width) : 0;
-  const insets = useMemo(
-    () => overlayFitInsets({ width: canvas.width, height: canvas.height }, { left, right }),
-    [canvas.width, canvas.height, left, right],
-  );
-  return {
-    canvasRef: canvas.ref,
-    libraryRef: library.ref,
-    inspectorRef: inspector.ref,
-    insets,
-    toolbarArea: { left, right },
   };
 }
 
@@ -69,10 +44,11 @@ export function StudioWorkspace({ layout, chrome }) {
   const showInspector = chrome && panels.inspector && !(tablet && panels.library);
   const leftMotion = useOverlayMotion('left');
   const rightMotion = useOverlayMotion('right');
-  const covered = useCoveredCanvas({
-    tablet,
-    libraryOpen: showLibrary,
-    inspectorOpen: showInspector,
+  // Tablet overlays cover the canvas: fit keeps the garment (and the toolbar) clear of them.
+  const covered = useStudioCanvasFit({
+    preview: !chrome,
+    libraryOverlay: tablet && showLibrary,
+    inspectorOverlay: tablet && showInspector,
   });
 
   const openPanel = (name, open) => {

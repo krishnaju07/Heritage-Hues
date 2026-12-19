@@ -1,4 +1,4 @@
-import { expect } from './fixtures.js';
+import { expect, waitForRoom } from './fixtures.js';
 
 /** Page headings of the site routes, as rendered (level 1). */
 export const HEADINGS = Object.freeze({
@@ -19,6 +19,7 @@ export function pageHeading(page, name) {
 /** Go to a route and wait for its page heading. */
 export async function openPage(page, path, heading) {
   await page.goto(path);
+  await waitForRoom(page, pageHeading(page, heading));
   await expect(pageHeading(page, heading)).toBeVisible();
 }
 

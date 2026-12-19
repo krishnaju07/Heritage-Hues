@@ -87,11 +87,35 @@ export async function prepareGarmentAssets(project, garment, viewId, { scale, re
     const request = requests[index];
     if (result.status === 'fulfilled') images.set(request.key, result.value);
     else {
-      failures.push({ key: request.key, source: request.source, error: result.reason });
-      reportError(result.reason, `render: image for ${request.key} failed`);
+      failures.push({ key: request.key, source: request.source, error: result.reason, missing: isMissingSource(result.reason) });
+      // Designs outlive their uploads: a missing source is expected and is simply not drawn.
+      if (!isMissingSource(result.reason)) reportError(result.reason, `render: image for ${request.key} failed`);
     }
   });
   return { viewId, scale: s, images, failures };
+}
+
+/**
+ * True for the error loadSourceImage gives when a source no longer resolves (a deleted upload or an
+ * unknown library motif): renders skip such layers quietly.
+ * @param {unknown} error
+ */
+export function isMissingSource(error) {
+  return Boolean(error) && typeof error === 'object' && error.code === 'engine/source-missing';
+}
+
+/**
+ * Like loadSourceImage, but resolves to null instead of rejecting when the source no longer exists
+ * (other failures are reported and also give null), for paths that draw what they can.
+ * @returns {Promise<CanvasImageSource|null>}
+ */
+export async function loadSourceImageOrNull(source, colors, pixelSize, resolvers, context = 'render') {
+  try {
+    return await loadSourceImage(source, colors ?? {}, pixelSize, resolvers);
+  } catch (error) {
+    if (!isMissingSource(error)) reportError(error, `${context}: image failed`);
+    return null;
+  }
 }
 
 /**

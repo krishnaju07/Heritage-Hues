@@ -1,4 +1,4 @@
-import { geometricScallop, geometricTempleSpire } from './edges.js';
+import { geometricBeadedBand, geometricScallop, geometricTempleSpire } from './edges.js';
 import {
   geometricChecker,
   geometricChevronStripe,
@@ -24,4 +24,5 @@ export const GEOMETRIC_MOTIFS = Object.freeze([
   geometricZigzag,
   geometricTempleSpire,
   geometricScallop,
+  geometricBeadedBand,
 ]);

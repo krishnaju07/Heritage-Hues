@@ -109,7 +109,11 @@ export function applyPrintPreset(project, regionId, presetOrId) {
     regionId,
     (region) => {
       const ctx = createContext({ strict: true });
-      const prints = normalizePrintLayers(withoutIds(readOwn(preset, 'prints')), ctx, 'preset.prints');
+      const prints = normalizePrintLayers(
+        withoutIds(readOwn(preset, 'prints')),
+        ctx,
+        'preset.prints',
+      );
       return normalizeRegionStyle({ color: readOwn(preset, 'color') }, ctx, {
         base: { ...region, prints },
       });

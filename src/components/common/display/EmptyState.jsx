@@ -3,7 +3,7 @@ import { renderIcon } from '../internal/renderIcon.jsx';
 import { AjrakhMark } from './AjrakhMark.jsx';
 
 /**
- * Empty state: Ajrakh line medallion in gold at 40 %, an optional icon,
+ * Empty state: Ajrakh line medallion in Sandstone at 40 % (decorative), an optional icon,
  * a serif title, a short description and one helpful action.
  *
  * @param {object} props

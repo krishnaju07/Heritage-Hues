@@ -185,7 +185,7 @@ export function Tab({ value, icon, disabled = false, badge, className, children 
           aria-hidden="true"
           layoutId={`${baseId}-indicator`}
           transition={transition('base')}
-          className={cx('absolute rounded-full bg-accent', vertical ? '-right-2.25 inset-y-1.5 w-0.5' : 'inset-x-1.5 -bottom-px h-0.5')}
+          className={cx('absolute rounded-full bg-accent-text', vertical ? '-right-2.25 inset-y-1.5 w-0.5' : 'inset-x-1.5 -bottom-px h-0.5')}
         />
       ) : null}
     </button>

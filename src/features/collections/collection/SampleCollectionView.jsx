@@ -4,6 +4,7 @@ import { BRAND } from '@/config/brand.js';
 import { cn } from '@/utils';
 import { filterBySeason, sampleSeason, seasonChips } from '../lib/looks.js';
 import { PrintArchiveSection } from './PrintArchiveSection.jsx';
+import { StudioExtrasSection } from './StudioExtrasSection.jsx';
 import { SampleLookSpread } from './SampleLookSpread.jsx';
 import { SampleLookTile } from './SampleLookTile.jsx';
 import { ViewControls } from './ViewControls.jsx';
@@ -19,10 +20,13 @@ const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
 
 /**
  * The built-in sample collection: read-only looks in a grid or as an editorial lookbook,
- * each with "Remix this look", followed by The Print Archive and the closing line.
- * @param {{ collection: object }} props   SAMPLE_COLLECTION
+ * each with "Remix this look", followed by The Print Archive, the studio extras and the
+ * closing line.
+ * @param {object} props
+ * @param {object} props.collection          SAMPLE_COLLECTION
+ * @param {Array<object>} [props.extras]     STUDIO_EXTRAS, shown after the Print Archive
  */
-export function SampleCollectionView({ collection }) {
+export function SampleCollectionView({ collection, extras = [] }) {
   const state = useCollectionView();
   const chips = seasonChips(collection.looks, sampleSeason);
   const filtered = filterBySeason(collection.looks, state.season, sampleSeason);
@@ -77,6 +81,7 @@ export function SampleCollectionView({ collection }) {
       )}
 
       <PrintArchiveSection archive={collection.archive} />
+      <StudioExtrasSection extras={extras} studio={BRAND.studio} />
 
       <footer className="border-t border-line py-16 text-center md:py-24">
         <p className="type-serif mx-auto max-w-2xl text-title text-headline">

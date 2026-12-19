@@ -143,7 +143,8 @@ for (let run = 1; run <= runs; run += 1) {
     return {
       outcome,
       totalMs: settled - t0,
-      abortLatencyMs: abortedAt ? settled - abortedAt : null,
+      abortLatencyMs: s.abortAt > 0 ? settled - (t0 + s.abortAt) : null,
+      abortTimerLateMs: abortedAt ? abortedAt - (t0 + s.abortAt) : null,
       events: events.length,
       lastStep: events.at(-1) ? `${events.at(-1).step}/${events.at(-1).total}` : 'none',
       monotonic,
@@ -159,7 +160,7 @@ for (let run = 1; run <= runs; run += 1) {
   const mb = (n) => `${Math.round(n / 1048576)} MB`;
   console.log(`run ${run}: ${JSON.stringify(spec)}`);
   console.log(`  outcome           ${JSON.stringify(result.outcome)}`);
-  console.log(`  total             ${result.totalMs.toFixed(0)} ms${result.abortLatencyMs != null ? `  · abort latency ${result.abortLatencyMs.toFixed(0)} ms` : ''}`);
+  console.log(`  total             ${result.totalMs.toFixed(0)} ms${result.abortLatencyMs != null ? `  · settled ${result.abortLatencyMs.toFixed(0)} ms after the abort was requested (abort timer itself ran ${(result.abortTimerLateMs ?? NaN).toFixed(0)} ms late)` : ''}`);
   console.log(`  progress          ${result.events} events, last ${result.lastStep}, monotonic ${result.monotonic}, largest gap ${result.maxEventGapMs.toFixed(0)} ms`);
   console.log(`  main thread       longest task ${result.longestTaskMs.toFixed(0)} ms · ${result.longTaskMs.toFixed(0)} ms in long tasks · ${result.longTasksOver200} tasks > 200 ms · heartbeat gap ${result.maxHeartbeatGapMs.toFixed(0)} ms`);
   if (memory) console.log(`  memory            peak ${mb(memory.peak)} (baseline ${mb(memory.baseline)}, +${mb(memory.peak - memory.baseline)}, ${memory.samples} samples)`);

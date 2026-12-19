@@ -1,6 +1,43 @@
+import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@/utils';
 import { Reveal, Stagger } from '@/components/common';
 import { SITE_CONTAINER } from '@/components/layout/site';
+import { buildExtraUrl } from '../lib/studioLinks.js';
+
+/**
+ * The studio extras (archive prints carried onto drapes the looks do not show), each a link
+ * that opens it in the Atelier as a new design.
+ * @param {{ extras: Array<{ id: string, title: string, archiveNumber: string }> }} props
+ */
+function ExtrasLinks({ extras }) {
+  if (!extras.length) return null;
+  return (
+    <div className="mt-8 border-t border-line pt-5">
+      <p className="text-label text-ink-subtle">
+        Two prints also continue onto drapes the looks do not show:
+      </p>
+      <ul className="mt-2 grid gap-1">
+        {extras.map((extra) => (
+          <li key={extra.id}>
+            <Link
+              to={buildExtraUrl(extra.id)}
+              className="group inline-flex min-h-8 items-center gap-1.5 rounded-xs text-body font-medium text-primary-text pointer-coarse:min-h-11"
+            >
+              <span className="underline decoration-line-strong underline-offset-4 transition-colors duration-150 group-hover:decoration-current">
+                {extra.title}
+              </span>
+              <span className="text-label font-normal text-ink-subtle">
+                Pattern {extra.archiveNumber}
+              </span>
+              <ArrowUpRight aria-hidden="true" size={14} strokeWidth={1.75} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 /**
  * "The Print Archive": the ten swatches from the lookbook. Each swatch is a button that
@@ -8,10 +45,11 @@ import { SITE_CONTAINER } from '@/components/layout/site';
  *
  * @param {object} props
  * @param {Array<{ number: string, name: string, image: object }>} props.archive
+ * @param {Array<object>} [props.extras]      STUDIO_EXTRAS, linked under the introduction
  * @param {string|null} props.activeNumber   archive number currently on the live garment
  * @param {(number: string) => void} props.onTry
  */
-export function PrintArchiveStrip({ archive, activeNumber, onTry }) {
+export function PrintArchiveStrip({ archive, extras = [], activeNumber, onTry }) {
   return (
     <section aria-labelledby="home-archive" className="py-16 md:py-24">
       <div className={cn(SITE_CONTAINER, 'grid gap-8 md:grid-cols-12')}>
@@ -25,6 +63,7 @@ export function PrintArchiveStrip({ archive, activeNumber, onTry }) {
             colours, scale and spacing, or lay it on any garment. Choose one to see it on the
             garment above.
           </p>
+          <ExtrasLinks extras={extras} />
         </Reveal>
         <Stagger
           as="ol"

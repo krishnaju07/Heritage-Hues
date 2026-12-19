@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { HardDrive } from 'lucide-react';
 import { BrandLockup } from '@/components/brand';
+import { NILAYA } from '@/assets/brand';
 import { BRAND } from '@/config/brand.js';
 import { cn } from '@/utils';
 import { SITE_CONTAINER, SITE_NAV } from './siteNav.js';
@@ -8,7 +9,8 @@ import { useStoragePersistence } from './useStoragePersistence.js';
 
 /**
  * Site footer: lockup and tagline, navigation, the on-device storage note (with a warning
- * when the browser will not keep designs), and the collection credit.
+ * when the browser will not keep designs), the collection credit and the Nilaya Creative
+ * sign-off with its tagline.
  */
 export function SiteFooter() {
   const persistent = useStoragePersistence();
@@ -82,6 +84,9 @@ export function SiteFooter() {
           </p>
           <p>
             © {year} {BRAND.umbrella}
+            <span aria-hidden="true"> · </span>
+            <span className="sr-only">, </span>
+            <span className="type-serif text-body italic text-ink-muted">{NILAYA.tagline}</span>
           </p>
         </div>
       </div>

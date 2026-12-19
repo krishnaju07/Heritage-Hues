@@ -1,4 +1,4 @@
-import { expect } from './fixtures.js';
+import { expect, waitForRoom } from './fixtures.js';
 
 /*
  * Helpers for the Atelier (studio) routes. Every locator is role-based and uses the labels
@@ -16,8 +16,8 @@ export function studioHeading(page, name) {
  * @param {string} [name] expected design name
  */
 export async function expectStudioReady(page, name) {
+  await waitForRoom(page, studioHeading(page, name));
   await expect(page).toHaveURL(/\/studio\/prj_[a-z0-9]+$/);
-  await expect(studioHeading(page, name)).toBeAttached();
   await expect(page.getByRole('application', { name: /design canvas/ })).toBeVisible();
 }
 
@@ -123,6 +123,16 @@ export function saveStatus(page) {
 /** The Export Studio dialog (named after the design; found by its tab list). */
 export function exportDialog(page) {
   return page.getByRole('dialog').filter({ has: page.getByRole('tablist', { name: 'Export type' }) });
+}
+
+/**
+ * Choose an Export Studio choice card (format, template, target). Its radio is visually
+ * hidden under the card's artwork, so the card itself is pressed, as a person would.
+ * @param {import('@playwright/test').Locator} radio
+ */
+export async function chooseCard(radio) {
+  await radio.locator('xpath=ancestor::label[1]').click();
+  await expect(radio).toBeChecked();
 }
 
 /** Open the Export Studio from the top bar. */

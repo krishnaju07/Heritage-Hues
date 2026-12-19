@@ -161,7 +161,10 @@ export function createDefaultBorders(garment, ctx = defaultsContext(garment)) {
  */
 export function createDefaultDesign(garment) {
   const ctx = defaultsContext(garment);
-  return { regions: createDefaultRegions(garment, ctx), borders: createDefaultBorders(garment, ctx) };
+  return {
+    regions: createDefaultRegions(garment, ctx),
+    borders: createDefaultBorders(garment, ctx),
+  };
 }
 
 /** Name used when none is given: "Untitled kurta". */
