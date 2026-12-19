@@ -21,6 +21,7 @@ export function printLayer(key, motifId, options = {}) {
   const { scatter, radial, single, colors = {}, ...rest } = options;
   return {
     id: `lyr_${key}`,
+    name: '',
     visible: true,
     source: motifSource(motifId),
     colors: { ...colors },

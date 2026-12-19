@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { AlertTriangle, Plus, SearchX, Shirt } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Frame, Plus, SearchX } from 'lucide-react';
 import { Button, EmptyState, Skeleton, Stagger } from '@/components/common';
-import { SITE_CONTAINER } from '@/components/layout/site';
+import { CREATE_PATH, SITE_CONTAINER } from '@/components/layout/site';
+import { getGarment, isFrame } from '@/assets/garments';
+import { FEATURES } from '@/config/brand.js';
 import { useCollectionStore } from '@/stores';
 import { CAPS } from '@/constants';
 import { cn } from '@/utils';
@@ -14,6 +16,22 @@ import { RenameDialog } from './projects/RenameDialog.jsx';
 import { useDesignActions } from './projects/useDesignActions.js';
 import { useProjectFilters } from './projects/useProjectFilters.js';
 import { useCollectionsLoaded } from './projects/useCollectionsLoaded.js';
+import { framesFirst } from './lib/projectList.js';
+
+const isFrameId = (garmentId) => isFrame(getGarment(garmentId));
+
+/** The page's "make something new" action: the keepsake flow, or the new-design dialog. */
+function NewButton({ onOpen, children }) {
+  return FEATURES.garmentStudio ? (
+    <Button variant="primary" icon={Plus} onClick={onOpen}>
+      {children}
+    </Button>
+  ) : (
+    <Button variant="primary" iconRight={ArrowRight} to={CREATE_PATH}>
+      Start creating
+    </Button>
+  );
+}
 
 const GRID = 'grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5';
 
@@ -56,14 +74,10 @@ function ProjectsContent() {
   } else if (projects.length === 0) {
     body = (
       <EmptyState
-        icon={Shirt}
-        title="No designs yet"
+        icon={Frame}
+        title="No keepsakes yet"
         description="Everything you make in the Atelier is saved here, on this device."
-        action={
-          <Button variant="primary" icon={Plus} onClick={() => openNewProject()}>
-            Start a design
-          </Button>
-        }
+        action={<NewButton onOpen={() => openNewProject()}>Start a design</NewButton>}
       />
     );
   } else if (filters.visible.length === 0) {
@@ -82,7 +96,7 @@ function ProjectsContent() {
   } else {
     body = (
       <Stagger as="ul" itemAs="li" itemClassName="min-w-0" inView stagger={0.04} className={GRID}>
-        {filters.visible.map((meta) => (
+        {framesFirst(filters.visible, isFrameId).map((meta) => (
           <ProjectTile
             key={meta.id}
             project={meta}
@@ -102,17 +116,19 @@ function ProjectsContent() {
       <header className="flex flex-wrap items-end justify-between gap-6 pb-8">
         <div>
           <p className="type-eyebrow text-ink-subtle">Saved on this device</p>
-          <h1 className="type-serif mt-3 text-title text-headline">Projects</h1>
+          <h1 className="type-serif mt-3 text-title text-headline">
+            Your <em className="text-primary-text">keepsakes</em>
+          </h1>
           <p className="mt-2 text-body text-ink-muted" aria-live="polite">
             {status === 'ready'
-              ? `${count} ${count === 1 ? 'design' : 'designs'}`
+              ? `${count} ${count === 1 ? 'keepsake' : 'keepsakes'}`
               : 'Loading your designs…'}
             {filters.filtered && status === 'ready' ? ` · ${filters.visible.length} shown` : ''}
           </p>
         </div>
-        <Button variant="primary" icon={Plus} onClick={() => openNewProject()}>
-          New design
-        </Button>
+        {status === 'ready' && count === 0 ? null : (
+          <NewButton onOpen={() => openNewProject()}>New design</NewButton>
+        )}
       </header>
       {status === 'ready' && count > 0 ? (
         <ProjectsToolbar projects={projects} filters={filters} />
@@ -130,10 +146,10 @@ function ProjectsContent() {
   );
 }
 
-/** Route "/projects": every saved design, with search, garment filter and sort. */
+/** Route "/projects": "Your keepsakes", every saved design (frames first), with search and sort. */
 export default function ProjectsPage() {
   return (
-    <SitePage title="Projects">
+    <SitePage title="Your keepsakes">
       <ProjectsContent />
     </SitePage>
   );

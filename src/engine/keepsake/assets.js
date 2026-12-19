@@ -192,7 +192,7 @@ export async function prepareKeepsakeAssets(request, { resolvers, width, signal 
   const req = normalizeKeepsakeRequest(request);
   const res = resolvers ?? createResolvers();
   const size = getKeepsakeCanvasSize(req.format, req.tier, width);
-  const layout = resolveKeepsakeLayout(req.format, req.template, { ...size, tier: req.tier, options: req.options });
+  const layout = resolveKeepsakeLayout(req.format, req.template, { ...size, tier: req.tier, options: req.options, signed: Boolean(req.signature) });
   const content = resolveKeepsakeContent({ ...req, resolvers: res });
   await ensureKeepsakeFonts();
   throwIfAborted(signal);

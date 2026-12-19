@@ -7,7 +7,14 @@
 /** Bump when the steps change enough to be worth showing again. */
 export const ONBOARDING_VERSION = 1;
 
-/** @typedef {{ id: string, target: 'library'|'canvas'|'export', title: string, body: string }} CoachStep */
+/**
+ * @typedef {object} CoachStep
+ * @property {string} id
+ * @property {string} target       data-coach value of the element the step points at
+ * @property {string} title
+ * @property {string} body
+ * @property {string} [libraryTab] editorStore.libraryTab the step opens (frame building blocks)
+ */
 
 /** @type {readonly CoachStep[]} */
 export const COACH_STEPS = Object.freeze([
@@ -30,6 +37,23 @@ export const COACH_STEPS = Object.freeze([
     body: 'Happy with it? Keep & export turns your design into a bookmark, postcard, wallpaper and more, free.',
   },
 ]);
+
+/** Where the frame studio's tour is remembered (its own record: the garment tour is a different one). */
+export const FRAME_ONBOARDING_KEY = 'hues:frame-onboarding-seen';
+
+/*
+ * Frame studio tour (docs/EXPERIENCE.md §0): the five creative building blocks,
+ * each with the client's exact title and description, pointing at its rail
+ * button and opening its panel. Library tabs follow components/library/frame.
+ */
+/** @type {readonly CoachStep[]} */
+export const FRAME_COACH_STEPS = Object.freeze([
+  { id: 'motifs', title: 'Motifs', body: 'Choose individual floral, geometric and heritage-inspired elements.', libraryTab: 'ajrakh' },
+  { id: 'colours', title: 'Colour stories', body: 'Experiment with indigo, ochre, terracotta and other palettes.', libraryTab: 'textures' },
+  { id: 'borders', title: 'Borders', body: 'Add, remove or replace decorative borders.', libraryTab: 'borders' },
+  { id: 'prints', title: 'Prints', body: 'Mix and match different patterns.', libraryTab: 'prints' },
+  { id: 'composition', title: 'Composition', body: 'Arrange elements and see your interpretation come alive.', libraryTab: 'uploads' },
+].map((step) => Object.freeze({ ...step, target: `rail-${step.id}` })));
 
 /** @typedef {{ version: number, outcome: 'completed'|'skipped' }} OnboardingRecord */
 

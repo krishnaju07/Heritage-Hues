@@ -5,6 +5,7 @@ import { CAPS } from '@/constants';
 import { getRegionStyle } from '@/model';
 import { projectActions, useEditorStore, useLibraryStore, useProjectStore } from '@/stores';
 import { getErrorMessage, reportError } from '@/utils';
+import { recolourWithStory } from '../lib/colorStory.js';
 import { planColorStory } from '../lib/palette.js';
 
 /*
@@ -159,7 +160,14 @@ export function useInspectorActions(ctx) {
       addPaletteColor: (color) => act('addPaletteColor', [color]),
       updatePaletteColor: (index, color, mergeKey) => act('updatePaletteColor', [index, color], mergeKey),
       removePaletteColor: (index) => act('removePaletteColor', [index]),
-      applyColorStory: (colors, storyName) => {
+      /** `motifs: true` (keepsake frames) recolours the placed motifs too. */
+      applyColorStory: (colors, storyName, { motifs = false } = {}) => {
+        if (motifs) {
+          if (useProjectStore.getState().apply(recolourWithStory, colors, { motifs: true })) {
+            confirmUndoable(`Recoloured with ${storyName}`);
+          }
+          return;
+        }
         const current = project();
         const plan = planColorStory({ garment, project: current, colors, contrast: contrastRatio, cap: CAPS.paletteSize });
         if (!plan) return;

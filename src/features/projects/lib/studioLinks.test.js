@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildExtraUrl, buildNewDesignUrl, buildProjectUrl, buildRemixUrl } from './studioLinks.js';
+import {
+  buildCreateUrl,
+  buildExtraUrl,
+  buildNewDesignUrl,
+  buildProjectUrl,
+  buildRemixUrl,
+} from './studioLinks.js';
 
 describe('buildNewDesignUrl', () => {
   it('encodes garment, name and collection', () => {
@@ -63,5 +69,22 @@ describe('buildProjectUrl', () => {
   it('links valid ids to the studio and anything else to the list', () => {
     expect(buildProjectUrl('prj_abc123')).toBe('/studio/prj_abc123');
     expect(buildProjectUrl('javascript:alert(1)')).toBe('/projects');
+  });
+});
+
+describe('buildCreateUrl', () => {
+  it('opens the question with nothing preselected', () => {
+    expect(buildCreateUrl()).toBe('/create');
+  });
+  it('preselects a lookbook look as ?look=01 … 10', () => {
+    expect(buildCreateUrl({ lookNumber: '04' })).toBe('/create?look=04');
+    expect(buildCreateUrl({ lookNumber: 10 })).toBe('/create?look=10');
+  });
+  it('drops looks and prints the lookbook does not know', () => {
+    expect(buildCreateUrl({ lookNumber: '42' })).toBe('/create');
+    expect(buildCreateUrl({ printId: 'not-a-print' })).toBe('/create');
+  });
+  it('passes a known print', () => {
+    expect(buildCreateUrl({ printId: 'archive-01' })).toBe('/create?print=archive-01');
   });
 });

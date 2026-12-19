@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LIMITS } from '@/constants';
 import { computeTile } from './tile.js';
 import { placeInBounds, scatterCell } from './place.js';
 import { normalizePrintLayer } from './layer.js';
@@ -58,7 +59,8 @@ describe('computeTile', () => {
   });
 
   it('clamps sizes to the limits and rejects non-tiling repeats', () => {
-    expect(computeTile(layer({ size: -5, spacingX: 9999 })).width).toBe(12 + 400);
+    // Both clamps come from the shared LIMITS (the spacing range has grown since this was written).
+    expect(computeTile(layer({ size: -5, spacingX: 99999 })).width).toBe(LIMITS.printSize.min + LIMITS.printSpacing.max);
     expect(() => computeTile(layer({ repeat: 'scatter' }))).toThrow(RangeError);
   });
 });

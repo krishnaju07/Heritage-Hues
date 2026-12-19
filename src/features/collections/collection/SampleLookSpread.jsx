@@ -1,6 +1,7 @@
-import { Shuffle } from 'lucide-react';
+import { Shuffle, Sparkles } from 'lucide-react';
 import { Reveal, Button } from '@/components/common';
-import { buildRemixUrl } from '@/features/projects';
+import { buildCreateUrl, buildRemixUrl } from '@/features/projects';
+import { FEATURES } from '@/config/brand.js';
 import { cn } from '@/utils';
 import { LookCopy } from './LookCopy.jsx';
 
@@ -56,9 +57,20 @@ export function SampleLookSpread({ look, index }) {
           details={look.details}
           season={look.season}
         >
-          <Button variant="primary" icon={Shuffle} to={buildRemixUrl(look.number)}>
-            Remix this look
-          </Button>
+          {FEATURES.garmentStudio ? (
+            <Button variant="primary" icon={Shuffle} to={buildRemixUrl(look.number)}>
+              Remix this look
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              icon={Sparkles}
+              to={buildCreateUrl({ lookNumber: look.number })}
+              aria-label={`Make it yours: look ${look.number}, ${look.title}`}
+            >
+              Make it yours
+            </Button>
+          )}
         </LookCopy>
         <Photo image={look.images.portrait} className="aspect-4/3" />
         <div className="grid grid-cols-2 gap-4">

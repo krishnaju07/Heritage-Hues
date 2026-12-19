@@ -73,7 +73,10 @@ test('collections: create a collection and a look, rename, duplicate, filter, sw
     await expect(dialog).toBeHidden();
 
     const seasons = page.getByRole('group', { name: 'Filter by season' });
-    await expect(seasons.getByRole('button', { name: /^All seasons/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(seasons.getByRole('button', { name: /^All seasons/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await seasons.getByRole('button', { name: new RegExp(`^${FESTIVE}`) }).click();
     await expect(page).toHaveURL(/[?&]season=festive/);
     await expect(lookTiles).toHaveCount(1);
@@ -87,8 +90,12 @@ test('collections: create a collection and a look, rename, duplicate, filter, sw
     await layout.getByRole('radio', { name: 'Editorial' }).click();
     await expect(page).toHaveURL(/[?&]view=editorial/);
     await expect(looks).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: `Look 01 — ${RENAMED}`, exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: `Look 02 — ${COPY}`, exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: `Look 01 — ${RENAMED}`, exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: `Look 02 — ${COPY}`, exact: true }),
+    ).toBeVisible();
     await layout.getByRole('radio', { name: 'Grid' }).click();
     await expect(lookTiles).toHaveCount(2);
   });

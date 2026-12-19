@@ -71,9 +71,31 @@ async function shoot(theme) {
   await page.close();
 }
 
+/** Phone: the lab shows the Inspector in a bottom Sheet; rename a print there (touch). */
+async function shootPhone() {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => errors.push(`[phone] ${e.message}`));
+  await page.goto(`${base}/lab.html?view=inspector-playground&garment=kurta&select=region:right-sleeve`, { waitUntil: 'load', timeout: 300000 });
+  await page.waitForFunction(() => window.__inspectorLab?.useProjectStore.getState().project, null, { timeout: 300000 });
+  await page.getByRole('button', { name: 'Inspector', exact: true }).tap();
+  await page.getByRole('tab', { name: 'Properties' }).waitFor({ timeout: 300000 });
+  await page.getByRole('button', { name: 'Add print' }).first().tap();
+  await page.getByRole('button', { name: /options$/ }).first().tap();
+  await page.getByRole('menuitem', { name: 'Rename' }).tap();
+  await page.getByRole('textbox', { name: 'Print layer name' }).fill('Cuff stars');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${outDir}/phone-01-renaming.png` });
+  await page.getByRole('textbox', { name: 'Print layer name' }).press('Enter');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${outDir}/phone-02-renamed.png` });
+  await context.close();
+}
+
 try {
   await shoot('light');
   await shoot('dark');
+  await shootPhone();
 } finally {
   await browser.close();
 }

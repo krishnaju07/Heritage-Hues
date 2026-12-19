@@ -1,6 +1,6 @@
 import { Stagger } from '@/components/common';
 import { SITE_CONTAINER } from '@/components/layout/site';
-import { BRAND } from '@/config/brand.js';
+import { BRAND, FEATURES } from '@/config/brand.js';
 import { cn } from '@/utils';
 import { filterBySeason, sampleSeason, seasonChips } from '../lib/looks.js';
 import { PrintArchiveSection } from './PrintArchiveSection.jsx';
@@ -20,7 +20,7 @@ const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
 
 /**
  * The built-in sample collection: read-only looks in a grid or as an editorial lookbook,
- * each with "Remix this look", followed by The Print Archive, the studio extras and the
+ * each with "Make it yours" (/create?look=0X), followed by The Print Archive, the studio extras and the
  * closing line.
  * @param {object} props
  * @param {object} props.collection          SAMPLE_COLLECTION
@@ -50,8 +50,10 @@ export function SampleCollectionView({ collection, extras = [] }) {
           <p className="text-body text-ink-muted">{collection.intro}</p>
           <p className="text-label text-ink-subtle">
             Designed by {collection.designer} · {collection.looks.length} looks ·{' '}
-            {collection.archive.length} archive prints · Read-only: remix any look to make it yours
-            in the {BRAND.studio}.
+            {collection.archive.length} archive prints ·{' '}
+            {FEATURES.garmentStudio
+              ? `Read-only: remix any look to make it yours in the ${BRAND.studio}.`
+              : 'Make any look yours as a keepsake of its prints and colours.'}
           </p>
         </div>
       </header>

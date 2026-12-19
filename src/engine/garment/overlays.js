@@ -288,11 +288,65 @@ export function* overlayLayerSteps(frame) {
   const cached = cache.get(key);
   if (cached) return cached;
   const plan = planOverlays(frame);
-  const shade = yield* overlayCanvasSteps(frame, 'shade', plan);
-  const light = yield* overlayCanvasSteps(frame, 'light', plan);
+  const { shade, light } = yield* shadeAndLightSteps(frame, plan);
   const texture = yield* overlayCanvasSteps(frame, 'texture', plan);
   const layers = Object.freeze({ shade, light, texture });
   return frame.cacheable ? cache.set(key, layers) : layers;
+}
+
+/**
+ * Shade and light together, in the original interleaved order (both canvases exist from the start):
+ * the cached path keeps exactly the drawing sequence the live editor has always had.
+ */
+function* shadeAndLightSteps(frame, plan) {
+  const { width, height, scale, realism, field, view, texture } = frame;
+  if (!plan.shade && !plan.light) return { shade: null, light: null };
+  const shade = newCanvas(width, height);
+  const light = newCanvas(width, height);
+  const sc = context2d(shade);
+  const lc = context2d(light);
+  if (plan.folds > 0) {
+    drawGridCanvas(sc, field.shade, { cell: field.cell, scale, alpha: plan.folds });
+    drawGridCanvas(lc, field.light, { cell: field.cell, scale, alpha: plan.folds * lustreOf(texture) });
+  }
+  if (realism.sheen > 0 && field && !field.empty) {
+    drawGridCanvas(lc, getSheenCanvas(field, plan.sheen, texture.params.weave), { cell: field.cell, scale, alpha: realism.sheen });
+  }
+  if (realism.shadows > 0) {
+    sc.save();
+    sc.globalAlpha = realism.shadows;
+    const occlusion = yield* ambientOcclusionSteps(view, { width, height, scale, hiddenRegions: hiddenRegionIds(frame.project, view), cache: frame.cacheable });
+    sc.imageSmoothingEnabled = true;
+    sc.imageSmoothingQuality = 'high';
+    sc.drawImage(occlusion, 0, 0, width, height);
+    sc.restore();
+    if (!frame.cacheable) releaseCanvas(occlusion);
+    yield null;
+    sc.setTransform(scale, 0, 0, scale, 0, 0);
+    lc.setTransform(scale, 0, 0, scale, 0, 0);
+    paintFormShading2(sc, lc, frame);
+    paintKeyLight(sc, 'shade', frame);
+    paintKeyLight(lc, 'light', frame);
+  }
+  yield null;
+  cutToCoverage(sc, frame.coverage);
+  cutToCoverage(lc, frame.coverage);
+  return { shade: plan.shade ? shade : null, light: plan.light ? light : null };
+}
+
+/** Form shading on both canvases, piece by piece (shade then light for each piece, as always). */
+function paintFormShading2(sc, lc, frame) {
+  const lustre = lustreOf(frame.texture);
+  const regions = visibleRegions(frame.project, frame.view);
+  const bodyExtent = unionBounds(
+    regions.filter(({ region }) => regionGroup(frame.garment, region.id) === 'body').map(({ region }) => regionBounds(region)),
+  );
+  for (const { region } of regions) {
+    const group = regionGroup(frame.garment, region.id);
+    const extent = group === 'body' && bodyExtent ? bodyExtent : regionBounds(region);
+    paintForm(sc, 'shade', region, extent, frame.realism.shadows, lustre);
+    paintForm(lc, 'light', region, extent, frame.realism.shadows, lustre);
+  }
 }
 
 /**

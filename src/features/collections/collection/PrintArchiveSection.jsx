@@ -18,7 +18,7 @@ export function PrintArchiveSection({ archive }) {
           </h2>
           <p className="mt-4 max-w-sm text-body text-ink-muted">
             The ten prints behind the collection, recreated as editable vector repeats. Find them in
-            the Atelier under Prints, ready to lay on any garment.
+            the Atelier under Prints, ready for your keepsake.
           </p>
         </header>
         <ol className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 md:col-span-8 lg:grid-cols-5">

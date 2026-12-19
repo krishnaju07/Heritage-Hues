@@ -361,7 +361,8 @@ generator in `engine/fabric`:
 ```
 
 ### 7.4 Palettes — `src/assets/palettes.js`
-`PALETTES`: colour stories `{ id, name, colors: string[6–10], source?: 'look-01' }` — one per PDF look plus
+`PALETTES`: colour stories `{ id, name, description, colors: string[6–10], source?: 'look-01' }` (the client's two
+Nilaya stories keep their own counts, 9 and 5) — one per PDF look plus
 classic dye palettes (indigo-madder Ajrakh, alizarin-black Kalamkari, natural ochre, temple gold…).
 `FABRIC_SWATCHES`: the 10 base swatches from the reference mockup plus ≥ 14 more.
 
@@ -434,7 +435,8 @@ paintPrintLayer(ctx, { layer, bounds, grain, warp, scale, image }) → void
   // Non-tiling: draws each placement. warp 'flare'/'drape' handled by drawing into a temp canvas and remapping.
 exportTile(layer, { pixelSize, image, background }) → canvas             // pattern-tile export (square-ish, seamless)
 ```
-Repeat definitions (size `s`, gaps `gx`,`gy`; cell `w = s+gx`, `h = s+gy`): **grid** one motif per w×h; **half-drop**
+Repeat definitions (motif box `bw × bh` = size `s` on the long side at the motif's aspect, gaps `gx`,`gy`; cell
+`w = bw+gx`, `h = bh+gy`, so `w = s+gx` only for square motifs): **grid** one motif per w×h; **half-drop**
 tile 2w×h, column 2 shifted h/2; **brick** tile w×2h, row 2 shifted w/2; **diamond** tile w×h with motifs at the
 corners and the centre (rhombic lattice); **mirror** 2w×2h, motifs flipped X in odd columns and Y in odd rows;
 **radial** `count` motifs on each of `rings` rings around (cx, cy), rotated to face outward + `rotation`;
@@ -510,8 +512,9 @@ Formats: bookmark 2×6 in · postcard 6×4 in · mini frame print 5×7 in · mag
 region print tile), a border band (a border style laid straight or framing the card), motif accents, the look title,
 a personal line ("Designed by …") and the Nilaya Creative / Heritage Hues lockup.
 `renderKeepsake(ctx, { format, template, project, garment, assets, text, tier: 'digital'|'print' })`;
-`exportKeepsake(request) → { blob (png | pdf) }`. The digital tier carries a small brand mark; the print tier is
-300 dpi with bleed and is delivered as PNG + PDF.
+`exportKeepsake(request, { resolvers, onProgress, signal }) → { blob (always PNG), fileName, width, height, pdf?,
+pdfFileName? }`. The digital tier carries a small brand mark; the print tier is 300 dpi with bleed and is delivered
+as PNG + PDF (the `pdf` field).
 
 ## 9. Model — `src/model` [state]
 - `factories.js`: `createProject({ garmentId, name, collectionId })` (applies garment defaults),
@@ -627,7 +630,8 @@ support; labelled; 32 px min hit area on desktop, 44 px on coarse pointers (`poi
 | `*` | `features/projects/NotFoundPage` | |
 
 ## 14. Design canvas — `src/components/canvas` (Konva) [canvas]
-Stage layers (bottom → top): **artboard** (stage background, garment `base` image from `renderEditorLayers`) →
+Drawing order (bottom → top; as built, artboard through details share one Konva layer, see §19.9): **artboard**
+(stage background, garment `base` image from `renderEditorLayers`) →
 **motifs** (one Konva node per MotifInstance: `Image` of `loadSourceImage` at on-screen px, clip group per
 `clip`) → **overlay** (shade/light/texture images, listening=false) → **details** image → **interaction**
 (hover outline of region/border under the pointer, selection outline, `Transformer` for selected motifs, snap guides,
@@ -684,4 +688,105 @@ P preview · \ compare · L loupe · G grid · ⌘E export · ⌘S save now · ?
   scripts/qa/slice.mjs <png> <outDir> --h=1500`. Put screenshots in your scratchpad folder, never in the repo.
 
 ## 19. As built
-(Each wave appends additive changes here.)
+
+Pointers to what the code adds to §1–18, checked against `src/` on 19 Dec 2026. The visitor flow and keepsake
+frames are specified in `docs/EXPERIENCE.md`, which wins where it differs.
+
+**Corrected in §1–18:**
+- §7.4: palettes have a `description`; the two Nilaya stories keep 9 and 5 colours.
+- §8.4: the repeat cell is the motif box plus the gap.
+- §8.9: `exportKeepsake` takes `{ resolvers, onProgress, signal }` and returns the PNG `blob`, plus `pdf` on the
+  print tier.
+- §14: base, motifs, overlays and details share one Konva layer.
+
+**Shell (`src/app`)**
+- Providers, outer → inner: `AppProviders` → `MotionConfig reducedMotion="user"` → `ThemeProvider` →
+  `TooltipProvider` → `ToastProvider` → `ConfirmProvider` → router.
+- `router.jsx`: lazy pages under `RootLayout`, with `errorElement: <RouteError />`.
+  - `prefetchRoutes()` runs 1.2 s after first load, when idle.
+  - No `basename` yet, so sub-path hosting needs one (`docs/DEPLOY.md`).
+  - Planned in EXPERIENCE.md but not in the router when this was written: `/create`.
+- `RouteError.jsx`: plain markup, three cases: 404, "A new version is ready" (chunk load failed), generic.
+- `transitions/RoomTransition.jsx` + `doorway.js`: the doorframe between pages.
+  - Keyed on pathname; `REPLACE` navigations switch instantly.
+  - 720 ms ease-in-out (DESIGN_SYSTEM says ~550 ms; to confirm). Reduced motion: 150 ms fade.
+- `transitions/WelcomeDoor.jsx`: the logo door opens once per session (sessionStorage `hues:welcomed`).
+  - About 1.45 s; any key, a click or Skip ends it. `?welcome=1` forces it.
+  - It never plays under `navigator.webdriver`.
+
+**URL parameters**
+- `/studio/new?garment=<id|frame-id>&name=&collection=&remix=01–10&extra=<archive-09-saree|archive-10-dupatta>`.
+  Precedence: remix → extra → garment. Parser: `features/editor/newProjectParams.js`.
+- Link builders: `buildNewDesignUrl`, `buildRemixUrl`, `buildExtraUrl`, `buildProjectUrl` (`@/features/projects`).
+- `/projects?q=&garment=&sort=recent|name`.
+- `/collections/:id?view=grid|editorial&season=&sort=order|recent|name`, plus `#look-NN`.
+- Experience helpers (`features/experience/lib/experienceUrls.js`): `buildFrameChooserUrl({ printId })` →
+  `/?step=frames&print=<id>`, and `buildFrameStudioUrl(frameId, { printId })` →
+  `/studio/new?garment=frame-<id>&print=<id>`.
+  - These were written against EXPERIENCE.md §1. §0 (13:25) moves the chooser to
+    `/create?step=choose&look=0X|print=<id>`; reconcile the two when `/create` lands.
+
+**Stores**
+- `useEditorStore`: `INSPECTOR_TABS` `'design'|'layers'`; `LIBRARY_TABS`, `TOOLS`, `MODES`, `CLIPBOARD_KINDS`;
+  `ZOOM_LIMITS` 0.25–8; `GRID_LIMITS` 10–300, default 50. A pan of (0, 0) means "fit".
+- `useProjectStore`: `load` / `create` return Promises; `apply` returns a boolean; adds `saveNow`, `reportSave`,
+  `markPersisted`, `persisted`. Undo snapshots pass through `removeMissingAssets`.
+- `projectActions.*`: return booleans, except that adds and duplicates return the new id(s) and `copy*` return
+  data.
+- `onProjectSaved(listener)`: the collection store upserts metas from it; `updateLookMeta`.
+  `useLibraryStore.removeAsset` cleans every design.
+
+**Model, services, assets**
+- `PrintLayer.name` (≤ `LAYER_NAME_LENGTH` 40). `createDefaultDesign`, `createProjectFromDesign`,
+  `createProjectFromSampleLook`, `removeAssetUsage`, `removeMissingAssets`.
+- `validateProject(input, { hasAsset })`; `projectRepo.duplicate` copies thumbnails; newer-schema records are
+  hidden from lists.
+- Garments: `getBorderMeta`, `getViewBorders`, `PREVIEW_TONES`. Several bands can share one slot id. Left/right
+  follow the wearer. Extra regions: `lining`, `belt`, `cape-lining`, `ankle-bands`.
+- **Frames**: `FRAMES`, `FRAME_IDS`, `isFrame`, `getFrame`, `frameBounds` (`@/assets/garments`).
+  - Frames have `kind: 'frame'`, `keepsakeFormatId` and `bounds`.
+  - Regions `field` (+ `panel`); slots `edge-border` (+ `panel-border`).
+  - `getGarment` resolves frames; `GARMENTS` lists garments only.
+- Motifs: `searchMotifs`, `MotifDef.continuous`. Borders: `borderPresetsByFamily`; spacing 0 needs
+  `mode: 'strip'`. Prints: `family` values, `borderPresetId`, `getArchivePreset`. Palettes: `getPalette`,
+  `swatchName`.
+- Lookbook: `series`, `closingParts`, `remix.printPresetId`, `normalizeLookNumber`, `STUDIO_EXTRAS`.
+- Content counts: 65 motifs, 25 border presets, 36 print presets, 10 textures, 20 palettes, 40 swatches.
+
+**Engine**
+- `renderEditorLayers(...) → { base, overlay: { shade, light, texture }, details, composites, … }`. Overlay entries
+  and `details` are **null** when off; skip them.
+- `getAmbientOcclusion` returns a half-resolution canvas. `MAX_CACHED_SCALE` is 2.5.
+- `exportImage` also accepts `{ source, colors, pixelSize }` and `viewId: 'both'`.
+- `exportPresentation` needs `resolvers`.
+- `exportFrame` / `planFrameExport` / `validateFrameRequest` (`engine/export/frame.js`) crop a frame to its
+  `bounds` at the format's exact pixels.
+- `src/engine/cooperative.js`: exports yield to the browser every ~40 ms (`YIELD_BUDGET_MS`).
+- Optional parameters added: `computeTile({ aspect })`, `placeInBounds({ aspect, area, period })`,
+  `paintBorder({ periodic })`, `hitTestRegion(…, { project })`, `createResolvers({ getMotif })`.
+- Error codes: `export/*`, `pdf/*`, `render/*`, `engine/source-missing|image-decode|unsafe-image`, `keepsake/*`.
+
+**Keepsakes**
+- Format ids: `bookmark`, `postcard`, `mini-print`, `magnet`, `a5-print`, `a4-print` (paper), and `wallpaper`,
+  `social-card`, `story` (screen). `KEEPSAKE_FORMAT_GROUPS` groups them `paper` / `screen`.
+- Print sizes are 300 dpi with 3 mm bleed.
+- Template ids: `heirloom`, `plate`, `archive`, `pair`; every format offers all four.
+- Grounds: `paper`, `stone`, `charcoal`; slots marked `'choice'` follow `options.background`.
+  `getTemplateNeeds` and `getKeepsakeGroundChoices` decide which pickers show.
+- The signature line is `BRAND.keepsakeSignature`.
+
+**Components**
+- UI kit: `Z_LAYERS` (base 0 · raised 10 · sticky 20 · floating 30 · overlay 50 · toast 70 · tooltip 80; the
+  welcome door is `z-[100]`), `UIProviders`, `ConfirmProvider`, data-driven `Tabs`.
+- Canvas: `DesignCanvas({ className, insets, children })`, `useCanvasApi()`, `SOURCE_MIME`
+  `'application/x-hues-source'`.
+- Previews: `ProjectPreview` (blob URL), `GarmentPreview` (SVG data URL).
+- `<Inspector />` needs its parent to set a height.
+- `ExportStudio({ open, onClose, initialTab })`: multi-file downloads come as one ZIP.
+- Site: `BrandMark({ variant: 'color'|'mono' })`, `SitePage`, `useNewProject`.
+
+**Storage**
+- IndexedDB databases: `hues-projects`, `hues-collections`, `hues-assets`, `hues-saved-motifs`,
+  `hues-thumbnails`.
+- localStorage `hues:*` keys (`STORAGE_KEYS`), and sessionStorage `hues:welcomed`.
+- No network requests.

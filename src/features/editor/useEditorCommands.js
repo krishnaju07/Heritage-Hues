@@ -22,9 +22,10 @@ function selectedMotifIds() {
  * @param {(tab?: 'keepsakes'|'files') => void} ui.openExport
  * @param {() => void} ui.toggleShortcuts
  * @param {() => Promise<void>} ui.saveNow
+ * @param {boolean} [ui.frameMode]  keepsake frames show their front only: no flip
  * @returns {Record<string, () => boolean>}
  */
-export function useEditorCommands({ openExport, toggleShortcuts, saveNow }) {
+export function useEditorCommands({ openExport, toggleShortcuts, saveNow, frameMode = false }) {
   const canvas = useCanvasApi();
   const toast = useToast();
 
@@ -146,7 +147,7 @@ export function useEditorCommands({ openExport, toggleShortcuts, saveNow }) {
       loupe: () => (editor().toggleLoupe(), true),
       grid: () => (editor().toggleGrid(), true),
       compare: () => (editor().toggleCompare(), true),
-      flipView: () => (editor().toggleView(), true),
+      flipView: () => (frameMode ? false : (editor().toggleView(), true)),
       zoomFit: () => (canvas.fitToScreen({ animate: true }), true),
       zoomIn: () => (canvas.zoomIn(), true),
       zoomOut: () => (canvas.zoomOut(), true),
@@ -169,5 +170,5 @@ export function useEditorCommands({ openExport, toggleShortcuts, saveNow }) {
       },
       shortcuts: () => (toggleShortcuts(), true),
     };
-  }, [canvas, openExport, saveNow, toast, toggleShortcuts]);
+  }, [canvas, openExport, saveNow, toast, toggleShortcuts, frameMode]);
 }

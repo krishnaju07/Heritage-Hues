@@ -1,20 +1,21 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Shuffle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 import { Button, IconButton } from '@/components/common';
 import { SITE_CONTAINER } from '@/components/layout/site';
 import { cn } from '@/utils';
 import { seasonLabel } from '@/features/collections/lib/looks.js';
-import { buildRemixUrl } from '../lib/studioLinks.js';
+import { buildCreateUrl } from '../lib/studioLinks.js';
 
 /**
- * "Remix a look": an editorial rail of the ten lookbook looks. Each card links to the look
- * in the lookbook and opens it in the Atelier as an editable design.
+ * "Play with the possibilities": an editorial rail of the ten lookbook looks. Each card links to
+ * the look in the lookbook, and "Make it yours" opens the keepsake flow with that look's print
+ * and colour story preselected (/create?look=0X, docs/EXPERIENCE.md §0), never garment editing.
  *
  * @param {object} props
  * @param {Array<object>} props.looks          SampleLook[]
  * @param {string} props.collectionSlug        sample collection slug, for "View in the lookbook"
- * @param {string} [props.id]                  section id (scroll target of the hero's "Remix a look")
+ * @param {string} [props.id]                  section id (scroll target of the hero's "Play with the possibilities")
  */
 export function LookRail({ looks, collectionSlug, id = 'looks' }) {
   const railRef = useRef(null);
@@ -38,14 +39,9 @@ export function LookRail({ looks, collectionSlug, id = 'looks' }) {
     >
       <div className={cn(SITE_CONTAINER, 'flex flex-wrap items-end justify-between gap-6')}>
         <div className="max-w-xl">
-          <p className="type-eyebrow text-ink-subtle">Ten looks · Hues Collection 1</p>
-          <h2 id={`${id}-title`} className="type-serif mt-3 text-title text-headline">
-            Remix a <em>look</em>
+          <h2 id={`${id}-title`} className="type-serif text-title text-headline">
+            Play with the <em className="text-primary-text">possibilities.</em>
           </h2>
-          <p className="mt-4 text-body text-ink-muted">
-            Start from a finished look: its prints, borders and colours open in the Atelier, ready
-            for you to change.
-          </p>
         </div>
         <div className="flex gap-2">
           <IconButton icon={ArrowLeft} label="Previous looks" onClick={() => scrollByCard(-1)} />
@@ -95,12 +91,12 @@ export function LookRail({ looks, collectionSlug, id = 'looks' }) {
                 <Button
                   variant="secondary"
                   size="sm"
-                  icon={Shuffle}
-                  to={buildRemixUrl(look.number)}
+                  icon={Sparkles}
+                  to={buildCreateUrl({ lookNumber: look.number })}
                   className="justify-self-start"
-                  aria-label={`Remix look ${look.number}, ${look.title}`}
+                  aria-label={`Make it yours: look ${look.number}, ${look.title}`}
                 >
-                  Remix
+                  Make it yours
                 </Button>
               </article>
             </li>

@@ -67,3 +67,17 @@ export function garmentsInUse(projects, garmentOrder) {
   const used = new Set((projects ?? []).map((p) => p.garmentId));
   return garmentOrder.filter((id) => used.has(id));
 }
+
+/**
+ * Keepsake frames ahead of garment designs, each group in its existing order (the Projects page
+ * is "Your keepsakes", docs/EXPERIENCE.md §1).
+ *
+ * @param {Array<object>} projects             ProjectMeta[]
+ * @param {(garmentId: string) => boolean} isFrameId
+ * @returns {Array<object>} a new array
+ */
+export function framesFirst(projects, isFrameId) {
+  const list = projects ?? [];
+  const frames = list.filter((p) => isFrameId(p.garmentId));
+  return frames.length ? [...frames, ...list.filter((p) => !isFrameId(p.garmentId))] : [...list];
+}

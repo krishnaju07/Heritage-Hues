@@ -40,11 +40,11 @@ function StoryButton({ story, active, onApply }) {
  * and the lookbook / dye stories. Applying a story recolours the garment:
  * the lead colour dyes the body, trims take the strongest contrast, and print
  * colours are chosen to stay legible on their cloth. One undo step.
- * @param {{ palette: string[], actions: object }} props
+ * @param {{ palette: string[], actions: object, subject?: string }} props  subject names what is recoloured
  */
 const PREVIEW_COUNT = 6;
 
-export function ColorStorySection({ palette, actions }) {
+export function ColorStorySection({ palette, actions, subject = 'garment' }) {
   const [showAll, setShowAll] = useState(false);
   const lowered = useMemo(() => palette.map((c) => c.toLowerCase()), [palette]);
   const suggestions = useMemo(() => FABRIC_SWATCHES.filter((c) => !lowered.includes(c.toLowerCase())), [lowered]);
@@ -67,7 +67,7 @@ export function ColorStorySection({ palette, actions }) {
         disabled={palette.length < 2}
         onClick={() => actions.applyColorStory(palette, 'your colour story')}
       >
-        Recolour garment with these
+        Recolour {subject} with these
       </Button>
       <div className="grid gap-1.5 border-t border-line pt-3">
         <h4 className="type-eyebrow text-ink-subtle">Colour stories</h4>

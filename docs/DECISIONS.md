@@ -51,3 +51,15 @@ Decisions taken while building, with the reason. Newest last.
 19. **Door vs frame** (client, 19 Dec 2026): the logo door opening means "everyone is welcome" and plays once on
     arrival; moving between pages uses only the doorframe ("you are in the right place, go room to room"): the next
     page is revealed through the frame opening as the frame scales past the viewport. Reduced motion: crossfade.
+20. **Minimal visitor flow; customise frames, not clothing** (client, 19 Dec 2026, 13:03): `/` becomes a minimal
+    slideshow of Print Archive swatches and lookbook looks, then the question "Want to make something of your own?",
+    then a choice of keepsake frames (bookmark, mini print, postcard, magnet, A5 print, wallpaper, social card)
+    customised with patterns, motifs, borders and colours only. Frames are GarmentDefs with `kind: 'frame'`, so
+    the tested canvas, inspector, library, undo, autosave and engine are reused in a reduced "frame mode".
+    Garment customisation stays in the code behind `FEATURES.garmentStudio = false`. Contract: docs/EXPERIENCE.md.
+21. **Client copy (13:25)**: Home keeps the editorial hero; its photo becomes an auto slideshow of all 10 looks;
+    "Remix a look" becomes "Play with the possibilities." (each look → "Make it yours" keepsake); a "Your design
+    journey starts here / What will you create?" section leads to `/create` (question + frame chooser); the frame
+    studio's left rail is the five creative building blocks (Motifs, Colour stories, Borders, Prints, Composition)
+    with the client's descriptions; every downloaded keepsake carries "The inspiration is ours. The expression is
+    yours." (`BRAND.keepsakeSignature`). Contract: docs/EXPERIENCE.md §0.

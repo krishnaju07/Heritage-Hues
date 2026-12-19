@@ -7,6 +7,7 @@ import { getGarment } from '@/assets/garments';
 import { getKeepsakeFormat, getKeepsakeTemplate, getTemplateLayout } from '@/assets/keepsakes';
 import { BRAND } from '@/config/brand.js';
 import { VIEWS } from '@/constants';
+import { normalizeSignature } from '@/engine/export/signature.js';
 import { AppError, sanitizeText, slugify } from '@/utils';
 
 export const KEEPSAKE_TIERS = Object.freeze(['digital', 'print']);
@@ -26,6 +27,8 @@ const invalid = (code, message) => new AppError(`keepsake/${code}`, message);
  * @property {'digital'|'print'} [tier]      default 'digital'
  * @property {{ title?: string, line?: string }} [text]
  * @property {{ view?: 'front'|'back', regionId?: string, slotId?: string, background?: string, tasselHole?: boolean }} [options]
+ * @property {{ text: string, mark?: object }} [signature]  closing line for downloads (BRAND.keepsakeSignature),
+ *           optionally led by the door mark (DOOR_MARK); drawn in the brand slot, on print keepsakes too
  */
 
 /**
@@ -34,6 +37,7 @@ const invalid = (code, message) => new AppError(`keepsake/${code}`, message);
  * @property {'digital'|'print'} tier
  * @property {{ title: string, line: string }} text
  * @property {{ view: 'front'|'back', regionId: string|null, slotId: string|null, background: string, tasselHole: boolean }} options
+ * @property {{ text: string, mark: object|null } | null} signature  sanitised (see engine/export/signature.js)
  */
 
 /** Minimal structural check: the project came from the store, but keepsakes must never throw mid-render. */
@@ -131,6 +135,7 @@ export function normalizeKeepsakeRequest(request) {
     tier,
     text: normalizeKeepsakeText(request.text),
     options: normalizeKeepsakeOptions(request.options, { project, garment, template }),
+    signature: normalizeSignature(request.signature),
   };
 }
 

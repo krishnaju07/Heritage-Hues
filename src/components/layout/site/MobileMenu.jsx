@@ -6,6 +6,7 @@ import { Button, IconButton, SegmentedControl } from '@/components/common';
 import { useDismissableLayer, useFocusTrap, useScrollLock } from '@/hooks';
 import { BRAND } from '@/config/brand.js';
 import { SiteNavLinks } from './SiteNavLinks.jsx';
+import { CREATE_PATH } from './siteNav.js';
 import { useResolvedTheme } from './useResolvedTheme.js';
 
 const THEME_OPTIONS = [
@@ -90,9 +91,21 @@ export function MobileMenu({ onStartDesigning }) {
                   onStartDesigning();
                 }}
               >
-                Start designing
+                Start creating
               </Button>
-            ) : null}
+            ) : (
+              <Button
+                variant="primary"
+                fullWidth
+                className="mt-10"
+                size="lg"
+                iconRight={ArrowRight}
+                to={CREATE_PATH}
+                onClick={close}
+              >
+                Start creating
+              </Button>
+            )}
           </motion.div>
         ) : null}
       </AnimatePresence>

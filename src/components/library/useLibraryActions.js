@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { getBorderMeta, getGarment, getRegionMeta } from '@/assets/garments';
+import { getBorderMeta, getGarment, getRegionMeta, isFrame } from '@/assets/garments';
 import { useConfirm, useToast } from '@/components/common';
 import { CAPS, LIMITS } from '@/constants';
 import { getSilhouetteBounds } from '@/engine/garment';
@@ -49,7 +49,9 @@ export function useLibraryActions() {
         );
         return false;
       }
-      const bounds = getSilhouetteBounds(garment, view);
+      // A keepsake frame takes the motif in its middle; a garment on its chest line.
+      const frame = isFrame(garment) && garment.bounds;
+      const bounds = frame ? garment.bounds : getSilhouetteBounds(garment, view);
       const aspect = getSourceAspect(source, resolvers) || 1;
       const long = LIMITS.motifSize.default;
       const width = aspect >= 1 ? long : long * aspect;
@@ -59,7 +61,7 @@ export function useLibraryActions() {
         ...(colors ? { colors } : {}),
         ...(name ? { name } : {}),
         x: bounds.x + bounds.width / 2,
-        y: bounds.y + bounds.height * CHEST_LINE,
+        y: bounds.y + bounds.height * (frame ? 0.5 : CHEST_LINE),
         width,
         height,
       });

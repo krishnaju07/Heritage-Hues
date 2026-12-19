@@ -154,6 +154,7 @@ for (let run = 1; run <= runs; run += 1) {
       longTasksOver200: longTasks.filter((d) => d > 200).length,
       maxHeartbeatGapMs: maxBeatGap,
       labels: [...new Set(events.map((e) => e.label.replace(/\d+/g, '#')))].slice(0, 30),
+      timeline: events.map((e, i) => `${(e.t - (events[i - 1]?.t ?? 0)).toFixed(0)}ms → ${e.label}`),
     };
   }, spec);
   const memory = await sampler.stop();
@@ -165,6 +166,8 @@ for (let run = 1; run <= runs; run += 1) {
   console.log(`  main thread       longest task ${result.longestTaskMs.toFixed(0)} ms · ${result.longTaskMs.toFixed(0)} ms in long tasks · ${result.longTasksOver200} tasks > 200 ms · heartbeat gap ${result.maxHeartbeatGapMs.toFixed(0)} ms`);
   if (memory) console.log(`  memory            peak ${mb(memory.peak)} (baseline ${mb(memory.baseline)}, +${mb(memory.peak - memory.baseline)}, ${memory.samples} samples)`);
   console.log(`  step labels       ${result.labels.join(' | ')}`);
+  if (process.argv.includes('--timeline')) console.log(`  timeline (time before each step)
+    ${result.timeline.join('\n    ')}`);
 }
 if (errors.length) console.log(`page errors:\n${[...new Set(errors)].join('\n')}`);
 await browser.close();

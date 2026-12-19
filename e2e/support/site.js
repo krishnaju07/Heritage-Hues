@@ -38,7 +38,8 @@ export async function expectNoHorizontalOverflow(page) {
           const clipped = (el) => {
             for (let node = el.parentElement; node; node = node.parentElement) {
               const { overflowX } = getComputedStyle(node);
-              if (overflowX !== 'visible') return node !== document.body && node !== document.documentElement;
+              if (overflowX !== 'visible')
+                return node !== document.body && node !== document.documentElement;
             }
             return false;
           };

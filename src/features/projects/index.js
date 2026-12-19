@@ -5,6 +5,7 @@ export { SitePage } from './SitePage.jsx';
 export { ProjectTile } from './projects/ProjectTile.jsx';
 export { SavedProjectPreview } from './projects/SavedProjectPreview.jsx';
 export {
+  buildCreateUrl,
   buildExtraUrl,
   buildNewDesignUrl,
   buildProjectUrl,

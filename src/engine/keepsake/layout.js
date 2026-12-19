@@ -79,9 +79,12 @@ export function resolveFontPx(slot, short, pxPerMm) {
   return px;
 }
 
-/** Whether a slot is drawn for this format, tier and options. */
-export function isSlotIncluded(slot, { format, tier, options }) {
-  if (slot.type === 'brandMark') return tier === 'digital';
+/**
+ * Whether a slot is drawn for this format, tier and options. The brand slot is digital only, unless the
+ * keepsake is signed: then it carries the signature line on print keepsakes too.
+ */
+export function isSlotIncluded(slot, { format, tier, options, signed = false }) {
+  if (slot.type === 'brandMark') return tier === 'digital' || signed;
   if (slot.type === 'tasselHole') return Boolean(format.features?.tasselHole) && options?.tasselHole !== false;
   return true;
 }
@@ -104,10 +107,11 @@ export function isSlotIncluded(slot, { format, tier, options }) {
  * Resolve a template layout for a format at a canvas size.
  * @param {object} format   KeepsakeFormat
  * @param {object} template KeepsakeTemplate
- * @param {{ width?: number, height?: number, tier?: 'digital'|'print', options?: { background?: string, tasselHole?: boolean } }} [params]
+ * @param {{ width?: number, height?: number, tier?: 'digital'|'print', options?: { background?: string, tasselHole?: boolean },
+ *   signed?: boolean }} [params]  signed: the request carries a signature (keeps the brand slot on print)
  * @returns {ResolvedLayout}
  */
-export function resolveKeepsakeLayout(format, template, { width, height, tier = 'digital', options = {} } = {}) {
+export function resolveKeepsakeLayout(format, template, { width, height, tier = 'digital', options = {}, signed = false } = {}) {
   const slotsSpec = getTemplateLayout(template, format);
   if (!slotsSpec) throw new AppError('keepsake/no-layout', `${template?.name ?? 'This template'} is not available for ${format?.name ?? 'this format'}.`);
 
@@ -132,7 +136,7 @@ export function resolveKeepsakeLayout(format, template, { width, height, tier = 
   const toneOf = (tone) => (tone === 'auto' || !tone ? backgroundGround : groundOf(tone));
 
   const slots = slotsSpec
-    .filter((slot) => isSlotIncluded(slot, { format, tier, options }))
+    .filter((slot) => isSlotIncluded(slot, { format, tier, options, signed }))
     .map((slot, index) => ({
       ...slot,
       index,

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { filterProjects, garmentsInUse, recentProjects, sortProjects } from './projectList.js';
+import {
+  filterProjects,
+  framesFirst,
+  garmentsInUse,
+  recentProjects,
+  sortProjects,
+} from './projectList.js';
 
 const projects = [
   {
@@ -85,5 +91,19 @@ describe('recentProjects and garmentsInUse', () => {
       'kurta',
       'blouse',
     ]);
+  });
+});
+
+describe('framesFirst', () => {
+  it('puts keepsake frames first and keeps each group in order', () => {
+    const list = [
+      { id: 'a', garmentId: 'kurta' },
+      { id: 'b', garmentId: 'frame-bookmark' },
+      { id: 'c', garmentId: 'saree' },
+      { id: 'd', garmentId: 'frame-postcard' },
+    ];
+    const isFrameId = (id) => id.startsWith('frame-');
+    expect(framesFirst(list, isFrameId).map((p) => p.id)).toEqual(['b', 'd', 'a', 'c']);
+    expect(framesFirst(null, isFrameId)).toEqual([]);
   });
 });

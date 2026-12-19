@@ -1,6 +1,7 @@
-import { SquareArrowOutUpRight } from 'lucide-react';
+import { Sparkles, SquareArrowOutUpRight } from 'lucide-react';
 import { Button } from '@/components/common';
-import { buildExtraUrl } from '@/features/projects';
+import { buildCreateUrl, buildExtraUrl } from '@/features/projects';
+import { FEATURES } from '@/config/brand.js';
 import { getGarment } from '@/assets/garments';
 
 /**
@@ -26,8 +27,10 @@ export function StudioExtrasSection({ extras, studio = 'Atelier' }) {
             Beyond the ten <em>looks</em>
           </h2>
           <p className="mt-4 max-w-sm text-body text-ink-muted">
-            Two prints from the archive, continued onto drapes the collection does not show. Open
-            either in the {studio} as a design of your own.
+            Two prints from the archive, continued onto drapes the collection does not show.
+            {FEATURES.garmentStudio
+              ? ` Open either in the ${studio} as a design of your own.`
+              : ' Make a keepsake with either print.'}
           </p>
         </header>
         <ul className="grid content-start md:col-span-8">
@@ -54,14 +57,25 @@ export function StudioExtrasSection({ extras, studio = 'Atelier' }) {
                   </p>
                   <h3 className="type-serif text-heading">{extra.title}</h3>
                   <p className="max-w-prose text-body text-ink-muted">{extra.description}</p>
-                  <Button
-                    className="mt-2 justify-self-start"
-                    icon={SquareArrowOutUpRight}
-                    to={buildExtraUrl(extra.id)}
-                    aria-label={`Open ${extra.title} in the ${studio}`}
-                  >
-                    Open in the {studio}
-                  </Button>
+                  {FEATURES.garmentStudio ? (
+                    <Button
+                      className="mt-2 justify-self-start"
+                      icon={SquareArrowOutUpRight}
+                      to={buildExtraUrl(extra.id)}
+                      aria-label={`Open ${extra.title} in the ${studio}`}
+                    >
+                      Open in the {studio}
+                    </Button>
+                  ) : (
+                    <Button
+                      className="mt-2 justify-self-start"
+                      icon={Sparkles}
+                      to={buildCreateUrl({ printId: extra.remix.printPresetId })}
+                      aria-label={`Make it yours: ${extra.title}`}
+                    >
+                      Make it yours
+                    </Button>
+                  )}
                 </div>
               </li>
             );

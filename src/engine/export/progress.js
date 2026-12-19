@@ -41,6 +41,7 @@ export function createProgress(onProgress, signal, total) {
     async step(label) {
       throwIfAborted(signal);
       report(label);
+      throwIfAborted(signal);
       await scheduler.checkpoint(null);
     },
     /** Always yield once (before a long single call, so the last progress shows first). */

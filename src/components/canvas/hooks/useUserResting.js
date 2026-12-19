@@ -11,7 +11,7 @@ const RELEASE_EVENTS = ['pointerup', 'pointercancel'];
  * @returns {(quietMs: number) => boolean} stable for the component's lifetime
  */
 export function useUserResting() {
-  const lastInputRef = useRef(0);
+  const lastInputRef = useRef(-Infinity); // no input yet counts as rest
   const heldRef = useRef(new Set());
 
   useEffect(() => {

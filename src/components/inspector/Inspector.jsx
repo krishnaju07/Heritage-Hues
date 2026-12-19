@@ -1,9 +1,11 @@
 import { useId } from 'react';
+import { isFrame } from '@/assets/garments';
 import { Skeleton, Tabs } from '@/components/common';
 import { getBorderStyle, getMotifsByIds, getRegionStyle } from '@/model';
 import { useEditorStore } from '@/stores';
 import { cn } from '@/utils';
 import { BorderPanel } from './border/BorderPanel.jsx';
+import { FramePanel } from './frame/FramePanel.jsx';
 import { GarmentPanel } from './garment/GarmentPanel.jsx';
 import { useGesture } from './hooks/useGesture.js';
 import { useInspectorActions } from './hooks/useInspectorActions.js';
@@ -29,6 +31,8 @@ function PropertiesPanel({ ctx, actions, gesture }) {
   if (selection.type === 'motifs' && getMotifsByIds(project, ctx.view, selection.ids).length > 0) {
     return <MotifPanel ctx={ctx} ids={selection.ids} actions={actions} gesture={gesture} />;
   }
+  // Keepsake frames (docs/EXPERIENCE.md §3): no realism, fabric, stage or garment switching.
+  if (isFrame(ctx.garment)) return <FramePanel ctx={ctx} actions={actions} />;
   return <GarmentPanel ctx={ctx} actions={actions} gesture={gesture} />;
 }
 

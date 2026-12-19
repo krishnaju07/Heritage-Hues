@@ -12,7 +12,10 @@ async function designAction(page, designName, item) {
   await page.getByRole('menuitem', { name: item }).click();
 }
 
-test('projects: search, rename, duplicate and delete with confirmation', async ({ page, consoleErrors }) => {
+test('projects: search, rename, duplicate and delete with confirmation', async ({
+  page,
+  consoleErrors,
+}) => {
   await skipTourWhenShown(page);
 
   await test.step('make two designs in the Atelier', async () => {

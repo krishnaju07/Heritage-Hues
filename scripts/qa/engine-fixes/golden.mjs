@@ -81,7 +81,7 @@ for (const c of CASES) {
     if (spec.kind === 'image') {
       const garment = getGarment(spec.garment);
       const viewId = spec.motifView ?? 'front';
-      const project = kit.withSampleMotifs(kit.labProject(garment), garment, viewId);
+      const project = { ...kit.withSampleMotifs(kit.labProject(garment), garment, viewId), id: 'prj_golden01' };
       const request = { ...spec.request, project, garment };
       if (spec.tile) {
         for (const region of garment.views.front.regions) {
@@ -105,7 +105,8 @@ for (const c of CASES) {
       const results = await exp.exportPresentation({ collection: { name: 'Golden', subtitle: 'Parity' }, looks, scale: spec.scale, resolvers });
       for (const [i, r] of results.entries()) out.push({ name: `${spec.id}-${i}.png`, width: r.width, height: r.height, data: await toB64(r.blob) });
     } else {
-      const project = model.createProjectFromSampleLook(lookbook.getSampleLook('01'));
+      // Keepsake grounds are seeded from the project id: pin it so runs are comparable.
+      const project = { ...model.createProjectFromSampleLook(lookbook.getSampleLook('01')), id: 'prj_golden01' };
       const result = await keepsake.exportKeepsake(
         { format: spec.format, template: spec.template, project, tier: spec.tier, text: { line: 'Designed by Golden' } },
         { resolvers: motif.createResolvers() },

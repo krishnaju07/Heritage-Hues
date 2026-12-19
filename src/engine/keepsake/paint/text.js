@@ -5,6 +5,7 @@
  */
 import { getKeepsakeGround } from '@/assets/keepsakes';
 import { BRAND } from '@/config/brand.js';
+import { measureSignature, paintSignatureLine } from '@/engine/export/signature.js';
 
 export const KEEPSAKE_FONTS = Object.freeze({
   serif: '"Playfair Display Variable", "Playfair Display", Georgia, serif',
@@ -269,7 +270,76 @@ export function paintParagraphSlot(ctx, slot, text) {
  * The digital-tier lockup: "Heritage Hues · NILAYA CREATIVE" (inline) or the
  * two names stacked. Scales down to fit its box.
  */
-export function paintBrandMark(ctx, slot) {
+/** Width of the inline lockup ("Heritage Hues • NILAYA CREATIVE") at a size, as paintLockup lays it out. */
+function inlineLockupWidth(ctx, slot, px) {
+  ctx.save();
+  const product = measureLine(ctx, BRAND.product, applyFont(ctx, { font: 'serif', weight: 500, tracking: 0 }, px * 1.3));
+  const umbrella = measureLine(ctx, BRAND.umbrella.toLocaleUpperCase('en'), applyFont(ctx, { font: 'sans', weight: 600, tracking: slot.tracking ?? 0.2 }, px));
+  ctx.restore();
+  return product + umbrella + px * 0.9 * 2 + px * 0.3;
+}
+
+/**
+ * The brand slot. With a signature (downloads), the closing line is set in Playfair italic beside the
+ * lockup (one line when the slot is wide enough, above it otherwise); print keepsakes, which carry no
+ * lockup, get the signature line alone. Without a signature the slot is exactly the lockup.
+ * @param {{ signature?: { text: string, mark: object|null } | null, tier?: 'digital'|'print' }} [extras]
+ */
+export function paintBrandMark(ctx, slot, { signature = null, tier = 'digital' } = {}) {
+  if (!signature) {
+    paintLockup(ctx, slot);
+    return;
+  }
+  if (slot.fontPx <= 0) return;
+  const ground = groundOf(slot);
+  const style = { ink: ground.ink, markColors: { frame: ground.ink } };
+  const { box } = slot;
+  const align = slot.align ?? 'left';
+  const base = slot.fontPx;
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  if (tier === 'print') {
+    const px = Math.min(base * 1.15, box.height / 1.4);
+    paintSignatureLine(ctx, signature, box, { ...style, px, markSize: px * 1.2, align });
+    ctx.restore();
+    return;
+  }
+  if (slot.layout === 'stacked') {
+    const top = { x: box.x, y: box.y, width: box.width, height: box.height * 0.3 };
+    const rest = { x: box.x, y: box.y + top.height, width: box.width, height: box.height - top.height };
+    const px = Math.min(base * 1.05, top.height / 1.35);
+    paintSignatureLine(ctx, signature, top, { ...style, px, markSize: px * 1.2, align });
+    ctx.restore();
+    paintLockup(ctx, { ...slot, box: rest });
+    return;
+  }
+  const sigPx = base * 1.1;
+  const sigWidth = measureSignature(ctx, signature, sigPx, sigPx * 1.2).width;
+  const lockWidth = inlineLockupWidth(ctx, slot, base);
+  const sep = base * 1.6;
+  const total = sigWidth + sep + lockWidth;
+  const twoRows = total > box.width && box.height >= base * 2.6;
+  if (twoRows) {
+    const top = { x: box.x, y: box.y, width: box.width, height: box.height * 0.48 };
+    const rest = { x: box.x, y: box.y + top.height, width: box.width, height: box.height - top.height };
+    const px = Math.min(sigPx, top.height / 1.35);
+    paintSignatureLine(ctx, signature, top, { ...style, px, markSize: px * 1.2, align });
+    ctx.restore();
+    paintLockup(ctx, { ...slot, box: rest, fontPx: Math.min(base, rest.height / 1.45) });
+    return;
+  }
+  // One line: the signature, a little air, then the lockup (shrunk together when the slot is narrow).
+  const k = Math.min(1, box.width / total);
+  const width = total * k;
+  const left = align === 'right' ? box.x + box.width - width : align === 'center' ? box.x + (box.width - width) / 2 : box.x;
+  const drawn = paintSignatureLine(ctx, signature, { x: left, y: box.y, width: sigWidth * k, height: box.height }, { ...style, px: sigPx * k, markSize: sigPx * k * 1.2, align: 'left' });
+  ctx.restore();
+  const lockBox = { x: drawn.x + drawn.width + sep * k, y: box.y, width: Math.max(1, left + width - (drawn.x + drawn.width + sep * k)) + 0.5, height: box.height };
+  paintLockup(ctx, { ...slot, box: lockBox, fontPx: base * k, align: 'left' });
+}
+
+/** The Heritage Hues · NILAYA CREATIVE lockup in a slot (inline or stacked). */
+function paintLockup(ctx, slot) {
   if (slot.fontPx <= 0) return;
   const ground = groundOf(slot);
   const product = BRAND.product;

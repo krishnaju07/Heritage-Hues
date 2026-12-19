@@ -16,10 +16,22 @@ const GROUP_ENDS = new Set(['garments', 'geometric', 'textures']);
  * @param {boolean} props.panelOpen      library panel visible
  * @param {(tabId: string) => void} props.onSelect
  * @param {string} [props.panelId]       id of the library panel (aria-controls)
+ * @param {ReadonlyArray<{ id: string, label: string, icon: import('react').ComponentType<any> }>} [props.tabs]
+ *   rail sections (default LIBRARY_TABS; the frame studio passes its building blocks)
+ * @param {ReadonlySet<string>} [props.groupEnds] tab ids followed by a hairline separator
  * @param {import('react').ReactNode} [props.footer]  extra rail buttons (bottom)
  * @param {string} [props.className]
  */
-export function LibraryRail({ activeTab, panelOpen, onSelect, panelId, footer, className }) {
+export function LibraryRail({
+  activeTab,
+  panelOpen,
+  onSelect,
+  panelId,
+  footer,
+  className,
+  tabs = LIBRARY_TABS,
+  groupEnds = GROUP_ENDS,
+}) {
   const listRef = useRef(null);
 
   const onKeyDown = (event) => {
@@ -45,20 +57,21 @@ export function LibraryRail({ activeTab, panelOpen, onSelect, panelId, footer, c
       )}
     >
       <ul ref={listRef} className="flex flex-col items-center gap-1" onKeyDown={onKeyDown}>
-        {LIBRARY_TABS.map(({ id, label, icon: Icon }) => {
+        {tabs.map(({ id, label, icon: Icon }) => {
           const pressed = panelOpen && activeTab === id;
           return (
             <li
               key={id}
               className={cn(
                 'flex flex-col items-center',
-                GROUP_ENDS.has(id) && 'mb-1 border-b border-line pb-2',
+                groupEnds.has(id) && 'mb-1 border-b border-line pb-2',
               )}
             >
               <Tooltip content={label} side="right" describe={false}>
                 <button
                   type="button"
                   data-rail-tab={id}
+                  data-coach={`rail-${id}`}
                   aria-label={label}
                   aria-pressed={pressed}
                   aria-controls={panelOpen ? panelId : undefined}

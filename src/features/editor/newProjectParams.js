@@ -3,8 +3,9 @@ import { CAPS } from '@/constants';
 import { isValidId, sanitizeText } from '@/utils';
 
 /*
- * /studio/new?garment=&collection=&name=&remix=<look number>&extra=<id>
- * Everything in the query string is untrusted: it arrives from links people
+ * /studio/new?garment=&collection=&name=&remix=<look number>&extra=<id>&look=&print=
+ * `look` and `print` dress a new keepsake frame (docs/EXPERIENCE.md §0): the
+ * look's colour story and main print, or one print preset. Everything in the query string is untrusted: it arrives from links people
  * share. This parser turns it into one validated intent (or a friendly error)
  * before anything touches the stores.
  */
@@ -18,6 +19,8 @@ const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
  * @property {string} garmentId
  * @property {string|null} collectionId
  * @property {string} name   sanitised; '' means "use the garment's name"
+ * @property {string} [lookNumber]      two digits: dress it in that look's colour story and print
+ * @property {string} [printPresetId]   print preset for the main region (wins over the look's print)
  */
 /**
  * @typedef {object} NewProjectIntentRemix
@@ -55,11 +58,18 @@ function fail(code, title, message) {
  * @param {readonly string[]} context.garmentIds    ids of the garments that exist
  * @param {readonly string[]} [context.lookNumbers] sample look numbers that can be remixed ('01'…)
  * @param {readonly string[]} [context.extraIds]    studio extras that can be opened
+ * @param {readonly string[]} [context.printPresetIds] print presets ?print may name
  * @param {string} [context.fallbackGarmentId]      used when ?garment is absent
  * @returns {{ ok: true, intent: NewProjectIntent } | { ok: false, error: NewProjectError }}
  */
 export function parseNewProjectParams(params, context) {
-  const { garmentIds = [], lookNumbers = [], extraIds = [], fallbackGarmentId } = context ?? {};
+  const {
+    garmentIds = [],
+    lookNumbers = [],
+    extraIds = [],
+    printPresetIds = [],
+    fallbackGarmentId,
+  } = context ?? {};
   const get = (key) => {
     const value = params?.get?.(key);
     return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
@@ -112,5 +122,20 @@ export function parseNewProjectParams(params, context) {
     );
   }
 
-  return { ok: true, intent: { kind: 'garment', garmentId, collectionId, name } };
+  // Dressing hints are optional: an unknown look or print still opens the garment, undressed.
+  const lookNumber = normalizeLookNumber(get('look'));
+  const rawPrint = get('print')?.toLowerCase() ?? null;
+  const printPresetId =
+    rawPrint && SLUG_PATTERN.test(rawPrint) && printPresetIds.includes(rawPrint) ? rawPrint : null;
+  return {
+    ok: true,
+    intent: {
+      kind: 'garment',
+      garmentId,
+      collectionId,
+      name,
+      ...(lookNumber && lookNumbers.includes(lookNumber) ? { lookNumber } : {}),
+      ...(printPresetId ? { printPresetId } : {}),
+    },
+  };
 }

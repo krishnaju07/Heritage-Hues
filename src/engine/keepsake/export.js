@@ -65,7 +65,7 @@ export async function exportKeepsake(request, { resolvers, onProgress, signal } 
   const print = req.tier === 'print';
   const res = resolvers ?? createResolvers();
   // Every step is known up front: preparing, each garment plate's render units, each slot, saving (+ PDF).
-  const layout = resolveKeepsakeLayout(req.format, req.template, { ...size, tier: req.tier, options: req.options });
+  const layout = resolveKeepsakeLayout(req.format, req.template, { ...size, tier: req.tier, options: req.options, signed: Boolean(req.signature) });
   const plan = planKeepsakeAssets(layout, resolveKeepsakeContent({ ...req, resolvers: res }), req, res);
   const plateSteps = [...plan.garments.keys()].reduce((sum, view) => sum + countRenderSteps(req.project, req.garment, view), 0);
   const total = 1 + plateSteps + paintedSlots(layout).length + 1 + (print ? 1 : 0);

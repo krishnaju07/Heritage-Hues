@@ -1,9 +1,9 @@
-import { useMemo } from 'react';
-import { useParams } from 'react-router-dom';
-import { getGarment } from '@/assets/garments';
+import { useCallback, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { getGarment, isFrame } from '@/assets/garments';
 import { StudioTopBar } from '@/components/layout/studio';
 import { UPLOAD_ACCEPT, useLibraryUploads } from '@/components/library';
-import { ExportStudio } from '@/features/export';
+import { ExportStudio, KeepItDialog } from '@/features/export';
 import { NewProjectDialog } from '@/features/projects';
 import { useFileDrop } from '@/hooks';
 import { projectActions, useEditorStore, useProjectStore } from '@/stores';
@@ -12,6 +12,7 @@ import { EditorLoadError } from './EditorLoadError.jsx';
 import { EditorSkeleton } from './EditorSkeleton.jsx';
 import { EditorUiProvider, useEditorUi } from './EditorUiContext.jsx';
 import { FileDropOverlay } from './FileDropOverlay.jsx';
+import { FRAME_COACH_STEPS, FRAME_ONBOARDING_KEY } from './onboarding.js';
 import { PhoneStudio } from './PhoneStudio.jsx';
 import { PresentMode } from './present/PresentMode.jsx';
 import { PreviewBar } from './PreviewBar.jsx';
@@ -67,14 +68,24 @@ function Studio({ session }) {
   const setMode = useEditorStore((s) => s.setMode);
   const project = useProjectStore((s) => s.project);
   const garment = getGarment(project?.garmentId);
+  // Keepsake frames (docs/EXPERIENCE.md §3): the same studio, reduced to the building blocks.
+  const frameMode = isFrame(garment);
   const ui = useEditorUi();
+  const navigate = useNavigate();
+  const [keepItOpen, setKeepItOpen] = useState(false);
+  const openKeepIt = useCallback(() => setKeepItOpen(true), []);
   const commands = useEditorCommands({
-    openExport: ui.openExport,
+    openExport: frameMode ? openKeepIt : ui.openExport,
     toggleShortcuts: ui.toggleShortcuts,
     saveNow: session.saveNow,
+    frameMode,
   });
   useEditorShortcuts(commands, mode);
-  const onboarding = useOnboarding({ ready: mode === 'edit' && !ui.anyDialogOpen });
+  const dialogOpen = ui.anyDialogOpen || keepItOpen;
+  const onboarding = useOnboarding({
+    ready: mode === 'edit' && !dialogOpen,
+    ...(frameMode ? { steps: FRAME_COACH_STEPS, storageKey: FRAME_ONBOARDING_KEY } : {}),
+  });
   const drop = useStudioFileDrop();
   const chrome = mode === 'edit';
 
@@ -90,20 +101,22 @@ function Studio({ session }) {
           layout={layout}
           onRename={(name) => projectActions.renameProject(name)}
           onExport={() => ui.openExport('keepsakes')}
-          onNewProject={ui.openNewProject}
+          onNewProject={frameMode ? () => navigate('/create?step=choose') : ui.openNewProject}
           onShortcuts={ui.openShortcuts}
           onPreview={() => setMode('preview')}
           onPresent={() => setMode('present')}
           onRetrySave={commands.save}
           persistent={session.persistent}
           shortcuts={TOP_BAR_SHORTCUTS}
+          frameMode={frameMode}
+          onKeepIt={openKeepIt}
         />
       ) : null}
 
       {layout === 'phone' ? (
-        <PhoneStudio chrome={chrome} />
+        <PhoneStudio chrome={chrome} frameMode={frameMode} />
       ) : (
-        <StudioWorkspace layout={layout} chrome={chrome} />
+        <StudioWorkspace layout={layout} chrome={chrome} frameMode={frameMode} />
       )}
 
       {mode === 'preview' ? (
@@ -118,6 +131,7 @@ function Studio({ session }) {
         onClose={ui.closeExport}
         initialTab={ui.exportDialog.tab}
       />
+      {frameMode ? <KeepItDialog open={keepItOpen} onClose={() => setKeepItOpen(false)} /> : null}
       <NewProjectDialog
         open={ui.newProjectOpen}
         onClose={ui.closeNewProject}
@@ -129,7 +143,7 @@ function Studio({ session }) {
         onClose={ui.closeShortcuts}
         onStartTour={onboarding.restart}
       />
-      {!ui.anyDialogOpen && chrome ? <CoachMarks onboarding={onboarding} /> : null}
+      {!dialogOpen && chrome ? <CoachMarks onboarding={onboarding} /> : null}
       <FileDropOverlay visible={drop.isOver} />
     </div>
   );

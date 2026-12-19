@@ -11,6 +11,8 @@ export const BRAND = Object.freeze({
   lookbook: 'Hues Collection 1',
   lookbookTitle: 'Where Ajrakh Meets Kalamkari',
   designer: 'Rupa V',
+  /** Printed on every downloaded keepsake and shown when downloading (client copy). */
+  keepsakeSignature: 'The inspiration is ours. The expression is yours.',
 });
 
 /** Full page-title suffix, e.g. "Collections — Heritage Hues by Nilaya Creative". */
@@ -22,6 +24,8 @@ export const TITLE_SUFFIX = `${BRAND.product} ${BRAND.lockup}`;
  * switched off until a payment provider is chosen; there is no email gate.
  */
 export const FEATURES = Object.freeze({
+  /** Visitors customise keepsake frames, not garments (docs/EXPERIENCE.md). */
+  garmentStudio: false,
   emailGate: false,
   printReadyKeepsakes: false,
   payments: false,

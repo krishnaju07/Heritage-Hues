@@ -61,6 +61,7 @@ function Plate({ project, slide, garmentName, background, frameWidth }) {
           <ProjectPreview
             project={project}
             view={viewId}
+            stage="design"
             width={frameWidth}
             alt={`${project.name}: ${garmentName}, ${viewId} view`}
             className="aspect-[4/5] h-full max-h-full w-auto max-w-full"

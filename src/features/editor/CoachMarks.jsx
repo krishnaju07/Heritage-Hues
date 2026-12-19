@@ -69,6 +69,14 @@ export function CoachMarks({ onboarding }) {
     if (!getLibraryTab(editor.libraryTab).category) editor.setLibraryTab('ajrakh');
   }, [active, step]);
 
+  // Frame building blocks: each step opens its block, docked beside the rail when there is one.
+  useEffect(() => {
+    if (!active || !step?.libraryTab) return;
+    const editor = useEditorStore.getState();
+    editor.setLibraryTab(step.libraryTab);
+    if (findCoachTarget(step.target)) editor.setPanel('library', true);
+  }, [active, step]);
+
   if (!active || !step || typeof document === 'undefined') return null;
 
   const viewport = { width: window.innerWidth, height: window.innerHeight };

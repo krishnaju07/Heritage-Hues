@@ -10,6 +10,10 @@
  * A view may list several border entries with the same slot id (left and right
  * cuffs, both capes, each kali seam): every entry is a separate band painted
  * with that slot's one BorderStyle.
+ *
+ * Keepsake frames (docs/EXPERIENCE.md §2) live in ./frames: getGarment resolves
+ * their ids too, but GARMENTS stays garments only so garment pickers never list
+ * a frame. Use isFrame(def) to tell them apart.
  */
 import { blazer } from './blazer.js';
 import { blouse } from './blouse.js';
@@ -21,6 +25,7 @@ import { lehenga } from './lehenga.js';
 import { maxiDress } from './maxiDress.js';
 import { saree } from './saree.js';
 import { shirt } from './shirt.js';
+import { getFrame } from './frames/index.js';
 
 /** Display order of the garment picker. */
 export const GARMENTS = Object.freeze([
@@ -41,11 +46,12 @@ export const GARMENT_IDS = Object.freeze(GARMENTS.map((g) => g.id));
 const BY_ID = new Map(GARMENTS.map((g) => [g.id, g]));
 
 /**
+ * A garment or a keepsake frame by id.
  * @param {unknown} id
  * @returns {object|null} GarmentDef
  */
 export function getGarment(id) {
-  return typeof id === 'string' ? (BY_ID.get(id) ?? null) : null;
+  return typeof id === 'string' ? (BY_ID.get(id) ?? getFrame(id)) : null;
 }
 
 const resolve = (garmentOrId) =>
@@ -94,3 +100,4 @@ export function getViewBorders(garment, viewId, slotId) {
 }
 
 export { buildGarmentPreviewSvg, PREVIEW_TONES } from './preview.js';
+export { FRAMES, FRAME_IDS, isFrame } from './frames/index.js';

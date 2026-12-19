@@ -9,6 +9,7 @@
  *     [--scroll=1200]   scroll the leaving page this far before each click
  *     [--slow=1]        slow the page clock (performance.now and animation frames) this many
  *                       times, so screenshots can catch the middle of the 0.7 s animation
+ *     [--scrollbars]    show classic scrollbars (headless Chrome hides them by default)
  *
  * Prints one JSON summary per hop. Seeds one collection with two looks through the app's own
  * model and repositories (fresh browser context, so nothing is left behind).
@@ -33,9 +34,14 @@ const height = Number(flag('h', mobile ? 844 : 900));
 const scrollBefore = Number(flag('scroll', 1200));
 const origin = 'http://localhost:5173';
 const slow = Math.max(1, Number(flag('slow', 1)));
-const tag = `${width}${dark ? 'd' : ''}${slow > 1 ? `-x${slow}` : ''}`;
+const scrollbars = rest.includes('--scrollbars');
+const tag = `${width}${dark ? 'd' : ''}${slow > 1 ? `-x${slow}` : ''}${scrollbars ? '-sb' : ''}`;
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({
+  channel: 'chrome',
+  headless: true,
+  ...(scrollbars ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {}),
+});
 const context = await browser.newContext({
   viewport: { width, height },
   deviceScaleFactor: 1,
@@ -47,19 +53,28 @@ await context.addInitScript((isDark) => {
   window.localStorage.setItem('hues:theme', isDark ? 'dark' : 'light');
   window.sessionStorage.setItem('hues:welcomed', '1');
 }, dark);
-// Slow motion for QA only: Framer Motion reads time from performance.now and frame timestamps.
-await context.addInitScript((factor) => {
-  if (factor <= 1) return;
-  const realNow = performance.now.bind(performance);
-  const origin = realNow();
-  performance.now = () => origin + (realNow() - origin) / factor;
-  const realRaf = window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame = (cb) => realRaf((ts) => cb(origin + (ts - origin) / factor));
-}, slow);
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}`));
-page.on('console', (m) => m.type() === 'error' && errors.push(`[console.error] ${m.text()}`));
+const hmr = [];
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(`[console.error] ${m.text().split('\n')[0]}`);
+  // Other agents edit the code while this runs: hot updates explain dev-only errors.
+  else if (m.text().startsWith('[vite]')) hmr.push(m.text().slice(0, 160));
+});
+
+/**
+ * Slow motion for QA only, applied once the site has loaded: Framer Motion reads animation time
+ * from performance.now on every frame, so a slower clock slows the doorframe by `factor`.
+ */
+const slowDown = (factor) =>
+  page.evaluate((f) => {
+    if (f <= 1 || window.__slowed) return;
+    const realNow = performance.now.bind(performance);
+    const start = realNow();
+    performance.now = () => start + (realNow() - start) / f;
+    window.__slowed = true;
+  }, factor);
 
 async function seed() {
   await page.goto(`${origin}/lab.html`, { waitUntil: 'load', timeout: 120000 });
@@ -196,6 +211,7 @@ try {
   await page.goto(`${origin}/`, { waitUntil: 'load', timeout: 120000 });
   await page.waitForSelector('main#main h1', { timeout: 120000 });
   await page.waitForTimeout(3000);
+  await slowDown(slow);
   const nav = mobile ? null : 'header nav[aria-label="Main"]';
   if (mobile) {
     // Phone: the nav lives in the menu; use in-page links instead.
@@ -212,6 +228,7 @@ try {
   errors.push(`[script] ${error.message.split('\n')[0]}`);
   process.exitCode = 1;
 } finally {
+  if (hmr.length) console.log(`vite messages during the run:\n${hmr.join('\n')}`);
   console.log(errors.length ? errors.join('\n') : 'no console errors');
   await browser.close();
 }

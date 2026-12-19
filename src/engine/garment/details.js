@@ -9,6 +9,7 @@ import { canvasCost, createLru } from '@/engine/fabric/lru.js';
 import { runSteps } from '@/engine/cooperative.js';
 import { flattenPath, getPath2D, isPointInPath } from '@/engine/geometry';
 import { regionStyleOf, visibleRegions } from './projectView.js';
+import { resolveStageColor } from './stage.js';
 
 const INK = (alpha) => `rgba(30, 21, 18, ${alpha})`;
 const GLINT = (alpha) => `rgba(255, 250, 240, ${alpha})`;
@@ -59,6 +60,37 @@ function paintButton(ctx, { x, y, r }) {
   }
 }
 
+/**
+ * A punched hole (a bookmark's tassel hole): the stage shows through a clean circle, with a faint
+ * inner shadow where the card's cut edge turns away from the light, and no thread holes.
+ */
+function paintHole(ctx, { x, y, r }, stageColor) {
+  const radius = Math.max(1.5, Number(r) || 7);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fillStyle = stageColor;
+  ctx.fill();
+  // Inner shadow, heavier toward the top-left key light's far side of the cut.
+  const shade = ctx.createRadialGradient(x + radius * 0.18, y + radius * 0.22, radius * 0.55, x, y, radius);
+  shade.addColorStop(0, INK(0));
+  shade.addColorStop(0.75, INK(0.06));
+  shade.addColorStop(1, INK(0.3));
+  ctx.fillStyle = shade;
+  ctx.fill();
+  ctx.lineWidth = Math.max(0.5, radius * 0.07);
+  ctx.strokeStyle = INK(0.32);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, radius + ctx.lineWidth * 0.6, Math.PI * 0.05, Math.PI * 0.55);
+  ctx.strokeStyle = GLINT(0.35);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** A detail drawn as a punched hole: kind 'hole', or a 'button' on a keepsake frame. */
+export const isHoleDetail = (detail, garment) => detail?.kind === 'hole' || (detail?.kind === 'button' && garment?.kind === 'frame');
+
 /** A tie / drawstring: a rounded cord in the colour of the piece it sits on. */
 function paintTie(ctx, path, color) {
   const cord = color ?? '#d9cfc1';
@@ -90,8 +122,13 @@ function pieceColorAt(project, view, d) {
   return null;
 }
 
-function paintDetail(ctx, detail, project, view) {
+function paintDetail(ctx, detail, frame) {
+  const { project, view } = frame;
   if (!detail) return;
+  if (isHoleDetail(detail, frame.garment)) {
+    if ([detail.x, detail.y].every(Number.isFinite)) paintHole(ctx, detail, holeColor(frame));
+    return;
+  }
   if (detail.kind === 'button') {
     if ([detail.x, detail.y].every(Number.isFinite)) paintButton(ctx, detail);
     return;
@@ -126,14 +163,18 @@ function* paintDetailsSteps(ctx, frame) {
     }
   }
   yield null;
-  for (const detail of view.details ?? []) paintDetail(ctx, detail, project, view);
+  for (const detail of view.details ?? []) paintDetail(ctx, detail, frame);
   yield null;
   // Outline: the silhouette when everything shows, otherwise the visible pieces.
   const outlines = regions.length === view.regions.length ? [view.silhouette] : regions.map(({ region }) => region.path);
   for (const d of outlines) strokeWithGlint(ctx, getPath2D(d), { width: 1.7, alpha: 0.55, glint: 0.08 });
 }
 
-/** Signature of what the details depend on: visible pieces and the colours under ties. */
+/** What shows through a punched hole: the stage, or the default stage on transparent renders. */
+const holeColor = (frame) => frame.stageColor ?? resolveStageColor(frame.project) ?? FALLBACK_STAGE;
+const FALLBACK_STAGE = '#f4efe6';
+
+/** Signature of what the details depend on: visible pieces, the colours under ties, the stage behind holes. */
 function detailsKey(frame) {
   const { project, view, width, height, scale } = frame;
   const shown = new Set(visibleRegions(project, view).map(({ region }) => region.id));
@@ -141,7 +182,8 @@ function detailsKey(frame) {
   const ties = (view.details ?? []).some((detail) => detail?.kind === 'tie')
     ? view.regions.map((region) => regionStyleOf(project, region.id).color).join(',')
     : '';
-  return `${width}x${height}@${scale}|${visible}|${ties}`;
+  const holes = (view.details ?? []).some((detail) => isHoleDetail(detail, frame.garment)) ? holeColor(frame) : '';
+  return `${width}x${height}@${scale}|${visible}|${ties}${holes ? `|${holes}` : ''}`;
 }
 
 /**

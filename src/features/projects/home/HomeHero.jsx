@@ -1,11 +1,10 @@
-import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/common';
-import { SITE_CONTAINER } from '@/components/layout/site';
+import { CREATE_PATH, SITE_CONTAINER } from '@/components/layout/site';
 import { BRAND } from '@/config/brand.js';
 import { cn } from '@/utils';
-import { seasonLabel } from '@/features/collections/lib/looks.js';
-import { LivePrintPreview } from './LivePrintPreview.jsx';
+import { coverLines } from '../lib/editorialText.js';
+import { HeroSlideshow } from './HeroSlideshow.jsx';
 
 /** Set one word of a line in italic, the editorial "second beat" (DESIGN_SYSTEM.md, Type). */
 function emphasise(text, word) {
@@ -21,49 +20,21 @@ function emphasise(text, word) {
 }
 
 /**
- * The collection title broken as on the lookbook cover: first word, middle words, last word
- * ("Where / Ajrakh Meets / Kalamkari"). Short titles stay on one line.
- */
-function coverLines(title) {
-  const words = title.split(/\s+/).filter(Boolean);
-  if (words.length < 3) return [title];
-  return [words[0], words.slice(1, -1).join(' '), words[words.length - 1]];
-}
-
-/**
- * Home first screen, laid out as the lookbook's cover spread rather than a centred hero: the
- * collection title across the top, the introduction in a narrow column, a live garment inset
- * that cycles through the Print Archive, and the full-length Look 01 plate. It renders without
- * an entrance animation: the welcome door and the room-to-room frame are the arrival motion.
+ * Home first screen, laid out as the lookbook's cover spread: the collection title, subtitle and
+ * introduction on the left, and the ten looks as a slideshow on the right (docs/EXPERIENCE.md §0).
+ * It renders without an entrance animation: the welcome door is the arrival motion.
  *
  * @param {object} props
- * @param {object} props.collection          SAMPLE_COLLECTION
- * @param {string} props.activeNumber        archive number on the live garment
- * @param {(n: string) => void} props.onActiveNumberChange
- * @param {boolean} props.autoplay
- * @param {(on: boolean) => void} props.onAutoplayChange
- * @param {() => void} props.onOpenAtelier   opens the new-design dialog
- * @param {() => void} props.onRemix         scrolls to the looks rail
- * @param {{ current: HTMLElement|null }} [props.previewRef]
+ * @param {object} props.collection   SAMPLE_COLLECTION
+ * @param {() => void} props.onPlay   scrolls to "Play with the possibilities"
  */
-export function HomeHero({
-  collection,
-  activeNumber,
-  onActiveNumberChange,
-  autoplay,
-  onAutoplayChange,
-  onOpenAtelier,
-  onRemix,
-  previewRef,
-}) {
-  const look = collection.looks[0];
-
+export function HomeHero({ collection, onPlay }) {
   return (
     <section aria-labelledby="home-title" className="paper-grain overflow-hidden">
       <div
         className={cn(
           SITE_CONTAINER,
-          'grid gap-x-6 gap-y-10 pb-16 pt-10 sm:grid-cols-12 md:pt-14 lg:gap-x-8 lg:pb-24',
+          'grid gap-x-6 gap-y-10 pb-16 pt-10 sm:grid-cols-12 md:pt-14 lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:pb-24',
         )}
       >
         <header className="sm:col-span-12 lg:col-span-7 lg:row-start-1">
@@ -82,60 +53,21 @@ export function HomeHero({
           </p>
         </header>
 
-        <div className="sm:col-span-12 lg:col-span-4 lg:row-start-2">
+        <div className="sm:col-span-12 lg:col-span-6 lg:row-start-2 lg:self-start">
           <span aria-hidden="true" className="block h-px w-16 bg-accent" />
           <p className="mt-6 max-w-prose text-lede text-ink-muted">{collection.intro}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button variant="primary" size="lg" iconRight={ArrowRight} onClick={onOpenAtelier}>
-              Open the {BRAND.studio}
+            <Button variant="primary" size="lg" iconRight={ArrowRight} to={CREATE_PATH}>
+              Start creating
             </Button>
-            <Button variant="secondary" size="lg" icon={ArrowDown} onClick={onRemix}>
-              Remix a look
+            <Button variant="secondary" size="lg" icon={ArrowDown} onClick={onPlay}>
+              Play with the possibilities
             </Button>
           </div>
-          <p className="mt-8 text-label text-ink-subtle">
-            {collection.looks.length} looks to remix · {collection.archive.length} archive prints ·
-            free keepsake downloads
-          </p>
         </div>
 
-        <figure className="sm:col-span-7 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
-          <Link
-            to={`/collections/${collection.slug}?view=editorial#look-${look.number}`}
-            className="group block overflow-hidden rounded-xs bg-sunken"
-            aria-label={`Look ${look.number}, ${look.title}: read it in the lookbook`}
-          >
-            <img
-              src={look.images.hero.src}
-              width={look.images.hero.width}
-              height={look.images.hero.height}
-              alt={look.images.hero.alt}
-              fetchPriority="high"
-              decoding="async"
-              className="aspect-3/4 w-full object-cover object-top transition-transform duration-300 ease-out-quint group-hover:scale-102 sm:aspect-2/3 lg:aspect-1/2"
-            />
-          </Link>
-          <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <span className="type-serif text-body uppercase tracking-wide">
-              Look {look.number} — {look.title}
-            </span>
-            <span className="type-serif text-label uppercase tracking-wide text-accent-text">
-              {seasonLabel(look.season)}
-            </span>
-          </figcaption>
-        </figure>
-
-        <div
-          ref={previewRef}
-          className="scroll-mt-24 sm:col-span-5 lg:col-span-3 lg:col-start-5 lg:row-start-2"
-        >
-          <LivePrintPreview
-            archive={collection.archive}
-            activeNumber={activeNumber}
-            onActiveNumberChange={onActiveNumberChange}
-            autoplay={autoplay}
-            onAutoplayChange={onAutoplayChange}
-          />
+        <div className="sm:col-span-8 sm:col-start-3 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
+          <HeroSlideshow looks={collection.looks} collectionSlug={collection.slug} />
         </div>
       </div>
     </section>

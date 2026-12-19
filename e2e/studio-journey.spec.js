@@ -45,7 +45,9 @@ test('home → new kurta → colour, motif, undo/redo → autosaved and restored
   await test.step('add a library motif to the garment', async () => {
     await addMotifToGarment(page, 'Ajrakh', MOTIF);
     await openInspectorTab(page, 'Layers');
-    await expect(placedMotifs(page).getByRole('button', { name: MOTIF, exact: true })).toBeVisible();
+    await expect(
+      placedMotifs(page).getByRole('button', { name: MOTIF, exact: true }),
+    ).toBeVisible();
   });
 
   await test.step('undo removes the motif, redo brings it back', async () => {
@@ -53,7 +55,9 @@ test('home → new kurta → colour, motif, undo/redo → autosaved and restored
     await expect(page.getByRole('heading', { name: 'No placed motifs' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Redo' })).toBeEnabled();
     await page.getByRole('button', { name: 'Redo' }).click();
-    await expect(placedMotifs(page).getByRole('button', { name: MOTIF, exact: true })).toBeVisible();
+    await expect(
+      placedMotifs(page).getByRole('button', { name: MOTIF, exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Redo' })).toBeDisabled();
   });
 
@@ -66,7 +70,9 @@ test('home → new kurta → colour, motif, undo/redo → autosaved and restored
     await page.reload();
     await expectStudioReady(page, 'Untitled kurta');
     await openInspectorTab(page, 'Layers');
-    await expect(placedMotifs(page).getByRole('button', { name: MOTIF, exact: true })).toBeVisible();
+    await expect(
+      placedMotifs(page).getByRole('button', { name: MOTIF, exact: true }),
+    ).toBeVisible();
     await selectPiece(page, 'Front body');
     await openInspectorTab(page, 'Properties');
     await expect(baseColourField(page)).toContainText(INDIGO);

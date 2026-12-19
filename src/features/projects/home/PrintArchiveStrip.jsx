@@ -17,20 +17,27 @@ function ExtrasLinks({ extras }) {
       <p className="text-label text-ink-subtle">
         Two prints also continue onto drapes the looks do not show:
       </p>
-      <ul className="mt-2 grid gap-1">
+      <ul className="mt-3 grid gap-2">
         {extras.map((extra) => (
           <li key={extra.id}>
             <Link
               to={buildExtraUrl(extra.id)}
-              className="group inline-flex min-h-8 items-center gap-1.5 rounded-xs text-body font-medium text-primary-text pointer-coarse:min-h-11"
+              className="group grid min-h-11 content-center gap-0.5 rounded-xs py-1"
             >
-              <span className="underline decoration-line-strong underline-offset-4 transition-colors duration-150 group-hover:decoration-current">
-                {extra.title}
+              <span className="inline-flex items-center gap-1 text-body font-medium text-primary-text">
+                <span className="underline decoration-line-strong underline-offset-4 transition-colors duration-150 group-hover:decoration-current">
+                  {extra.title}
+                </span>
+                <ArrowUpRight
+                  aria-hidden="true"
+                  size={14}
+                  strokeWidth={1.75}
+                  className="shrink-0"
+                />
               </span>
-              <span className="text-label font-normal text-ink-subtle">
-                Pattern {extra.archiveNumber}
+              <span className="text-label text-ink-subtle">
+                From Pattern {extra.archiveNumber}, opens as a new design
               </span>
-              <ArrowUpRight aria-hidden="true" size={14} strokeWidth={1.75} />
             </Link>
           </li>
         ))}

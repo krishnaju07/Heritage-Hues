@@ -6,6 +6,7 @@ import RouteError from './RouteError.jsx';
 /** Page modules by route; each default-exports its page (docs/ARCHITECTURE.md §13). */
 const PAGES = {
   home: () => import('@/features/projects/HomePage.jsx'),
+  create: () => import('@/features/experience/ExperiencePage.jsx'),
   projects: () => import('@/features/projects/ProjectsPage.jsx'),
   newProject: () => import('@/features/editor/NewProjectRoute.jsx'),
   editor: () => import('@/features/editor/EditorPage.jsx'),
@@ -32,18 +33,23 @@ export function prefetchRoutes() {
   Object.values(PAGES).forEach((load) => load().catch(() => {}));
 }
 
-export const router = createBrowserRouter([
-  {
-    element: <RootLayout />,
-    errorElement: <RouteError />,
-    children: [
-      { path: '/', element: page(PAGES.home) },
+/** basename follows Vite base, so the site also works under a sub-path (docs/DEPLOY.md). */
+export const router = createBrowserRouter(
+  [
+    {
+      element: <RootLayout />,
+      errorElement: <RouteError />,
+      children: [
+        { path: '/', element: page(PAGES.home) },
+        { path: '/create', element: page(PAGES.create) },
       { path: '/projects', element: page(PAGES.projects) },
-      { path: '/studio/new', element: page(PAGES.newProject) },
-      { path: '/studio/:projectId', element: page(PAGES.editor) },
-      { path: '/collections', element: page(PAGES.collections) },
-      { path: '/collections/:collectionId', element: page(PAGES.collection) },
-      { path: '*', element: page(PAGES.notFound) },
-    ],
-  },
-]);
+        { path: '/studio/new', element: page(PAGES.newProject) },
+        { path: '/studio/:projectId', element: page(PAGES.editor) },
+        { path: '/collections', element: page(PAGES.collections) },
+        { path: '/collections/:collectionId', element: page(PAGES.collection) },
+        { path: '*', element: page(PAGES.notFound) },
+      ],
+    },
+  ],
+  { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' },
+);

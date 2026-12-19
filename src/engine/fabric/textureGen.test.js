@@ -86,12 +86,17 @@ describe('generateTexturePixels', () => {
       const p = params(weave);
       const tilePlan = planTextureTile(p, { scale: 1, width: 80, height: 80 });
       const pixels = generateTexturePixels(p, tilePlan, 3);
+      // Same per-pixel checks, counted (100k separate expect calls timed out on a loaded machine).
       let sum = 0;
+      let translucent = 0;
+      let tinted = 0;
       for (let i = 0; i < pixels.length; i += 4) {
-        expect(pixels[i + 3]).toBe(255);
-        expect(pixels[i]).toBe(pixels[i + 1]);
+        if (pixels[i + 3] !== 255) translucent += 1;
+        if (pixels[i] !== pixels[i + 1]) tinted += 1;
         sum += pixels[i];
       }
+      expect(translucent, weave).toBe(0);
+      expect(tinted, weave).toBe(0);
       expect(Math.abs(sum / (pixels.length / 4) - 128)).toBeLessThan(2);
     }
   });

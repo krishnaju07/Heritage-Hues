@@ -8,6 +8,7 @@ import { RenameDialog } from '@/features/projects/projects/RenameDialog.jsx';
 import { useDesignActions } from '@/features/projects/projects/useDesignActions.js';
 import { formatDate } from '@/features/projects/lib/time.js';
 import { CAPS } from '@/constants';
+import { FEATURES } from '@/config/brand.js';
 import { cn } from '@/utils';
 import {
   collectionLooks,
@@ -91,7 +92,9 @@ export function UserCollectionView({ collection, projects }) {
           <Button variant="primary" icon={Plus} onClick={newLook} disabled={full}>
             New look
           </Button>
-          <LookbookRemixMenu collectionId={collection.id} disabled={full} />
+          {FEATURES.garmentStudio ? (
+            <LookbookRemixMenu collectionId={collection.id} disabled={full} />
+          ) : null}
           <Menu
             label={`Actions for ${collection.name}`}
             align="end"
@@ -121,13 +124,19 @@ export function UserCollectionView({ collection, projects }) {
           <EmptyState
             icon={Shirt}
             title="No looks yet"
-            description="Start a design for this collection, remix a look from the lookbook, or move an existing design here from its menu on the Projects page."
+            description={
+              FEATURES.garmentStudio
+                ? 'Start a design for this collection, remix a look from the lookbook, or move an existing design here from its menu on the Projects page.'
+                : 'Make a keepsake, then move it here from its menu on the Projects page.'
+            }
             action={
               <div className="flex flex-wrap justify-center gap-3">
                 <Button variant="primary" icon={Plus} onClick={newLook}>
                   Create the first look
                 </Button>
-                <LookbookRemixMenu collectionId={collection.id} align="start" />
+                {FEATURES.garmentStudio ? (
+                  <LookbookRemixMenu collectionId={collection.id} align="start" />
+                ) : null}
               </div>
             }
           />

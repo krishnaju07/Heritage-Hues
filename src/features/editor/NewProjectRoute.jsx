@@ -1,22 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { GARMENT_IDS } from '@/assets/garments';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { FRAME_IDS, GARMENT_IDS, isFrame } from '@/assets/garments';
 import {
   SAMPLE_LOOK_NUMBERS,
   STUDIO_EXTRAS,
   getSampleLook,
   getStudioExtra,
 } from '@/assets/lookbook';
-import { TITLE_SUFFIX } from '@/config/brand.js';
+import { PRINT_PRESET_IDS } from '@/assets/prints';
+import { FEATURES, TITLE_SUFFIX } from '@/config/brand.js';
 import { STORAGE_KEYS } from '@/constants';
 import { useLocalStorageState } from '@/hooks';
 import { useCollectionStore, useProjectStore } from '@/stores';
 import { AppError, getErrorMessage, reportError } from '@/utils';
 import { EditorLoadError } from './EditorLoadError.jsx';
 import { EditorSkeleton } from './EditorSkeleton.jsx';
+import { dressFrame } from './frame/dressFrame.js';
 import { parseNewProjectParams } from './newProjectParams.js';
 
 const EXTRA_IDS = Object.freeze(STUDIO_EXTRAS.map((e) => e.id));
+/** Garments and keepsake frames both open through ?garment. */
+const OPENABLE_IDS = Object.freeze([...GARMENT_IDS, ...FRAME_IDS]);
 const isGarmentId = (value) => typeof value === 'string' && GARMENT_IDS.includes(value);
 
 /** Make sure a collection named in the link exists before filing a look in it. */
@@ -60,34 +64,80 @@ async function createFromIntent(intent) {
     return id;
   }
   const { garmentId, name, collectionId } = intent;
-  if (collectionId)
-    return collections.createLook(collectionId, { garmentId, name: name || undefined });
-  return useProjectStore
-    .getState()
-    .create({ garmentId, name: name || undefined, collectionId: null });
+  const id = collectionId
+    ? await collections.createLook(collectionId, { garmentId, name: name || undefined })
+    : await useProjectStore.getState().create({ garmentId, name: name || undefined, collectionId: null });
+  if (isFrame(garmentId) && (intent.lookNumber || intent.printPresetId)) await dressOpenFrame(id, intent);
+  return id;
 }
 
 /**
- * Route /studio/new?garment=&collection=&name=&remix=&extra= — validates the
- * link, creates the design (a garment, a remix of a sample look or a studio
- * extra) and replaces the URL with /studio/<id>, so Back never re-creates it.
+ * Dress the keepsake just created (and opened) with the link's look or print, as its
+ * starting state: no undo step, stored before the studio opens.
+ */
+async function dressOpenFrame(id, intent) {
+  const store = useProjectStore.getState();
+  if (store.project?.id !== id) await store.load(id);
+  const project = useProjectStore.getState().project;
+  if (project?.id !== id) return;
+  const dressed = dressFrame(project, intent);
+  if (dressed === project) return;
+  useProjectStore.getState().replace(dressed);
+  await useProjectStore.getState().saveNow();
+}
+
+/**
+ * Where a garment remix link goes while visitors customise keepsakes, not garments
+ * (FEATURES.garmentStudio off): the frame chooser with that look's print preselected.
+ */
+function remixRedirect(intent) {
+  if (FEATURES.garmentStudio) return null;
+  if (intent.kind === 'remix') return `/create?look=${intent.lookNumber}`;
+  if (intent.kind === 'extra') {
+    const printPresetId = getStudioExtra(intent.extraId)?.printPresetId;
+    return printPresetId ? `/create?print=${encodeURIComponent(printPresetId)}` : '/create';
+  }
+  return null;
+}
+
+/**
+ * The query string of this route's own link. The room transition keeps a leaving page
+ * rendered under the next location, so after "Back to home" the live query is the home
+ * page's (empty): read as a bare /studio/new it would create the default garment. The
+ * query only follows the URL while the URL is still this route's.
+ */
+function useOwnQuery() {
+  const [params] = useSearchParams();
+  const { pathname } = useLocation();
+  const [ownPath] = useState(pathname);
+  const live = params.toString();
+  const [query, setQuery] = useState(live);
+  if (pathname === ownPath && live !== query) setQuery(live);
+  return query;
+}
+
+/**
+ * Route /studio/new?garment=&collection=&name=&remix=&extra=&look=&print= — validates
+ * the link, creates the design (a garment, a keepsake frame dressed with a look or print,
+ * a remix of a sample look or a studio extra) and replaces the URL with /studio/<id>, so
+ * Back never re-creates it.
  */
 export default function NewProjectRoute() {
-  const [params] = useSearchParams();
   const navigate = useNavigate();
   const [recentGarment, setRecentGarment] = useLocalStorageState(STORAGE_KEYS.recentGarment, null, {
     validate: isGarmentId,
   });
   const [failure, setFailure] = useState(null);
   const startedRef = useRef(null);
-  const query = params.toString();
+  const query = useOwnQuery();
 
   const parsed = useMemo(
     () =>
       parseNewProjectParams(new URLSearchParams(query), {
-        garmentIds: GARMENT_IDS,
+        garmentIds: OPENABLE_IDS,
         lookNumbers: SAMPLE_LOOK_NUMBERS,
         extraIds: EXTRA_IDS,
+        printPresetIds: PRINT_PRESET_IDS,
         fallbackGarmentId: recentGarment ?? GARMENT_IDS[0],
       }),
     // The fallback only matters for a bare /studio/new; read it once per link.
@@ -95,12 +145,16 @@ export default function NewProjectRoute() {
     [query],
   );
 
+  const redirect = parsed.ok ? remixRedirect(parsed.intent) : null;
+
   const start = useCallback(() => {
-    if (!parsed.ok) return;
+    if (!parsed.ok || redirect) return;
     setFailure(null);
     createFromIntent(parsed.intent).then(
       (id) => {
-        if (parsed.intent.kind === 'garment') setRecentGarment(parsed.intent.garmentId);
+        // Frames are not garments: the bare /studio/new fallback stays a garment.
+        if (parsed.intent.kind === 'garment' && isGarmentId(parsed.intent.garmentId))
+          setRecentGarment(parsed.intent.garmentId);
         navigate(`/studio/${id}`, { replace: true });
       },
       (error) => {
@@ -109,7 +163,7 @@ export default function NewProjectRoute() {
         setFailure(error);
       },
     );
-  }, [navigate, parsed, setRecentGarment]);
+  }, [navigate, parsed, redirect, setRecentGarment]);
 
   useEffect(() => {
     // StrictMode runs effects twice in development: create exactly one design per link.
@@ -122,6 +176,7 @@ export default function NewProjectRoute() {
     document.title = `Preparing your design — ${TITLE_SUFFIX}`;
   }, []);
 
+  if (redirect) return <Navigate to={redirect} replace />;
   if (!parsed.ok)
     return (
       <EditorLoadError kind="bad-link" title={parsed.error.title} message={parsed.error.message} />

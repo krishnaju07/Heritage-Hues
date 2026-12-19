@@ -57,6 +57,28 @@ describe('exportImage', () => {
     await expect(exportImage(request({ source: { kind: 'motif', motifId: 'missing' } }), { resolvers: {} })).rejects.toThrow('gone');
   });
 
+  it('renders a canvas export cooperatively: every step once, in order, up to a total known from the start', async () => {
+    const steps = [];
+    const result = await exportImage(request({ target: 'canvas', scale: 1 }), { resolvers: {}, onProgress: (p) => steps.push(p) });
+    expect([result.width, result.height]).toEqual([1200, 1500]);
+    expect(steps.map((s) => s.step)).toEqual(steps.map((_, i) => i + 1));
+    expect(steps.every((s) => s.total === steps[0].total)).toBe(true);
+    expect(steps.at(-1)).toMatchObject({ step: steps[0].total, label: 'Saving the PNG' });
+    expect(steps.map((s) => s.label)).toContain('Front view: printing the body');
+  });
+
+  it('stops a canvas export with export/aborted mid-render and reports nothing after', async () => {
+    const controller = new AbortController();
+    const steps = [];
+    const onProgress = (p) => {
+      steps.push(p);
+      if (p.label === 'Front view: printing the body') controller.abort();
+    };
+    await expect(exportImage(request({ target: 'canvas', scale: 1 }), { resolvers: {}, onProgress, signal: controller.signal })).rejects.toMatchObject({ code: 'export/aborted' });
+    expect(steps.at(-1).label).toBe('Front view: printing the body');
+    expect(steps.at(-1).step).toBeLessThan(steps[0].total);
+  });
+
   it('validates the request first', async () => {
     await expect(exportImage({ target: 'canvas' }, { resolvers: {} })).rejects.toMatchObject({ code: 'export/invalid-request' });
   });

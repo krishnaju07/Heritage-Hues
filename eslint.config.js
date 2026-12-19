@@ -24,4 +24,9 @@ export default [
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^[A-Z_]' }],
     },
   },
+  {
+    // Playwright fixtures call a parameter named use(); it is not a React hook.
+    files: ['e2e/**/*.{js,jsx}'],
+    rules: { 'react-hooks/rules-of-hooks': 'off' },
+  },
 ];

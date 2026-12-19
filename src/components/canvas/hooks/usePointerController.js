@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useLatest } from '@/hooks';
-import { motifsInRect, rectFromPoints } from '../lib/geometry.js';
-import { hitTestCanvas, hitToTarget, sameHit } from '../lib/hitTest.js';
-import { selectionFromMarquee, selectionOnMotifPress, selectionOnMotifRelease, selectedMotifIds } from '../lib/selection.js';
-import { applyDragDelta, computeDragDelta, createMotifDrag, restoreDrag } from '../lib/motifDrag.js';
-import { pinchViewport, screenToGarment } from '../lib/viewportMath.js';
+import { createHoverTracker } from './pointer/hoverTracker.js';
+import { createMarqueeGesture } from './pointer/marqueeGesture.js';
+import { createMotifGesture } from './pointer/motifGesture.js';
+import { createPanGesture } from './pointer/panGesture.js';
+import { createPinchGesture } from './pointer/pinchGesture.js';
+import { createPointerTools } from './pointer/pointerTools.js';
 
 const DRAG_THRESHOLD = { mouse: 3, pen: 4, touch: 8 };
 
@@ -16,8 +17,11 @@ const DRAG_THRESHOLD = { mouse: 3, pen: 4, touch: 8 };
  * the axis, ⌘/Ctrl suspends snapping), marquee on empty space, pan with the
  * hand tool, Space, the middle button or one finger, pinch-zoom with two
  * fingers, hover tracking and double-click to isolate a grouped motif (the
- * context menu is the UI kit's ContextMenu around the canvas). Motif nodes are moved imperatively during a drag and the move
- * is committed once on release.
+ * context menu is the UI kit's ContextMenu around the canvas). Motif nodes are
+ * moved imperatively during a drag and the move is committed once on release.
+ *
+ * This hook owns the listeners and the one gesture in progress; each gesture
+ * family lives in ./pointer (motifs, marquee and clicks, pan, pinch, hover).
  *
  * @param {object} options
  * @param {HTMLElement|null} options.container   the canvas container element
@@ -30,6 +34,7 @@ const DRAG_THRESHOLD = { mouse: 3, pen: 4, touch: 8 };
  * @param {{ select: Function, hover: Function, moveMotifs: Function }} options.actions
  * @param {(point: {x:number,y:number}|null, event?: PointerEvent) => void} [options.onPointerTrack]
  * @param {(cursor: string) => void} options.setCursor
+ * @returns {{ current: object|null }} the gesture in progress
  */
 export function usePointerController(options) {
   const opts = useLatest(options);
@@ -42,141 +47,33 @@ export function usePointerController(options) {
     const container = options.container;
     if (!container) return undefined;
 
-    const local = (event) => {
-      const rect = container.getBoundingClientRect();
-      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
-    };
-    const toGarment = (point) => screenToGarment(point, opts.current.viewport.get());
-    const stage = () => opts.current.stageRef.current;
-    // Only presses on the drawing itself start gestures; HTML overlays inside the
-    // container (compare handle, messages) handle their own events.
-    const onArtwork = (event) => {
-      const content = stage()?.content;
-      return !!content && event.target instanceof Node && content.contains(event.target);
-    };
-    const drawInteraction = () => opts.current.interactionLayerRef.current?.batchDraw();
-
-    const hitAt = (point, extra = {}) => {
-      const ctx = opts.current.getContext();
-      return hitTestCanvas({
-        stage: stage(),
-        point,
-        garmentPoint: toGarment(point),
-        garment: ctx.garment,
-        view: ctx.view,
-        project: ctx.project,
-        ...extra,
-      });
-    };
-
-    const setHover = (target) => {
-      if (sameHit(hoverRef.current, target)) return;
-      hoverRef.current = target;
-      opts.current.actions.hover(target && target.type !== 'none' && target.type !== 'transformer' ? hitToTarget(target) : null);
-    };
-
-    const cursorForIdle = () => {
-      const ctx = opts.current.getContext();
-      if (ctx.mode !== 'edit' || ctx.tool === 'hand' || ctx.spaceHeld) return 'grab';
-      return hoverRef.current?.type === 'motif' ? 'move' : 'default';
-    };
-
-    // ----- gestures -----------------------------------------------------------------------------
-    const startPan = (event, point) => {
-      gestureRef.current = { type: 'pan', pointerId: event.pointerId, start: point, startView: opts.current.viewport.get() };
-      opts.current.setCursor('grabbing');
-    };
-
-    const startMotifPress = (event, point, hit) => {
-      const ctx = opts.current.getContext();
-      const additive = event.shiftKey || event.ctrlKey || event.metaKey;
-      const press = selectionOnMotifPress({ selectedIds: selectedMotifIds(ctx.selection), hitId: hit.id, instances: ctx.motifs, additive });
-      opts.current.actions.select({ type: 'motifs', ids: press.ids });
-      gestureRef.current = { type: 'press-motif', pointerId: event.pointerId, pointerType: event.pointerType, start: point, hit, ids: press.ids, release: press.release };
-    };
-
-    const beginMotifDrag = (gesture) => {
-      const ctx = opts.current.getContext();
-      const session = createMotifDrag({
-        ids: gesture.ids,
-        motifs: ctx.motifs,
-        findNode: (id) => stage()?.findOne(`#${id}`),
-        silhouetteBounds: ctx.silhouetteBounds,
-        regionBounds: ctx.regionBounds,
-      });
-      if (!session) return false;
-      gesture.type = 'drag-motifs';
-      gesture.session = session;
-      gesture.delta = { dx: 0, dy: 0 };
-      setHover(null);
-      opts.current.setCursor('move');
-      return true;
-    };
-
-    const updateMotifDrag = (gesture, point, event) => {
-      const ctx = opts.current.getContext();
-      const result = computeDragDelta(gesture.session, {
-        start: gesture.start,
-        point,
-        zoom: opts.current.viewport.get().zoom,
-        shiftKey: event.shiftKey,
-        bypassSnap: event.ctrlKey || event.metaKey,
-        grid: ctx.grid,
-        snapGuides: ctx.snapGuides,
-      });
-      gesture.delta = { dx: result.dx, dy: result.dy };
-      applyDragDelta(gesture.session, gesture.delta);
-      opts.current.guidesRef.current = result.guides;
-      drawInteraction();
-    };
-
-    const restoreMotifDrag = (gesture) => {
-      if (gesture.session) restoreDrag(gesture.session);
-      opts.current.guidesRef.current = [];
-      drawInteraction();
-    };
-
-    const finishMarquee = (gesture, event) => {
-      const ctx = opts.current.getContext();
-      const rect = opts.current.marqueeRef.current;
-      opts.current.marqueeRef.current = null;
-      drawInteraction();
-      if (!rect) return;
-      const hitIds = motifsInRect(ctx.motifs, rect);
-      const additive = event.shiftKey || event.ctrlKey || event.metaKey;
-      const ids = selectionFromMarquee({ selectedIds: selectedMotifIds(ctx.selection), hitIds, instances: ctx.motifs, additive });
-      opts.current.actions.select(ids.length ? { type: 'motifs', ids } : additive ? ctx.selection : { type: 'none' });
-    };
-
-    const clickEmpty = (point) => {
-      const hit = hitAt(point);
-      opts.current.actions.select(hitToTarget(hit));
-    };
+    const tools = createPointerTools(container, opts);
+    const { local, onArtwork, hitAt } = tools;
+    const hover = createHoverTracker(tools, { hoverRef, frameRef: hoverFrameRef });
+    const pan = createPanGesture(tools);
+    const pinch = createPinchGesture(tools, touchesRef);
+    const motif = createMotifGesture(tools, { clearHover: () => hover.set(null) });
+    const marquee = createMarqueeGesture(tools);
 
     const cancelGesture = () => {
       const gesture = gestureRef.current;
       if (!gesture) return;
-      if (gesture.type === 'drag-motifs') restoreMotifDrag(gesture);
-      if (gesture.type === 'marquee') {
-        opts.current.marqueeRef.current = null;
-        drawInteraction();
-      }
+      if (gesture.type === 'drag-motifs') motif.restore(gesture);
+      if (gesture.type === 'marquee') marquee.clear();
       gestureRef.current = null;
-      opts.current.setCursor(cursorForIdle());
+      opts.current.setCursor(hover.cursorForIdle());
     };
 
-    // ----- pointer events ---------------------------------------------------------------------
     const onPointerDown = (event) => {
       const point = local(event);
       if (event.pointerType === 'touch') {
-        touchesRef.current.set(event.pointerId, point);
-        if (touchesRef.current.size === 2) {
+        const touches = pinch.press(event, point);
+        if (touches === 2) {
           cancelGesture();
-          const points = [...touchesRef.current.values()];
-          gestureRef.current = { type: 'pinch', startView: opts.current.viewport.get(), startPoints: points };
+          gestureRef.current = pinch.begin();
           return;
         }
-        if (touchesRef.current.size > 2) return;
+        if (touches > 2) return;
       }
       if (gestureRef.current || !onArtwork(event)) return;
       if (event.button === 2) return; // context menu has its own event
@@ -191,93 +88,59 @@ export function usePointerController(options) {
       if (wantsPan) {
         event.preventDefault();
         container.setPointerCapture?.(event.pointerId);
-        startPan(event, point);
+        gestureRef.current = pan.start(event.pointerId, point);
         return;
       }
       if (event.button !== 0) return;
       const hit = hitAt(point);
       if (hit.type === 'transformer') return; // Konva's Transformer handles its own handles
       container.setPointerCapture?.(event.pointerId);
-      if (hit.type === 'motif') {
-        startMotifPress(event, point, hit);
-        return;
-      }
-      gestureRef.current = {
-        type: event.pointerType === 'touch' ? 'press-empty-touch' : 'press-empty',
-        pointerId: event.pointerId,
-        pointerType: event.pointerType,
-        start: point,
-      };
+      gestureRef.current = hit.type === 'motif' ? motif.press(event, point, hit) : marquee.press(event, point);
     };
 
     const onPointerMove = (event) => {
       const point = local(event);
-      if (event.pointerType === 'touch' && touchesRef.current.has(event.pointerId)) {
-        touchesRef.current.set(event.pointerId, point);
-      }
+      if (event.pointerType === 'touch') pinch.track(event, point);
       const gesture = gestureRef.current;
       opts.current.onPointerTrack?.(point, event);
 
       if (gesture?.type === 'pinch') {
-        if (touchesRef.current.size < 2) return;
-        const points = [...touchesRef.current.values()].slice(0, 2);
-        opts.current.viewport.set(pinchViewport(gesture.startView, gesture.startPoints, points, opts.current.viewport.getFitZoom()));
+        pinch.update(gesture);
         return;
       }
       if (!gesture) {
-        if (event.pointerType !== 'mouse' || event.buttons) return;
-        if (!onArtwork(event)) {
-          setHover(null);
-          return;
-        }
-        cancelAnimationFrame(hoverFrameRef.current);
-        hoverFrameRef.current = requestAnimationFrame(() => {
-          const ctx = opts.current.getContext();
-          if (ctx.mode !== 'edit') return setHover(null);
-          setHover(hitAt(point));
-          opts.current.setCursor(cursorForIdle());
-        });
+        hover.move(event, point);
         return;
       }
       if (event.pointerId !== gesture.pointerId) return;
       const moved = Math.hypot(point.x - gesture.start.x, point.y - gesture.start.y);
-      const threshold = DRAG_THRESHOLD[gesture.pointerType] ?? 3;
+      const pastThreshold = moved >= (DRAG_THRESHOLD[gesture.pointerType] ?? 3);
 
       switch (gesture.type) {
-        case 'pan': {
-          const { zoom, pan } = gesture.startView;
-          opts.current.viewport.set({ zoom, pan: { x: pan.x + point.x - gesture.start.x, y: pan.y + point.y - gesture.start.y } });
+        case 'pan':
+          pan.move(gesture, point);
           break;
-        }
         case 'press-motif':
-          if (moved >= threshold && beginMotifDrag(gesture)) updateMotifDrag(gesture, point, event);
-          break;
         case 'drag-motifs':
-          updateMotifDrag(gesture, point, event);
+          motif.move(gesture, point, event, pastThreshold);
           break;
         case 'press-empty':
-          if (moved >= threshold) {
-            gesture.type = 'marquee';
-            gesture.origin = toGarment(gesture.start);
-          }
+        case 'marquee':
+          marquee.move(gesture, point, pastThreshold);
           break;
         case 'press-empty-touch':
-          if (moved >= threshold) startPan({ pointerId: gesture.pointerId }, gesture.start);
+          if (pastThreshold) gestureRef.current = pan.start(gesture.pointerId, gesture.start);
           break;
         default:
           break;
-      }
-      if (gestureRef.current?.type === 'marquee') {
-        opts.current.marqueeRef.current = rectFromPoints(gestureRef.current.origin, toGarment(point));
-        drawInteraction();
       }
     };
 
     const onPointerUp = (event) => {
       if (event.pointerType === 'touch') {
-        touchesRef.current.delete(event.pointerId);
+        const touches = pinch.release(event);
         if (gestureRef.current?.type === 'pinch') {
-          if (touchesRef.current.size === 0) gestureRef.current = null;
+          if (touches === 0) gestureRef.current = null;
           return;
         }
       }
@@ -285,52 +148,38 @@ export function usePointerController(options) {
       if (!gesture || event.pointerId !== gesture.pointerId) return;
       container.releasePointerCapture?.(event.pointerId);
       gestureRef.current = null;
-      const ctx = opts.current.getContext();
-      const point = local(event);
 
       switch (gesture.type) {
-        case 'press-motif': {
-          const ids = selectionOnMotifRelease({ selectedIds: gesture.ids, hitId: gesture.hit.id, instances: ctx.motifs, release: gesture.release });
-          opts.current.actions.select(ids.length ? { type: 'motifs', ids } : { type: 'none' });
+        case 'press-motif':
+        case 'drag-motifs':
+          motif.release(gesture);
           break;
-        }
-        case 'drag-motifs': {
-          const { dx, dy } = gesture.delta;
-          opts.current.guidesRef.current = [];
-          drawInteraction();
-          if (dx || dy) opts.current.actions.moveMotifs(gesture.session.nodes.map((n) => n.id), dx, dy);
-          break;
-        }
         case 'marquee':
-          finishMarquee(gesture, event);
+          marquee.finish(event);
           break;
         case 'press-empty':
         case 'press-empty-touch':
-          clickEmpty(point);
+          marquee.click(local(event));
           break;
         default:
           break;
       }
-      opts.current.setCursor(cursorForIdle());
+      opts.current.setCursor(hover.cursorForIdle());
     };
 
     const onPointerCancel = (event) => {
-      touchesRef.current.delete(event.pointerId);
+      pinch.release(event);
       cancelGesture();
     };
 
     const onPointerLeave = (event) => {
       if (event.pointerType !== 'mouse') return;
-      if (!gestureRef.current) setHover(null);
+      if (!gestureRef.current) hover.set(null);
       opts.current.onPointerTrack?.(null, event);
     };
 
     const onDoubleClick = (event) => {
-      if (!onArtwork(event)) return;
-      const ctx = opts.current.getContext();
-      if (ctx.mode !== 'edit' || ctx.tool === 'hand') return;
-      const hit = hitAt(local(event), { motifsOnly: true });
-      if (hit.type === 'motif') opts.current.actions.select({ type: 'motifs', ids: [hit.id] });
+      if (onArtwork(event)) motif.isolate(local(event));
     };
 
     const onKeyDown = (event) => {
@@ -351,7 +200,7 @@ export function usePointerController(options) {
     for (const [type, fn] of Object.entries(listeners)) container.addEventListener(type, fn);
     window.addEventListener('keydown', onKeyDown, true);
     return () => {
-      cancelAnimationFrame(hoverFrameRef.current);
+      hover.cancel();
       for (const [type, fn] of Object.entries(listeners)) container.removeEventListener(type, fn);
       window.removeEventListener('keydown', onKeyDown, true);
     };

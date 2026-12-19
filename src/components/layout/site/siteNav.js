@@ -9,3 +9,6 @@ export const SITE_NAV = Object.freeze([
 
 /** Shared page gutter and max width, so header, sections and footer line up. */
 export const SITE_CONTAINER = 'mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12';
+
+/** The visitor flow's question and frame chooser, every "Start creating" goes here. */
+export const CREATE_PATH = '/create';

@@ -29,7 +29,10 @@ export default async function globalSetup(config) {
     const page = await context.newPage();
     for (const path of WARM_ROUTES) {
       await page.goto(new URL(path, baseURL).href, { timeout: COLD_LOAD_MS });
-      await page.getByRole('heading', { level: 1 }).first().waitFor({ state: 'attached', timeout: COLD_LOAD_MS });
+      await page
+        .getByRole('heading', { level: 1 })
+        .first()
+        .waitFor({ state: 'attached', timeout: COLD_LOAD_MS });
     }
   } finally {
     await browser.close();

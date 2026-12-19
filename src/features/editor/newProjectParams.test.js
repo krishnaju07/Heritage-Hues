@@ -101,4 +101,24 @@ describe('parseNewProjectParams', () => {
       name: '',
     });
   });
+
+  describe('keepsake dressing (look and print)', () => {
+    const frames = { ...context, garmentIds: [...context.garmentIds, 'frame-bookmark'], printPresetIds: ['archive-02'] };
+    it('keeps a valid look and print for a frame', () => {
+      expect(parse('garment=frame-bookmark&look=1&print=ARCHIVE-02', frames).intent).toEqual({
+        kind: 'garment',
+        garmentId: 'frame-bookmark',
+        collectionId: null,
+        name: '',
+        lookNumber: '01',
+        printPresetId: 'archive-02',
+      });
+    });
+    it('reads the look number in any form and ignores unknown looks or prints', () => {
+      expect(parse('garment=frame-bookmark&look=10', frames).intent.lookNumber).toBe('10');
+      const intent = parse('garment=frame-bookmark&look=77&print=%3Cb%3E', frames).intent;
+      expect(intent).not.toHaveProperty('lookNumber');
+      expect(intent).not.toHaveProperty('printPresetId');
+    });
+  });
 });

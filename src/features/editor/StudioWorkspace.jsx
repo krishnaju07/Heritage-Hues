@@ -4,11 +4,21 @@ import { PanelRightClose, PanelRightOpen, SlidersHorizontal } from 'lucide-react
 import { DesignCanvas } from '@/components/canvas';
 import { IconButton, useReducedMotionSafe } from '@/components/common';
 import { Inspector } from '@/components/inspector';
-import { LibraryPanel, LibraryRail } from '@/components/library';
+import {
+  FRAME_BLOCKS,
+  FrameLibraryPanel,
+  LibraryPanel,
+  LibraryRail,
+  frameBlockForTab,
+  getFrameBlock,
+} from '@/components/library';
 import { FloatingToolbar } from '@/components/toolbar';
 import { useEditorStore } from '@/stores';
 import { cn } from '@/utils';
 import { useStudioCanvasFit } from './useStudioCanvasFit.js';
+import { HIDE_VIEW_SWITCH } from './frame/frameUi.js';
+
+const NO_GROUPS = new Set();
 
 /** Slide-in for tablet overlay panels (transform + opacity only). */
 function useOverlayMotion(side) {
@@ -29,9 +39,12 @@ function useOverlayMotion(side) {
  * an overlay that leaves most of the canvas visible. Open / closed state lives
  * in editorStore.panels so it survives layout changes.
  *
- * @param {{ layout: 'desktop'|'tablet', chrome: boolean }} props  chrome = false in preview mode
+ * In frame mode (a keepsake frame is open) the rail and library show the five
+ * creative building blocks instead of the garment library.
+ *
+ * @param {{ layout: 'desktop'|'tablet', chrome: boolean, frameMode?: boolean }} props  chrome = false in preview mode
  */
-export function StudioWorkspace({ layout, chrome }) {
+export function StudioWorkspace({ layout, chrome, frameMode = false }) {
   const panels = useEditorStore((s) => s.panels);
   const libraryTab = useEditorStore((s) => s.libraryTab);
   const setPanel = useEditorStore((s) => s.setPanel);
@@ -55,14 +68,17 @@ export function StudioWorkspace({ layout, chrome }) {
     setPanel(name, open);
     if (tablet && open) setPanel(name === 'library' ? 'inspector' : 'library', false);
   };
+  // Frame mode: rail ids are building blocks, each shown through its library tab.
+  const activeRail = frameMode ? frameBlockForTab(libraryTab).id : libraryTab;
   const onRailSelect = (tabId) => {
-    if (panels.library && libraryTab === tabId) {
+    if (panels.library && activeRail === tabId) {
       openPanel('library', false);
       return;
     }
-    setLibraryTab(tabId);
+    setLibraryTab(frameMode ? (getFrameBlock(tabId)?.storeTab ?? tabId) : tabId);
     openPanel('library', true);
   };
+  const Library = frameMode ? FrameLibraryPanel : LibraryPanel;
 
   const inspectorToggle = (
     <IconButton
@@ -80,7 +96,9 @@ export function StudioWorkspace({ layout, chrome }) {
     <div className="relative flex min-h-0 flex-1">
       {chrome ? (
         <LibraryRail
-          activeTab={libraryTab}
+          activeTab={activeRail}
+          tabs={frameMode ? FRAME_BLOCKS : undefined}
+          groupEnds={frameMode ? NO_GROUPS : undefined}
           panelOpen={showLibrary}
           onSelect={onRailSelect}
           panelId={libraryId}
@@ -107,7 +125,7 @@ export function StudioWorkspace({ layout, chrome }) {
               {...leftMotion}
               className="absolute inset-y-0 left-rail z-20 shadow-pop"
             >
-              <LibraryPanel
+              <Library
                 id={libraryId}
                 onCollapse={() => openPanel('library', false)}
                 className="h-full"
@@ -116,7 +134,7 @@ export function StudioWorkspace({ layout, chrome }) {
           ) : null}
         </AnimatePresence>
       ) : showLibrary ? (
-        <LibraryPanel
+        <Library
           id={libraryId}
           onCollapse={() => openPanel('library', false)}
           className="shrink-0"
@@ -132,7 +150,7 @@ export function StudioWorkspace({ layout, chrome }) {
         <DesignCanvas className="absolute inset-0" insets={covered.insets}>
           {chrome ? (
             <div
-              className="pointer-events-none absolute inset-y-0"
+              className={cn('pointer-events-none absolute inset-y-0', frameMode && HIDE_VIEW_SWITCH)}
               style={{ left: covered.toolbarArea.left, right: covered.toolbarArea.right }}
             >
               <FloatingToolbar />

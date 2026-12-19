@@ -82,7 +82,11 @@ export function createScheduler({ signal, onStep, budgetMs = YIELD_BUDGET_MS, no
     check: () => throwIfAborted(signal),
     async checkpoint(step) {
       throwIfAborted(signal);
-      if (typeof step === 'string' && typeof onStep === 'function') onStep(step);
+      if (typeof step === 'string' && typeof onStep === 'function') {
+        onStep(step);
+        // A cancel from the progress handler itself stops before any more work.
+        throwIfAborted(signal);
+      }
       if (now() - last >= budgetMs) await pause();
     },
     yieldNow: pause,

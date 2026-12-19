@@ -26,7 +26,10 @@ test('lookbook: the sample collection in the editorial view remixes Look 01 into
   await test.step('the editorial view shows LOOK 01 — THE PINK CAPE', async () => {
     const layout = page.getByRole('radiogroup', { name: 'Layout' });
     await layout.getByRole('radio', { name: 'Editorial' }).click();
-    await expect(layout.getByRole('radio', { name: 'Editorial' })).toHaveAttribute('aria-checked', 'true');
+    await expect(layout.getByRole('radio', { name: 'Editorial' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
     await expect(page).toHaveURL(/[?&]view=editorial/);
     const heading = look.getByRole('heading', { name: 'Look 01 — The Pink Cape', exact: true });
     await expect(heading).toBeVisible();

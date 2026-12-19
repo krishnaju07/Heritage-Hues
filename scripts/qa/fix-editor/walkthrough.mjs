@@ -221,6 +221,18 @@ try {
       pass('change a print repeat', s.regions[regionId]?.prints.includes('half-drop'), JSON.stringify(s.regions[regionId]?.prints));
     }
     await closePhoneSheet();
+    if (layout === 'phone') {
+      // The garment refit above the sheet; once it closes the canvas should refine to full size.
+      await page.waitForTimeout(9000);
+      await shot('03b-after-sheet');
+      const images = await page.evaluate(() =>
+        (window.Konva?.stages ?? []).flatMap((stage) =>
+          stage.find('Image').map((n) => `${n.image()?.width ?? 0}x${n.image()?.height ?? 0}@${n.width().toFixed(0)}`),
+        ),
+      );
+      const view = await snapshot();
+      console.log(`canvas images after the sheet: ${images.join(' ')} (zoom panels ${JSON.stringify(view.panels)})`);
+    }
   }
 
   if (wants('motif')) {

@@ -42,7 +42,7 @@ const PAINTERS = Object.freeze({
   eyebrow: (ctx, slot, scene) => paintTextSlot(ctx, slot, eyebrowText(slot.content, scene.content)),
   label: (ctx, slot, scene) => paintLabelSlot(ctx, slot, noteBlocks(slot.content, scene.content)),
   description: (ctx, slot, scene) => paintParagraphSlot(ctx, slot, scene.content.description),
-  brandMark: (ctx, slot) => paintBrandMark(ctx, slot),
+  brandMark: (ctx, slot, scene) => paintBrandMark(ctx, slot, { signature: scene.request.signature, tier: scene.request.tier }),
 });
 
 /** Progress label of a slot type. */
@@ -73,7 +73,13 @@ export function* keepsakeSteps(ctx, params) {
   const request = normalizeKeepsakeRequest(params);
   const assets = params.assets ?? createEmptyKeepsakeAssets(request);
   const { width, height } = ctx.canvas;
-  const layout = resolveKeepsakeLayout(request.format, request.template, { width, height, tier: request.tier, options: request.options });
+  const layout = resolveKeepsakeLayout(request.format, request.template, {
+    width,
+    height,
+    tier: request.tier,
+    options: request.options,
+    signed: Boolean(request.signature),
+  });
   const content = resolveKeepsakeContent({ ...request, resolvers: assets.resolvers });
   const scene = { layout, content, request, assets, seed: hashSeed(`${request.project.id ?? ''}:${request.template.id}`) };
 

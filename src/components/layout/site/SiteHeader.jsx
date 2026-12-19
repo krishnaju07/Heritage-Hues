@@ -7,14 +7,14 @@ import { cn } from '@/utils';
 import { MobileMenu } from './MobileMenu.jsx';
 import { SiteNavLinks } from './SiteNavLinks.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
-import { SITE_CONTAINER } from './siteNav.js';
+import { CREATE_PATH, SITE_CONTAINER } from './siteNav.js';
 
 /**
- * Site header: lockup (home link), main navigation, theme switch and the "Start designing"
+ * Site header: lockup (home link), main navigation, theme switch and the "Start creating"
  * call to action. Below 768 px the nav collapses into MobileMenu.
  *
  * @param {{ onStartDesigning?: () => void }} props  opens the new-design dialog; without it the
- *   button links straight to a new design in the Atelier.
+ *   button links to the keepsake flow at /create (docs/EXPERIENCE.md §0).
  */
 export function SiteHeader({ onStartDesigning }) {
   return (
@@ -40,17 +40,17 @@ export function SiteHeader({ onStartDesigning }) {
               onClick={onStartDesigning}
               className="hidden sm:inline-flex"
             >
-              Start designing
+              Start creating
             </Button>
           ) : (
             <Button
               variant="primary"
               size="sm"
               iconRight={ArrowRight}
-              to="/studio/new"
+              to={CREATE_PATH}
               className="hidden sm:inline-flex"
             >
-              Start designing
+              Start creating
             </Button>
           )}
           <div className="md:hidden">

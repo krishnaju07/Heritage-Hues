@@ -123,3 +123,43 @@ describe('sizeSvgMarkup', () => {
     );
   });
 });
+
+describe('recolouring real-world SVG markup', () => {
+  // Icon-set style: no fill anywhere, so every shape is the SVG default black.
+  const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2l3 7h7l-6 4 2 7-6-4-6 4 2-7-6-4h7z"/><circle cx="12" cy="12" r="2"/></svg>`;
+  // Illustrator export: classes in a <style> block, a group fill, one shape inheriting it, one unpainted.
+  const ILLUSTRATOR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><style>.cls-1{fill:#c8102e;}.cls-2{fill:none;stroke:#231f20;stroke-miterlimit:10;}</style></defs><g id="Layer_1"><path class="cls-1" d="M0 0h50v50H0z"/><path class="cls-2" d="M50 50h50v50H50z"/><g fill="#1b4f72"><rect x="60" width="20" height="20"/></g></g></svg>`;
+  // Inkscape: style attributes everywhere, plus a currentColor stroke with no color set.
+  const INKSCAPE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50"><g style="fill:#e0a526;fill-opacity:1;stroke:none"><path d="M0 0h10v10z"/></g><path style="fill:none;stroke:currentColor;stroke-width:2" d="M0 20h40"/></svg>`;
+  // Masks keep their black: recolouring must not turn a mask's default-black content into colour.
+  const MASKED = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><mask id="m"><rect width="10" height="10" fill="#fff"/><circle cx="5" cy="5" r="2"/></mask><path mask="url(#m)" d="M0 0h10v10H0z"/></svg>`;
+
+  it('reports the implicit black of unpainted shapes, after the explicit colours', () => {
+    expect(extractSvgColors(ICON)).toEqual(['#000000']);
+    expect(extractSvgColors(ILLUSTRATOR)).toEqual(['#c8102e', '#231f20', '#1b4f72']);
+    expect(extractSvgColors(INKSCAPE)).toEqual(['#e0a526', '#000000']);
+    expect(extractSvgColors(MASKED)).toEqual(['#ffffff', '#000000']);
+  });
+
+  it('recolours implicit black through the root, so unpainted shapes inherit the new colour', () => {
+    const out = recolorSvg(ICON, { '#000000': '#6b1e2e' });
+    expect(out).toMatch(/^<svg fill="#6b1e2e" xmlns=/);
+    expect(extractSvgColors(out)).toEqual(['#6b1e2e']);
+  });
+
+  it('recolours class rules and inherited group fills, leaving the rest alone', () => {
+    const out = recolorSvg(ILLUSTRATOR, { '#c8102e': '#2a6f97', '#1b4f72': '#d4a017' });
+    expect(out).toContain('.cls-1{fill:#2a6f97;}');
+    expect(out).toContain('<g fill="#d4a017">');
+    expect(out).toContain('stroke:#231f20');
+    // Every shape is painted explicitly or by inheritance: no root fill is added.
+    expect(recolorSvg(ILLUSTRATOR, { '#000000': '#ffffff' })).not.toMatch(/<svg fill=/);
+  });
+
+  it('recolours currentColor through the root color, and keeps masks black', () => {
+    expect(recolorSvg(INKSCAPE, { '#000000': '#335577' })).toMatch(/^<svg color="#335577"/);
+    const masked = recolorSvg(MASKED, { '#000000': '#ff8800' });
+    expect(masked).toMatch(/^<svg fill="#ff8800"/);
+    expect(masked).toContain('<mask fill="#000000" id="m">');
+  });
+});

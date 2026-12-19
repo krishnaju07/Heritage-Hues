@@ -122,7 +122,9 @@ export function saveStatus(page) {
 
 /** The Export Studio dialog (named after the design; found by its tab list). */
 export function exportDialog(page) {
-  return page.getByRole('dialog').filter({ has: page.getByRole('tablist', { name: 'Export type' }) });
+  return page
+    .getByRole('dialog')
+    .filter({ has: page.getByRole('tablist', { name: 'Export type' }) });
 }
 
 /**

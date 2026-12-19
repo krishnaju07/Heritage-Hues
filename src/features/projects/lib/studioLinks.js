@@ -1,4 +1,5 @@
 import { getStudioExtra, normalizeLookNumber } from '@/assets/lookbook';
+import { getPrintPreset } from '@/assets/prints';
 import { CAPS } from '@/constants';
 import { isValidId, sanitizeText } from '@/utils';
 
@@ -61,4 +62,21 @@ export function buildExtraUrl(extraId, { collectionId } = {}) {
 /** URL of a saved design in the Atelier. */
 export function buildProjectUrl(projectId) {
   return isValidId(projectId) ? `/studio/${projectId}` : '/projects';
+}
+
+/**
+ * URL of the visitor flow's question and frame chooser (docs/EXPERIENCE.md §0): `/create`,
+ * `/create?look=03` to preselect a look's print and colour story, or `?print=<id>` for one print.
+ * Anything that is not a known look or print is dropped.
+ *
+ * @param {{ lookNumber?: string|number|null, printId?: string|null }} [options]
+ * @returns {string}
+ */
+export function buildCreateUrl({ lookNumber, printId } = {}) {
+  const params = new URLSearchParams();
+  const number = lookNumber == null ? null : normalizeLookNumber(lookNumber);
+  if (number) params.set('look', number);
+  else if (typeof printId === 'string' && getPrintPreset(printId)) params.set('print', printId);
+  const query = params.toString();
+  return query ? `/create?${query}` : '/create';
 }

@@ -16,7 +16,13 @@ import {
 } from './normalize/border.js';
 import { normalizeCollection, normalizeSavedMotif } from './normalize/library.js';
 import { normalizeMotifInstance } from './normalize/motif.js';
-import { defaultLookMeta, normalizeFabric, normalizePalette } from './normalize/project.js';
+import {
+  defaultLookMeta,
+  normalizeFabric,
+  normalizePalette,
+  normalizeRealism,
+  normalizeStage,
+} from './normalize/project.js';
 import { normalizePrintLayer, normalizeRegionStyle } from './normalize/region.js';
 
 export { defaultLookMeta };
@@ -199,8 +205,9 @@ export function createProject({ garmentId, name, collectionId = null } = {}) {
     borders,
     motifs: { front: [], back: [] },
     fabric: normalizeFabric(garment.defaults?.fabric),
-    realism: { ...REALISM_DEFAULT },
-    stage: { ...STAGE_DEFAULT },
+    // Garments may ship their own realism and stage (keepsake frames: no folds, light shadow).
+    realism: normalizeRealism(garment.defaults?.realism, REALISM_DEFAULT),
+    stage: normalizeStage(garment.defaults?.stage, STAGE_DEFAULT),
     createdAt: now,
     updatedAt: now,
   };

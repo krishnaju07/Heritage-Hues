@@ -20,7 +20,10 @@ export function readPngSize(buffer) {
  * @param {() => Promise<unknown>} trigger
  */
 export async function downloadPng(page, trigger) {
-  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), trigger()]);
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 60_000 }),
+    trigger(),
+  ]);
   const path = await download.path();
   const size = readPngSize(await readFile(path));
   return { ...size, fileName: download.suggestedFilename() };
