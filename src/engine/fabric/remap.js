@@ -15,7 +15,7 @@
  * @property {number} cols  @property {number} rows  @property {number} cell  garment units per cell
  */
 
-const EPSILON = 0.015; // pixel offsets smaller than this are invisible: copy instead
+const EPSILON = 0.08; // pixel offsets under a tenth of a pixel are invisible: copy instead
 const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 
 /** Grid row values interpolated at a fixed y. Returns the [first, last] non-zero column or null. */

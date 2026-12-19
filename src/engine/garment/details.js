@@ -156,5 +156,5 @@ export function getDetailsLayer(frame) {
   if (cached) return cached;
   const canvas = newCanvas(width, height);
   paintDetails(context2d(canvas), frame);
-  return cache.set(key, canvas);
+  return frame.cacheable ? cache.set(key, canvas) : canvas;
 }

@@ -100,7 +100,7 @@ const coverageCache = new WeakMap();
  * Alpha mask of the visible garment pieces (opacity and sheerness included), cached.
  * White with alpha; used with destination-in to cut overlays to the cloth.
  */
-export function getCoverageMask(project, view, { scale, width, height, sheer = false }) {
+export function getCoverageMask(project, view, { scale, width, height, sheer = false, cache: keep = true }) {
   const key = `${width}x${height}@${scale}|${coverageSignature(project, view, sheer)}`;
   let cache = coverageCache.get(view);
   if (!cache) {
@@ -117,5 +117,5 @@ export function getCoverageMask(project, view, { scale, width, height, sheer = f
     ctx.globalAlpha = style.opacity * (sheer ? SHEER_OPACITY : 1);
     ctx.fill(getPath2D(region.path));
   }
-  return cache.set(key, canvas);
+  return keep ? cache.set(key, canvas) : canvas;
 }

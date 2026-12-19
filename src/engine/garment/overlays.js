@@ -187,7 +187,7 @@ function buildShadeAndLight(frame) {
     if (realism.shadows > 0) {
       sc.save();
       sc.globalAlpha = realism.shadows;
-      const occlusion = getAmbientOcclusion(view, { width, height, scale, hiddenRegions: hiddenRegionIds(frame.project, view) });
+      const occlusion = getAmbientOcclusion(view, { width, height, scale, hiddenRegions: hiddenRegionIds(frame.project, view), cache: frame.cacheable });
       sc.imageSmoothingEnabled = true;
       sc.imageSmoothingQuality = 'high';
       sc.drawImage(occlusion, 0, 0, width, height);
@@ -235,5 +235,6 @@ export function getOverlayLayers(frame) {
     paintTexture(tc, frame);
     cutToCoverage(tc, frame.coverage);
   }
-  return cache.set(key, Object.freeze({ shade, light, texture: textureCanvas }));
+  const layers = Object.freeze({ shade, light, texture: textureCanvas });
+  return frame.cacheable ? cache.set(key, layers) : layers;
 }

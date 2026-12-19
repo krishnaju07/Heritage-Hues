@@ -44,8 +44,8 @@ function GarmentPlate({ garment, viewId, settings, onTiming }) {
           {garment.name} · {viewId}
         </span>
         {state.status === 'ready' && (
-          <span className="tabular" data-first={state.timing.first.toFixed(1)} data-warm={state.timing.warm.toFixed(1)} data-rebuild={state.timing.rebuild.toFixed(1)}>
-            {state.timing.first.toFixed(0)} / {state.timing.rebuild.toFixed(0)} / {state.timing.warm.toFixed(0)} ms
+          <span className="tabular" data-first={state.timing.first.toFixed(1)} data-warm={state.timing.warm.toFixed(1)} data-rebuild={state.timing.rebuild.toFixed(1)} data-edit={state.timing.edit.toFixed(1)}>
+            {state.timing.first.toFixed(0)} / {state.timing.rebuild.toFixed(0)} / {state.timing.edit.toFixed(0)} / {state.timing.warm.toFixed(0)} ms
             {state.timing.failures ? ` · ${state.timing.failures} missing` : ''}
           </span>
         )}

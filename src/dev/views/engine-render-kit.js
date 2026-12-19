@@ -77,9 +77,18 @@ export async function renderLab(canvas, { project, garment, viewId, scale, layer
   renderGarment(ctx, { project: nudged, garment, viewId, scale, assets, layers, transparent });
   flush();
   const t4 = performance.now();
+  // Editing one printed region (a dye change) re-displaces only that piece.
+  const printed = garment.views[viewId].regions.find((r) => project.regions[r.id]?.prints?.length);
+  const edited = printed
+    ? { ...project, regions: { ...project.regions, [printed.id]: { ...project.regions[printed.id], color: '#3b2f5c' } } }
+    : project;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  renderGarment(ctx, { project: edited, garment, viewId, scale, assets, layers, transparent });
+  flush();
+  const t5 = performance.now();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   renderGarment(ctx, { project, garment, viewId, scale, assets, layers, transparent });
-  return { assetsMs: t1 - t0, first: t2 - t1, warm: t3 - t2, rebuild: t4 - t3, failures: assets.failures.length };
+  return { assetsMs: t1 - t0, first: t2 - t1, warm: t3 - t2, rebuild: t4 - t3, edit: t5 - t4, failures: assets.failures.length };
 }
 
 /** Draw the editor stack exactly as Konva will: base → motifs → overlays (composite ops) → details. */

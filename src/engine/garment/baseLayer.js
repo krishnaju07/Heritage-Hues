@@ -30,12 +30,11 @@ export function regionBounds(region) {
 }
 
 const NO_WARP = Object.freeze({ type: 'none' });
-/** Pieces are cached for interactive scales; large exports render once and would only pin memory. */
-const MAX_CACHED_SCALE = 2.5;
 
 /** Cache key of a piece, or null when it must not be cached (missing images, export scales). */
 function pieceKey(frame, kind, owner, payload, images) {
-  if (frame.scale > MAX_CACHED_SCALE || images.some((image) => !image)) return null;
+  // Large exports render once (caching would only pin memory); pieces missing an image are incomplete.
+  if (!frame.cacheable || images.some((image) => !image)) return null;
   const field = frame.field ? objectId(frame.field.dx) : 0;
   const flags = `${frame.layers.base ? 1 : 0}${frame.layers.prints ? 1 : 0}`;
   return [kind, objectId(owner), frame.scale, frame.folds, field, flags, payload, images.map(objectId).join(',')].join('|');

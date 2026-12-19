@@ -173,6 +173,9 @@ function toneTable(threads, salt, seed, slub) {
   return Float32Array.from({ length: threads }, (_, i) => (hash01(i, salt, 0, seed) - 0.5) * (0.12 + slub * 0.5));
 }
 
+/** Depth of the gap between threads (packed cloth shows little of it). */
+const GAP = -0.34;
+
 /** One sample of the weave relief, roughly −1…1 (0 = mid-grey). */
 function weaveSample(ctx, u, v, x, y) {
   const { plan, table, repeat, widthBase, denim } = ctx;
@@ -190,16 +193,21 @@ function weaveSample(ctx, u, v, x, y) {
     const before = !table[((jm + repeat - 1) % repeat) * repeat + im];
     const after = !table[((jm + 1) % repeat) * repeat + im];
     const along = (before ? smoothstep(0, 0.4, fv) : 1) * (after ? smoothstep(0, 0.4, 1 - fv) : 1);
-    const value = profile < 0 ? -0.6 : (profile * 0.75 + 0.25) * (0.55 + 0.45 * along) - 0.5;
-    return value + ctx.warpTone[i] + slub * 0.35;
+    const value = profile < 0 ? GAP : (profile * 0.75 + 0.25) * (0.55 + 0.45 * along) - 0.5;
+    return value + ctx.warpTone[i] + slub * 0.35 + crossingTone(ctx, i, j);
   }
   const slub = ctx.slubWeft[j * plan.width + x];
   const profile = threadProfile(fv, widthBase * (1 + slub * 0.5));
   const before = table[jm * repeat + ((im + repeat - 1) % repeat)];
   const after = table[jm * repeat + ((im + 1) % repeat)];
   const along = (before ? smoothstep(0, 0.4, fu) : 1) * (after ? smoothstep(0, 0.4, 1 - fu) : 1);
-  const value = profile < 0 ? -0.6 : (profile * 0.75 + 0.25) * (0.55 + 0.45 * along) - 0.5;
-  return value + ctx.weftTone[j] + slub * 0.35 + (denim ? 0.55 : -0.04);
+  const value = profile < 0 ? GAP : (profile * 0.75 + 0.25) * (0.55 + 0.45 * along) - 0.5;
+  return value + ctx.weftTone[j] + slub * 0.35 + crossingTone(ctx, i, j) + (denim ? 0.55 : -0.04);
+}
+
+/** Every crossing sits a little differently: breaks the ruled-grid look of a perfect weave. */
+function crossingTone(ctx, i, j) {
+  return (hash01(i, j, 5, ctx.seed) - 0.5) * 0.16;
 }
 
 /** Relief values of a woven tile (supersampled, box-filtered to the tile pixels). */
@@ -224,7 +232,8 @@ function wovenValues(p, plan, s) {
     plan,
     repeat,
     table: faceIn,
-    widthBase: p.sheer ? 0.5 : 0.88,
+    widthBase: p.sheer ? 0.5 : 0.94,
+    seed: s,
     denim: p.weave === 'denim',
     warpTone: toneTable(plan.threadsX, 7, s, p.slub),
     weftTone: toneTable(plan.threadsY, 9, s, p.slub),

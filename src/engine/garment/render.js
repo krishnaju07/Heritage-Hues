@@ -23,6 +23,11 @@ import { getCoverageMask, resolveStageColor } from './stage.js';
 
 /** Largest render scale the compositor accepts (export scale 4 is well inside it). */
 export const MAX_RENDER_SCALE = 10;
+/**
+ * Above this scale (exports) full-size intermediate canvases are built for one render and not kept:
+ * a 4× set of overlays alone is several hundred megabytes.
+ */
+export const MAX_CACHED_SCALE = 2.5;
 
 /**
  * Everything one render needs, resolved once (validated inputs, fields, masks).
@@ -45,7 +50,9 @@ export function createRenderFrame({ project, garment, viewId, scale, assets, lay
   const texture = { params: resolveTextureParams(fabric.textureId) };
   const wantsField = (realism.folds > 0 || realism.sheen > 0) && (view.folds?.length ?? 0) > 0;
   const field = wantsField ? getFoldField(garment.id, viewId, view, { width, height, scale: s }) : null;
+  const cacheable = s <= MAX_CACHED_SCALE;
   return Object.freeze({
+    cacheable,
     project,
     garment,
     view,
@@ -62,7 +69,7 @@ export function createRenderFrame({ project, garment, viewId, scale, assets, lay
     folds: field && !field.empty ? realism.folds : 0,
     sheer: texture.params.sheer,
     stageColor: resolveStageColor(project, transparent),
-    coverage: getCoverageMask(project, view, { scale: s, width, height, sheer: texture.params.sheer }),
+    coverage: getCoverageMask(project, view, { scale: s, width, height, sheer: texture.params.sheer, cache: cacheable }),
   });
 }
 

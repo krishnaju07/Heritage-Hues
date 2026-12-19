@@ -144,11 +144,12 @@ function paintSeamGrooves(ctx, view, scale) {
  * Ambient occlusion canvas of a view (cached by view, size and hidden regions). The canvas is
  * built at AO_RESOLUTION of the render size: draw it stretched to width × height.
  * @param {object} view   GarmentView (§5)
- * @param {{ width: number, height: number, scale: number, hiddenRegions?: string[] }} options
- *        width/height/scale of the render; hiddenRegions = region ids not drawn (they neither cast nor receive)
+ * @param {{ width: number, height: number, scale: number, hiddenRegions?: string[], cache?: boolean }} options
+ *        width/height/scale of the render; hiddenRegions = region ids not drawn (they neither cast nor
+ *        receive); cache = false for one-off renders (large exports) that should not stay in memory
  * @returns {HTMLCanvasElement|OffscreenCanvas} warm black + alpha, draw with multiply
  */
-export function getAmbientOcclusion(view, { width, height, scale, hiddenRegions = [] } = {}) {
+export function getAmbientOcclusion(view, { width, height, scale, hiddenRegions = [], cache: keep = true } = {}) {
   if (!view || typeof view !== 'object') throw new TypeError('getAmbientOcclusion: a garment view is required');
   const s = Number(scale) > 0 ? Number(scale) : (Number(width) || ARTBOARD.width) / ARTBOARD.width;
   const w = Math.round(Number(width) || ARTBOARD.width * s);
@@ -170,5 +171,5 @@ export function getAmbientOcclusion(view, { width, height, scale, hiddenRegions 
     if (!hidden.has(region.id)) paintRegionOcclusion(ctx, bench, region, aoScale);
   }
   paintSeamGrooves(ctx, view, aoScale);
-  return cache.set(key, canvas);
+  return keep ? cache.set(key, canvas) : canvas;
 }
