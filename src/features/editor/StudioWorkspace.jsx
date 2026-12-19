@@ -1,0 +1,131 @@
+import { useId } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { PanelRightClose, PanelRightOpen, SlidersHorizontal } from 'lucide-react';
+import { DesignCanvas } from '@/components/canvas';
+import { IconButton, useReducedMotionSafe } from '@/components/common';
+import { Inspector } from '@/components/inspector';
+import { LibraryPanel, LibraryRail } from '@/components/library';
+import { FloatingToolbar } from '@/components/toolbar';
+import { useEditorStore } from '@/stores';
+import { cn } from '@/utils';
+
+/** Slide-in for tablet overlay panels (transform + opacity only). */
+function useOverlayMotion(side) {
+  const { reduced, transition } = useReducedMotionSafe();
+  const x = reduced ? 0 : side === 'left' ? -16 : 16;
+  return {
+    initial: { opacity: 0, x },
+    animate: { opacity: 1, x: 0 },
+    exit: { opacity: 0, x },
+    transition: transition('base'),
+  };
+}
+
+/**
+ * Desktop and tablet studio body: icon rail + library on the left, the canvas
+ * with its floating toolbar in the middle, the inspector on the right.
+ * Desktop docks both panels side by side; tablet shows one panel at a time as
+ * an overlay that leaves most of the canvas visible. Open / closed state lives
+ * in editorStore.panels so it survives layout changes.
+ *
+ * @param {{ layout: 'desktop'|'tablet', chrome: boolean }} props  chrome = false in preview mode
+ */
+export function StudioWorkspace({ layout, chrome }) {
+  const panels = useEditorStore((s) => s.panels);
+  const libraryTab = useEditorStore((s) => s.libraryTab);
+  const setPanel = useEditorStore((s) => s.setPanel);
+  const setLibraryTab = useEditorStore((s) => s.setLibraryTab);
+  const libraryId = useId();
+  const inspectorId = useId();
+  const tablet = layout === 'tablet';
+  // Tablet: the library wins when both were left open on a wider screen.
+  const showLibrary = chrome && panels.library;
+  const showInspector = chrome && panels.inspector && !(tablet && panels.library);
+  const leftMotion = useOverlayMotion('left');
+  const rightMotion = useOverlayMotion('right');
+
+  const openPanel = (name, open) => {
+    setPanel(name, open);
+    if (tablet && open) setPanel(name === 'library' ? 'inspector' : 'library', false);
+  };
+  const onRailSelect = (tabId) => {
+    if (panels.library && libraryTab === tabId) {
+      openPanel('library', false);
+      return;
+    }
+    setLibraryTab(tabId);
+    openPanel('library', true);
+  };
+
+  const inspectorToggle = (
+    <IconButton
+      icon={showInspector ? PanelRightClose : PanelRightOpen}
+      label={showInspector ? 'Hide inspector' : 'Show inspector'}
+      active={showInspector}
+      aria-controls={showInspector ? inspectorId : undefined}
+      tooltipSide="left"
+      variant="secondary"
+      onClick={() => openPanel('inspector', !showInspector)}
+    />
+  );
+
+  return (
+    <div className="relative flex min-h-0 flex-1">
+      {chrome ? (
+        <LibraryRail
+          activeTab={libraryTab}
+          panelOpen={showLibrary}
+          onSelect={onRailSelect}
+          panelId={libraryId}
+          footer={
+            tablet ? (
+              <IconButton
+                icon={SlidersHorizontal}
+                label={showInspector ? 'Hide inspector' : 'Inspect selection'}
+                active={showInspector}
+                tooltipSide="right"
+                onClick={() => openPanel('inspector', !showInspector)}
+              />
+            ) : null
+          }
+        />
+      ) : null}
+
+      {tablet ? (
+        <AnimatePresence>
+          {showLibrary ? (
+            <motion.div key="library" {...leftMotion} className="absolute inset-y-0 left-rail z-20 shadow-pop">
+              <LibraryPanel id={libraryId} onCollapse={() => openPanel('library', false)} className="h-full" />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      ) : showLibrary ? (
+        <LibraryPanel id={libraryId} onCollapse={() => openPanel('library', false)} className="shrink-0" />
+      ) : null}
+
+      <main aria-label="Design canvas" data-coach="canvas" className="relative min-w-0 flex-1">
+        <DesignCanvas className="absolute inset-0">{chrome ? <FloatingToolbar /> : null}</DesignCanvas>
+        {chrome ? <div className={cn('absolute right-3 top-3 z-10')}>{inspectorToggle}</div> : null}
+      </main>
+
+      {tablet ? (
+        <AnimatePresence>
+          {showInspector ? (
+            <motion.div
+              key="inspector"
+              id={inspectorId}
+              {...rightMotion}
+              className="absolute inset-y-0 right-0 z-20 w-inspector border-l border-line shadow-pop"
+            >
+              <Inspector />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      ) : showInspector ? (
+        <div id={inspectorId} className="w-inspector shrink-0 border-l border-line">
+          <Inspector />
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,209 @@
+/*
+ * useCollectionStore (ARCHITECTURE §11): the user's collections and the
+ * metas of every saved project ("looks"). When a look is also open in the
+ * studio, edits go through useProjectStore so history and autosave stay
+ * consistent with what the editor shows.
+ */
+import { create } from 'zustand';
+import { CAPS } from '@/constants';
+import {
+  createCollection as createCollectionDocument,
+  createProject,
+  createProjectFromSampleLook,
+  renameProject,
+  setProjectCollection,
+  toProjectMeta,
+  validateCollection,
+} from '@/model';
+import { byUpdatedDesc, collectionRepo, projectRepo } from '@/services/storage';
+import { AppError, reportError } from '@/utils';
+import { reconcileCollections, reorderIds } from './collectionMembership.js';
+import { useProjectStore } from './projectStore.js';
+
+const COLLECTION_FIELDS = ['name', 'description', 'season', 'coverProjectId'];
+
+const notFound = () => new AppError('collection/not-found', 'That collection no longer exists.');
+const lookMissing = () => new AppError('collection/look-missing', 'That design no longer exists.');
+const full = () => new AppError('collection/full', `A collection holds at most ${CAPS.collectionLooks} looks.`);
+
+/**
+ * Apply a model operation to a stored project. If the project is open in the
+ * studio the change goes through the project store (one undo step) and is saved now.
+ * @returns {Promise<object>} the stored project
+ */
+async function editProject(id, operation, ...args) {
+  const studio = useProjectStore.getState();
+  if (studio.project?.id === id) {
+    studio.apply(operation, ...args);
+    return (await useProjectStore.getState().saveNow()) ?? useProjectStore.getState().project;
+  }
+  const project = await projectRepo.get(id);
+  if (!project) throw lookMissing();
+  const next = operation(project, ...args);
+  return next === project ? project : projectRepo.save(next);
+}
+
+export const useCollectionStore = create((set, get) => {
+  const findCollection = (id) => get().collections.find((c) => c.id === id) ?? null;
+  const findMeta = (id) => get().projects.find((m) => m.id === id) ?? null;
+
+  /** Store a collection and put it into state (newest-updated first). */
+  async function storeCollection(collection) {
+    const stored = await collectionRepo.save(collection);
+    set({ collections: [stored, ...get().collections.filter((c) => c.id !== stored.id)] });
+    return stored;
+  }
+
+  /** Put a project's meta into state (replacing an older one), newest first. */
+  function upsertMeta(project) {
+    const meta = toProjectMeta(project);
+    set({ projects: [meta, ...get().projects.filter((m) => m.id !== meta.id)].sort(byUpdatedDesc) });
+    return meta;
+  }
+
+  async function withoutLook(collectionId, projectId) {
+    const collection = findCollection(collectionId);
+    if (!collection || !collection.projectIds.includes(projectId)) return;
+    await storeCollection({
+      ...collection,
+      projectIds: collection.projectIds.filter((id) => id !== projectId),
+      coverProjectId: collection.coverProjectId === projectId ? null : collection.coverProjectId,
+    });
+  }
+
+  async function withLook(collectionId, projectId, afterId) {
+    const collection = findCollection(collectionId);
+    if (!collection || collection.projectIds.includes(projectId)) return;
+    const ids = collection.projectIds.slice();
+    const at = afterId ? ids.indexOf(afterId) : -1;
+    ids.splice(at === -1 ? ids.length : at + 1, 0, projectId);
+    await storeCollection({ ...collection, projectIds: ids });
+  }
+
+  const assertRoom = (collectionId) => {
+    const collection = findCollection(collectionId);
+    if (collection && collection.projectIds.length >= CAPS.collectionLooks) throw full();
+  };
+
+  return {
+    collections: [],
+    projects: [],
+    status: 'idle',
+    error: null,
+
+    /** Read collections and project metas, reconciling membership (repairs are saved back). */
+    async load() {
+      set({ status: 'loading', error: null });
+      try {
+        const [stored, projects] = await Promise.all([collectionRepo.list(), projectRepo.list()]);
+        const { collections, changed } = reconcileCollections(stored, projects);
+        set({ collections, projects, status: 'ready' });
+        await Promise.all(changed.map((c) => collectionRepo.save(c))).catch((error) => {
+          // The repaired order is already shown; it is written again on the next change.
+          reportError(error, 'collections: membership repair not saved');
+        });
+      } catch (error) {
+        const shown = error instanceof AppError ? error : new AppError('collection/load-failed', 'Your collections could not be loaded.', { cause: error });
+        set({ status: 'error', error: shown });
+      }
+    },
+
+    /** @returns {Promise<object>} the new Collection */
+    async createCollection(partial = {}) {
+      const { name, description, season } = partial ?? {};
+      return storeCollection(createCollectionDocument({ name, description, season }));
+    },
+
+    /** Patch name, description, season or coverProjectId. @returns {Promise<object>} */
+    async updateCollection(id, patch = {}) {
+      const collection = findCollection(id);
+      if (!collection) throw notFound();
+      const fields = Object.fromEntries(COLLECTION_FIELDS.filter((k) => Object.hasOwn(patch ?? {}, k)).map((k) => [k, patch[k]]));
+      const { ok, collection: next } = validateCollection({ ...collection, ...fields });
+      if (!ok) throw notFound();
+      return storeCollection(next);
+    },
+
+    /** Delete a collection; its looks move to "Unfiled". */
+    async removeCollection(id) {
+      const collection = findCollection(id);
+      if (!collection) return;
+      const members = get().projects.filter((m) => m.collectionId === id);
+      for (const meta of members) upsertMeta(await editProject(meta.id, setProjectCollection, null));
+      await collectionRepo.remove(id);
+      set({ collections: get().collections.filter((c) => c.id !== id) });
+    },
+
+    /**
+     * New look in a collection (or unfiled with null).
+     * @returns {Promise<string>} project id
+     */
+    async createLook(collectionId, { garmentId, name } = {}) {
+      if (collectionId !== null && !findCollection(collectionId)) throw notFound();
+      assertRoom(collectionId);
+      const project = await projectRepo.save(createProject({ garmentId, name, collectionId }), { touch: false });
+      upsertMeta(project);
+      if (collectionId) await withLook(collectionId, project.id);
+      return project.id;
+    },
+
+    /** Copy a look next to the original. @returns {Promise<string>} new project id */
+    async duplicateLook(id) {
+      const meta = findMeta(id);
+      if (!meta) throw lookMissing();
+      const inCollection = meta.collectionId && findCollection(meta.collectionId) ? meta.collectionId : null;
+      if (inCollection) assertRoom(inCollection);
+      if (useProjectStore.getState().project?.id === id) await useProjectStore.getState().saveNow();
+      const copy = await projectRepo.duplicate(id, { collectionId: inCollection });
+      upsertMeta(copy);
+      if (inCollection) await withLook(inCollection, copy.id, id);
+      return copy.id;
+    },
+
+    async renameLook(id, name) {
+      if (!findMeta(id)) throw lookMissing();
+      upsertMeta(await editProject(id, renameProject, name));
+    },
+
+    /** Move a look to another collection, or to "Unfiled" with null. */
+    async moveLook(id, collectionId) {
+      const meta = findMeta(id);
+      if (!meta) throw lookMissing();
+      if (collectionId !== null && !findCollection(collectionId)) throw notFound();
+      if (meta.collectionId === collectionId) return;
+      assertRoom(collectionId);
+      upsertMeta(await editProject(id, setProjectCollection, collectionId));
+      await withoutLook(meta.collectionId, id);
+      if (collectionId) await withLook(collectionId, id);
+    },
+
+    /** Reorder a collection's looks; ids left out keep their relative order at the end. */
+    async reorderLooks(collectionId, ids) {
+      const collection = findCollection(collectionId);
+      if (!collection) throw notFound();
+      const projectIds = reorderIds(collection.projectIds, ids);
+      if (projectIds.every((id, i) => id === collection.projectIds[i])) return;
+      await storeCollection({ ...collection, projectIds });
+    },
+
+    /** Delete a look (and its thumbnail); closes it in the studio if open. */
+    async removeLook(id) {
+      const meta = findMeta(id);
+      if (useProjectStore.getState().project?.id === id) useProjectStore.getState().close();
+      await projectRepo.remove(id);
+      set({ projects: get().projects.filter((m) => m.id !== id) });
+      if (meta?.collectionId) await withoutLook(meta.collectionId, id);
+    },
+
+    /**
+     * Create (unfiled) and store a project that remixes a lookbook look.
+     * @param {object} sampleLook SampleLook from '@/assets/lookbook'
+     * @returns {Promise<string>} project id
+     */
+    async remixSampleLook(sampleLook) {
+      const project = await projectRepo.save(createProjectFromSampleLook(sampleLook), { touch: false });
+      upsertMeta(project);
+      return project.id;
+    },
+  };
+});

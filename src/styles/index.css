@@ -1,0 +1,260 @@
+@import 'tailwindcss';
+
+/*
+ * HUES Atelier design tokens (docs/DESIGN_SYSTEM.md).
+ * Every colour is a role, never a raw hex in JSX. Light values live in @theme;
+ * [data-theme='dark'] re-points the same variables, so utilities such as
+ * bg-surface / text-ink / border-line switch theme without dark: variants.
+ */
+@theme static {
+  /* Nilaya Creative palette (docs/DESIGN_SYSTEM.md): warm ivory ground, near-black
+     text, earth tones for headlines and actions. --color-brand is the logo terracotta and
+     is reserved for the logo, so nothing else competes with it. */
+  --color-app: #f7f3ec;
+  --color-surface: #fcfaf6;
+  --color-raised: #ffffff;
+  --color-sunken: #efe8dd;
+  --color-workspace: #ece5da;
+  --color-scrim: rgb(28 28 30 / 0.42);
+
+  /* Text. ink-subtle stays >= 4.5:1 on every surface above. */
+  --color-ink: #1c1c1e;
+  --color-ink-muted: #55504a;
+  --color-ink-subtle: #6b645d;
+  --color-ink-inverse: #f7f3ec;
+  --color-headline: #6e3b2c;
+
+  /* Lines. */
+  --color-line: #e7ded1;
+  --color-line-strong: #d4c6b4;
+
+  /* Deep Earth: primary actions. primary-text (Umber) is the same family used as text. */
+  --color-primary: #4a2c24;
+  --color-primary-hover: #6e3b2c;
+  --color-primary-fg: #f7f3ec;
+  --color-primary-text: #6e3b2c;
+  --color-primary-soft: rgb(110 59 44 / 0.08);
+
+  /* Sandstone accents (decorative, never small text); accent-text is Cinnamon. */
+  --color-accent: #d9a679;
+  --color-accent-fg: #1c1c1e;
+  --color-accent-text: #8c4a2f;
+  --color-accent-soft: rgb(217 166 121 / 0.2);
+
+  /* Logo terracotta: the Nilaya Creative highlight. Logo and brand mark only. */
+  --color-brand: #b05c37;
+  /* Logo frame charcoal: the doorframe of the room-to-room transition. */
+  --color-brand-frame: #2f2c27;
+
+  --color-focus: #8c4a2f;
+  --color-success: #2f6b4f;
+  --color-warning: #8a5a12;
+  --color-danger: #a12a2a;
+  --color-danger-soft: rgb(161 42 42 / 0.08);
+
+  /* Typography: Playfair Display (editorial serif) + Inter (interface). */
+  --font-serif: 'Playfair Display Variable', 'Playfair Display', Georgia, serif;
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Type scale (rem). Display sizes are fluid. */
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1rem;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.1rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.45rem;
+  --text-lede: 1.0625rem;
+  --text-lede--line-height: 1.7rem;
+  --text-heading: 1.375rem;
+  --text-heading--line-height: 1.2;
+  --text-title: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem);
+  --text-title--line-height: 1.1;
+  --text-display: clamp(2.75rem, 1.4rem + 4.4vw, 5.75rem);
+  --text-display--line-height: 0.98;
+
+  /* Radius: refined, not bubbly. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  /* Elevation. */
+  --shadow-hairline: 0 0 0 1px rgb(33 28 26 / 0.06);
+  --shadow-panel: 0 1px 0 rgb(33 28 26 / 0.04), 0 8px 24px -12px rgb(33 28 26 / 0.18);
+  --shadow-float: 0 1px 2px rgb(28 28 30 / 0.06), 0 18px 40px -16px rgb(28 28 30 / 0.3);
+  --shadow-pop: 0 2px 6px rgb(33 28 26 / 0.08), 0 24px 60px -20px rgb(33 28 26 / 0.4);
+
+  /* Motion. */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-cubic: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 280ms;
+
+  /* Layout. */
+  --spacing-topbar: 3.5rem;
+  --spacing-rail: 3.5rem;
+  --spacing-panel: 18rem;
+  --spacing-inspector: 18.5rem;
+}
+
+[data-theme='dark'] {
+  /* Midnight Line neutrals with Clay and Sandstone accents. */
+  --color-app: #0a0a0a;
+  --color-surface: #1c1c1e;
+  --color-raised: #262628;
+  --color-sunken: #050505;
+  --color-workspace: #111111;
+  --color-scrim: rgb(0 0 0 / 0.62);
+
+  --color-ink: #edeae3;
+  --color-ink-muted: #b0b0b0;
+  --color-ink-subtle: #8f8c88;
+  --color-ink-inverse: #1c1c1e;
+  --color-headline: #e8c1a0;
+
+  --color-line: #2c2c2e;
+  --color-line-strong: #3a3a3c;
+
+  --color-primary: #8c4a2f;
+  --color-primary-hover: #9b5235;
+  --color-primary-fg: #f7f3ec;
+  --color-primary-text: #e8c1a0;
+  --color-primary-soft: rgb(232 193 160 / 0.1);
+
+  --color-accent: #d9a679;
+  --color-accent-fg: #1c1c1e;
+  --color-accent-text: #d9a679;
+  --color-accent-soft: rgb(217 166 121 / 0.14);
+
+  --color-brand: #b05c37;
+  --color-brand-frame: #edeae3;
+
+  --color-focus: #d9a679;
+  --color-success: #6fbf94;
+  --color-warning: #e0a94a;
+  --color-danger: #e07070;
+  --color-danger-soft: rgb(224 112 112 / 0.12);
+
+  --shadow-hairline: 0 0 0 1px rgb(255 255 255 / 0.05);
+  --shadow-panel: 0 1px 0 rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 40px -16px rgb(0 0 0 / 0.75);
+  --shadow-pop: 0 2px 6px rgb(0 0 0 / 0.4), 0 24px 60px -20px rgb(0 0 0 / 0.85);
+
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    margin: 0;
+    background-color: var(--color-app);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-accent-soft);
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+@layer utilities {
+  /* Editorial serif headline: tight, high contrast, optical italic on <em>. */
+  .type-serif {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .type-serif em {
+    font-style: italic;
+    font-weight: 400;
+  }
+  /* Small caps label used above sections: "LOOK 01", "FABRIC". */
+  .type-eyebrow {
+    font-family: var(--font-sans);
+    font-size: var(--text-micro);
+    line-height: var(--text-micro--line-height);
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  /* Transparency checkerboard (transparent export previews). */
+  .bg-checker {
+    background-color: var(--color-raised);
+    background-image:
+      linear-gradient(45deg, var(--color-sunken) 25%, transparent 25%),
+      linear-gradient(-45deg, var(--color-sunken) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, var(--color-sunken) 75%),
+      linear-gradient(-45deg, transparent 75%, var(--color-sunken) 75%);
+    background-size: 16px 16px;
+    background-position:
+      0 0,
+      0 8px,
+      8px -8px,
+      -8px 0;
+  }
+  /* Workspace dot grid behind the artboard. */
+  .bg-dotgrid {
+    background-color: var(--color-workspace);
+    background-image: radial-gradient(var(--color-line-strong) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  /* Paper grain for editorial surfaces (static, decorative). */
+  .paper-grain {
+    position: relative;
+    isolation: isolate;
+  }
+  .paper-grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    opacity: 0.35;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.33 0 0 0 0 0.26 0 0 0 0.18 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

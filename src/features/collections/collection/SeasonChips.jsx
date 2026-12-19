@@ -1,0 +1,35 @@
+import { clsx as cn } from 'clsx';
+
+/**
+ * Season filter as a row of toggle buttons ("All seasons", "Spring / Summer" …) with counts.
+ * @param {{ chips: Array<{ id: string, label: string, count: number }>, value: string, onChange: (id: string) => void }} props
+ */
+export function SeasonChips({ chips, value, onChange }) {
+  if (chips.length <= 2) return null;
+  return (
+    <div role="group" aria-label="Filter by season" className="flex flex-wrap gap-2">
+      {chips.map((chip) => {
+        const active = chip.id === value;
+        return (
+          <button
+            key={chip.id}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(chip.id)}
+            className={cn(
+              'inline-flex h-8 items-center gap-2 rounded-full border px-3 text-label font-medium transition-colors duration-150 pointer-coarse:h-11',
+              active
+                ? 'border-primary bg-primary text-primary-fg'
+                : 'border-line-strong bg-surface text-ink-muted hover:border-ink-subtle hover:text-ink',
+            )}
+          >
+            {chip.label}
+            <span className={cn('tabular', active ? 'text-primary-fg/80' : 'text-ink-subtle')}>
+              {chip.count}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

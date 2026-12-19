@@ -1,0 +1,122 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { UIProviders } from '@/components/common';
+import { createProject } from '@/model';
+import { projectActions, useEditorStore, useProjectStore } from '@/stores';
+import { Inspector } from './Inspector.jsx';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+let root = null;
+let container = null;
+
+beforeAll(() => {
+  // jsdom has no layout APIs; the kit's overlays and media queries only need them to exist.
+  window.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+});
+
+beforeEach(() => {
+  useEditorStore.getState().reset();
+  useProjectStore.getState().replace(createProject({ garmentId: 'kurta', name: 'Test look' }));
+});
+
+afterEach(() => {
+  act(() => root?.unmount());
+  container?.remove();
+  root = null;
+  container = null;
+});
+
+async function render() {
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+  await act(async () => {
+    root.render(
+      <UIProviders theme="light">
+        <Inspector />
+      </UIProviders>,
+    );
+  });
+}
+
+const select = (selection) => act(() => useEditorStore.getState().select(selection));
+const heading = () => container.querySelector('header h2')?.textContent;
+const button = (name) =>
+  [...container.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent).trim() === name);
+const click = async (element) => {
+  await act(async () => element.click());
+};
+const project = () => useProjectStore.getState().project;
+
+describe('Inspector', () => {
+  it('shows the garment panel when nothing is selected', async () => {
+    await render();
+    expect(heading()).toBe('Kurta');
+    expect(button('Change garment')).toBeTruthy();
+    expect(container.textContent).toContain('Colour story');
+  });
+
+  it('opens the library on the Garments tab from "Change garment"', async () => {
+    await render();
+    await click(button('Change garment'));
+    expect(useEditorStore.getState().libraryTab).toBe('garments');
+    expect(useEditorStore.getState().panels.library).toBe(true);
+  });
+
+  it('edits a region: add a print in one undo step', async () => {
+    await render();
+    select({ type: 'region', id: 'front-body' });
+    expect(heading()).toBe('Front body');
+    const before = project().regions['front-body'].prints.length;
+    const past = useProjectStore.getState().past.length;
+    await click(button('Add print'));
+    expect(project().regions['front-body'].prints).toHaveLength(before + 1);
+    expect(useProjectStore.getState().past.length).toBe(past + 1);
+    expect(container.textContent).toContain('Repeat style');
+  });
+
+  it('toggles a border on', async () => {
+    await render();
+    select({ type: 'border', id: 'bottom-border' });
+    const visible = project().borders['bottom-border'].visible;
+    const toggle = container.querySelector('[role="switch"]');
+    await click(toggle);
+    expect(project().borders['bottom-border'].visible).toBe(!visible);
+  });
+
+  it('groups two selected motifs', async () => {
+    await render();
+    let ids = [];
+    act(() => {
+      ids = [
+        projectActions.addMotif('front', { source: { kind: 'motif', motifId: 'kalamkari-lotus' }, x: 400, y: 500 }),
+        projectActions.addMotif('front', { source: { kind: 'motif', motifId: 'paisley-buta' }, x: 700, y: 600 }),
+      ];
+    });
+    select({ type: 'motifs', ids });
+    expect(heading()).toBe('2 motifs');
+    await click(button('Group'));
+    const groupIds = project().motifs.front.map((m) => m.groupId);
+    expect(groupIds[0]).toBeTruthy();
+    expect(groupIds[1]).toBe(groupIds[0]);
+  });
+
+  it('lists placed motifs top first in the Layers tab', async () => {
+    await render();
+    act(() => {
+      projectActions.addMotif('front', { name: 'Bottom lotus', source: { kind: 'motif', motifId: 'kalamkari-lotus' } });
+      projectActions.addMotif('front', { name: 'Top buta', source: { kind: 'motif', motifId: 'paisley-buta' } });
+      useEditorStore.getState().setInspectorTab('layers');
+    });
+    const rows = [...container.querySelectorAll('ul[aria-label^="Placed motifs"] li')].map((li) => li.textContent);
+    expect(rows[0]).toContain('Top buta');
+    expect(rows[1]).toContain('Bottom lotus');
+  });
+});
