@@ -36,13 +36,16 @@ export function AboutNilaya() {
             simply move from room to room.
           </p>
         </div>
-        <ol className="grid content-start md:col-span-6 md:col-start-7" aria-label="What the door stands for">
+        <ol
+          className="grid content-start md:col-span-6 md:col-start-7"
+          aria-label="What the door stands for"
+        >
           {DOOR_VALUES.map((value, index) => (
-            <li
-              key={value.title}
-              className="flex gap-4 border-t border-line py-6 last:border-b"
-            >
-              <span aria-hidden="true" className="type-serif w-10 shrink-0 text-heading text-ink-subtle tabular">
+            <li key={value.title} className="flex gap-4 border-t border-line py-6 last:border-b">
+              <span
+                aria-hidden="true"
+                className="type-serif w-10 shrink-0 text-heading text-ink-subtle tabular"
+              >
                 {String(index + 1).padStart(2, '0')}
               </span>
               <div className="min-w-0">

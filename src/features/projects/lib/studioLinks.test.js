@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildExtraUrl,
-  buildNewDesignUrl,
-  buildProjectUrl,
-  buildRemixUrl,
-} from './studioLinks.js';
+import { buildExtraUrl, buildNewDesignUrl, buildProjectUrl, buildRemixUrl } from './studioLinks.js';
 
 describe('buildNewDesignUrl', () => {
   it('encodes garment, name and collection', () => {
