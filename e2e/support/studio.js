@@ -115,6 +115,19 @@ export async function addMotifToGarment(page, section, motif) {
   await page.getByRole('menuitem', { name: 'Add to garment' }).click();
 }
 
+/**
+ * Undo or Redo in the studio top bar's History group (a toast can carry its own "Undo"
+ * button, so the bare name is not unique).
+ * @param {import('@playwright/test').Page} page
+ * @param {'Undo'|'Redo'} name
+ */
+export function historyButton(page, name) {
+  return page
+    .getByRole('banner')
+    .getByRole('group', { name: 'History' })
+    .getByRole('button', { name, exact: true });
+}
+
 /** The live autosave status in the studio top bar ("All changes saved" once stored). */
 export function saveStatus(page) {
   return page.getByRole('banner').getByRole('status');

@@ -2,7 +2,7 @@ import { test, expect } from './support/fixtures.js';
 import { downloadPng } from './support/png.js';
 import {
   chooseCard,
-  openExportStudio,
+  openExportStudioFromMenu,
   openNewDesign,
   skipTourWhenShown,
 } from './support/studio.js';
@@ -13,9 +13,10 @@ test('design files: pattern tile at a chosen size and the full canvas at 2×', a
   consoleErrors,
 }) => {
   await skipTourWhenShown(page);
-  // Look 01's remix has printed regions, which the pattern tile needs.
-  await openNewDesign(page, 'remix=01', 'The Pink Cape — remix');
-  const dialog = await openExportStudio(page);
+  // A new bookmark has a Print Archive print on its field, which the pattern tile needs. The
+  // pro Export Studio is reached from the frame studio's "More actions" menu (EXPERIENCE §3).
+  await openNewDesign(page, 'garment=frame-bookmark', 'Untitled bookmark');
+  const dialog = await openExportStudioFromMenu(page);
   await dialog.getByRole('tab', { name: 'Design files' }).click();
   const exportButton = dialog.getByRole('button', { name: 'Export PNG', exact: true });
 

@@ -16,8 +16,9 @@ Visitor flow (`docs/EXPERIENCE.md`, DECISIONS 20–21):
 3. `/studio/new?garment=frame-<id>` opens the frame studio.
 4. **Keep it** downloads the PNG.
 
-The new flow was still being wired in when this was written. The `/create` route was not in `src/app/router.jsx`
-yet, and `features/experience` still builds chooser links as `/?step=frames`.
+`/create` opens at the question; `?step=choose` opens the frame chooser, `?step=show` the swatch-and-look
+slideshow, and `?look=01`–`10` or `?print=<print preset id>` preselect a look's print and colour story. Only the
+move into `/create` plays the doorframe transition; every other page change is instant.
 
 Stack: React 19, Vite 8, Tailwind CSS v4, Framer Motion, Zustand, Konva, idb-keyval. Plain JavaScript (JSX).
 

@@ -1,10 +1,10 @@
 import { test, expect, waitForRoom } from './support/fixtures.js';
-import { HEADINGS, openPage, pageHeading } from './support/site.js';
+import { HEADINGS, createStepHeading, openPage, pageHeading } from './support/site.js';
 import { expectStudioReady, skipTourWhenShown } from './support/studio.js';
 
 const COLLECTION = 'Monsoon Edit';
-const LOOK = 'Rain kurta';
-const RENAMED = 'Monsoon kurta';
+const LOOK = 'Rain bookmark';
+const RENAMED = 'Monsoon bookmark';
 const COPY = `${RENAMED} copy`;
 const FESTIVE = 'Festive / Occasionwear';
 
@@ -14,7 +14,7 @@ async function lookAction(page, lookName, item) {
   await page.getByRole('menuitem', { name: item }).click();
 }
 
-test('collections: create a collection and a look, rename, duplicate, filter, switch views, delete', async ({
+test('collections: create a collection, file a keepsake in it, rename, duplicate, filter, switch views, delete', async ({
   page,
   consoleErrors,
 }) => {
@@ -34,13 +34,20 @@ test('collections: create a collection and a look, rename, duplicate, filter, sw
     await expect(page.getByRole('heading', { name: 'No looks yet' })).toBeVisible();
   });
 
-  await test.step('create a look in it', async () => {
+  await test.step('"Create the first look" leads visitors to the keepsake flow', async () => {
+    const collectionUrl = page.url();
     await page.getByRole('button', { name: 'Create the first look' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Start a new design' });
-    await dialog.getByText('Kurta', { exact: true }).click();
-    await dialog.getByRole('textbox', { name: 'Name' }).fill(LOOK);
-    await expect(dialog.getByRole('combobox', { name: 'Collection' })).toContainText(COLLECTION);
-    await dialog.getByRole('button', { name: 'Open in the Atelier' }).click();
+    await expect(createStepHeading(page, 'question')).toBeVisible();
+    await expect(page).toHaveURL(/\/create$/);
+    await page.goto(collectionUrl);
+    await waitForRoom(page, pageHeading(page, COLLECTION));
+  });
+
+  await test.step('a keepsake made for the collection is filed in it', async () => {
+    const collectionId = new URL(page.url()).pathname.split('/').pop();
+    await page.goto(
+      `/studio/new?garment=frame-bookmark&collection=${collectionId}&name=${encodeURIComponent(LOOK)}`,
+    );
     await expectStudioReady(page, LOOK);
     await page.goBack();
     await waitForRoom(page, pageHeading(page, COLLECTION));

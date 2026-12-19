@@ -31,6 +31,6 @@ test('a studio link with an unknown garment explains itself and creates nothing'
   await expect(page).toHaveURL(/\/$/);
 
   await openPage(page, '/projects', HEADINGS.projects);
-  await expect(page.getByRole('heading', { name: 'No designs yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No keepsakes yet' })).toBeVisible();
   expect(consoleErrors).toEqual([]);
 });

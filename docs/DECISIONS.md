@@ -63,3 +63,7 @@ Decisions taken while building, with the reason. Newest last.
     studio's left rail is the five creative building blocks (Motifs, Colour stories, Borders, Prints, Composition)
     with the client's descriptions; every downloaded keepsake carries "The inspiration is ours. The expression is
     yours." (`BRAND.keepsakeSignature`). Contract: docs/EXPERIENCE.md §0.
+22. **Less motion, lighter default** (client, 14:13): the door animation only plays when someone chooses to
+    create (navigating into `/create`); the arrival welcome door is off; the Home looks rail is removed (it
+    repeated the hero slideshow); "Play with the possibilities." now leads into "What will you create?";
+    light theme is the default instead of following the device.

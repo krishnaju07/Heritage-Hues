@@ -124,3 +124,20 @@ that look's print and colour story preselected).
 `exportFrame({ project, garment, viewId, formatId, tier }, { resolvers, onProgress, signal })` in
 `@/engine/export` renders the frame through `renderGarment`, crops to `bounds` and outputs the format's exact
 pixels (digital), or 300 dpi with bleed plus a PDF (print).
+
+## 6. As built (19 Dec 2026)
+
+- `/create` (`src/features/experience`): opens at the question; `?step=choose` frame chooser; `?step=show`
+  swatch-and-look slideshow ("Keep looking"); `?look=01`–`10` / `?print=<id>` open the chooser preselected.
+  Builders: `buildCreateUrl({ lookNumber, printId })` (`@/features/experience`, also in `@/features/projects`).
+- `/studio/new?garment=frame-<id>[&look=0X][&print=<id>]` opens the frame studio dressed in that look or print
+  (stored as the starting state, no undo step). With `FEATURES.garmentStudio` off, `?remix=0X` redirects to
+  `/create?look=0X` and `?extra=<id>` to `/create?print=<its print>`; `?garment=<garment id>` still works.
+- Transitions (client, 14:13): only navigating into `/create` plays the doorframe walk; every other change is
+  instant. The arrival "welcome door" is off (preview it with `?welcome=1`).
+- Home: hero slideshow of the 10 looks → "Play with the possibilities. / What will you create?" → Start
+  creating. The looks rail was removed (it repeated the slideshow). Light theme is the default.
+- Frame studio: left rail = Motifs, Colour stories, Borders, Prints, Composition (client copy), coach marks
+  under `hues:frame-onboarding-seen`; Keep it → `exportFrame` digital tier with `BRAND.keepsakeSignature` and
+  the Nilaya door mark; exact sizes (bookmark 600 × 1800, postcard 1800 × 1200, wallpaper 1290 × 2796 …).
+  `FloatingToolbar showViewSwitch={false}` on frames. Guide details (`guide: true`) are never painted.
