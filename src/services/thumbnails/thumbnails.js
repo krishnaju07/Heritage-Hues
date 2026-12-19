@@ -48,15 +48,24 @@ async function loadEngine() {
  */
 export async function renderThumbnail(project, { getAsset = () => null, engine } = {}) {
   const garment = lookupGarment(project?.garmentId);
-  if (!garment) throw new AppError('thumbnail/unknown-garment', 'This design uses a garment that is no longer available.');
-  const { prepareGarmentAssets, renderGarment, createResolvers, createCanvas } = engine ?? (await loadEngine());
+  if (!garment)
+    throw new AppError(
+      'thumbnail/unknown-garment',
+      'This design uses a garment that is no longer available.',
+    );
+  const { prepareGarmentAssets, renderGarment, createResolvers, createCanvas } =
+    engine ?? (await loadEngine());
   const scale = THUMBNAIL_SCALE;
-  const canvas = createCanvas(Math.round(ARTBOARD.width * scale), Math.round(ARTBOARD.height * scale));
+  const canvas = createCanvas(
+    Math.round(ARTBOARD.width * scale),
+    Math.round(ARTBOARD.height * scale),
+  );
   const resolvers = createResolvers({ getAsset });
   const assets = await prepareGarmentAssets(project, garment, 'front', { scale, resolvers });
   renderGarment(canvas.getContext('2d'), { project, garment, viewId: 'front', scale, assets });
   const dataUrl = await canvasToDataUrl(canvas, 'image/webp', WEBP_QUALITY);
-  if (!isSafeImageDataUrl(dataUrl)) throw new AppError('thumbnail/render-failed', 'The preview image could not be made.');
+  if (!isSafeImageDataUrl(dataUrl))
+    throw new AppError('thumbnail/render-failed', 'The preview image could not be made.');
   return dataUrl;
 }
 
@@ -66,7 +75,13 @@ export async function renderThumbnail(project, { getAsset = () => null, engine }
  * never block saving) and passed to `onError` when given.
  * @param {{ render?: Function, repo?: { save: Function }, delay?: number, getAsset?: Function, onError?: Function }} [options]
  */
-export function createThumbnailer({ render = renderThumbnail, repo = thumbnailRepo, delay = THUMBNAIL_DELAY_MS, getAsset, onError } = {}) {
+export function createThumbnailer({
+  render = renderThumbnail,
+  repo = thumbnailRepo,
+  delay = THUMBNAIL_DELAY_MS,
+  getAsset,
+  onError,
+} = {}) {
   const queue = new Map();
   let timer = null;
   let chain = Promise.resolve();
@@ -86,7 +101,9 @@ export function createThumbnailer({ render = renderThumbnail, repo = thumbnailRe
     timer = null;
     const projects = [...queue.values()];
     queue.clear();
-    chain = chain.then(() => projects.reduce((p, project) => p.then(() => runOne(project)), Promise.resolve()));
+    chain = chain.then(() =>
+      projects.reduce((p, project) => p.then(() => runOne(project)), Promise.resolve()),
+    );
     return chain;
   }
 

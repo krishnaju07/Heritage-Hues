@@ -6,6 +6,7 @@ import { ExportStudio } from '@/features/export';
 import { createProject } from '@/model';
 import { projectRepo } from '@/services';
 import { useCollectionStore, useProjectStore } from '@/stores';
+import { getErrorMessage, reportError } from '@/utils';
 
 /*
  * Lab: the Export Studio over a real project made with createProject.
@@ -50,10 +51,15 @@ function ExportStudioLab() {
   const [garmentId, setGarmentId] = useState(initialGarment);
   const [open, setOpen] = useState(initialOpen);
   const [tab, setTab] = useState(initialOpen ?? 'keepsakes');
+  const [error, setError] = useState(null);
   const project = useProjectStore((state) => state.project);
 
   useEffect(() => {
-    openLabProject(garmentId);
+    setError(null);
+    openLabProject(garmentId).catch((cause) => {
+      reportError(cause, 'export-studio lab');
+      setError(getErrorMessage(cause, 'The lab project could not be created.'));
+    });
   }, [garmentId]);
 
   const show = (next) => {
@@ -66,7 +72,7 @@ function ExportStudioLab() {
       <p className="type-eyebrow text-accent-text">Lab · export-ui</p>
       <h1 className="type-serif mt-2 text-title">Export Studio</h1>
       <p className="mt-2 max-w-prose text-body text-ink-muted">
-        {project ? `Open project: ${project.name} (${project.id}).` : 'Creating a project…'}
+        {error ?? (project ? `Open project: ${project.name} (${project.id}).` : 'Creating a project…')}
       </p>
       <div className="mt-6 flex flex-wrap items-end gap-3">
         <div className="w-56">

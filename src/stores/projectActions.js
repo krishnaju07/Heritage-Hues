@@ -16,8 +16,10 @@ const READERS = new Set(['copyRegionStyle', 'copyBorderStyle', 'copyMotifs']);
 
 const apply = (operation, ...args) => useProjectStore.getState().apply(operation, ...args);
 const current = () => useProjectStore.getState().project;
-const idFor = (candidate, prefix) => (isValidId(candidate) && candidate.startsWith(`${prefix}_`) ? candidate : createId(prefix));
-const partialOf = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
+const idFor = (candidate, prefix) =>
+  isValidId(candidate) && candidate.startsWith(`${prefix}_`) ? candidate : createId(prefix);
+const partialOf = (value) =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 
 /** @type {Record<string, (...args: unknown[]) => unknown>} */
 export const projectActions = {};
@@ -31,14 +33,24 @@ for (const [name, operation] of Object.entries(operations)) {
 /** @returns {string|null} id of the new print layer */
 projectActions.addPrintLayer = (regionId, partial, options) => {
   const id = idFor(partialOf(partial).id, 'lyr');
-  apply(operations.addPrintLayer, regionId, { ...partialOf(partial), id }, ...(options ? [options] : []));
+  apply(
+    operations.addPrintLayer,
+    regionId,
+    { ...partialOf(partial), id },
+    ...(options ? [options] : []),
+  );
   return getPrintLayer(current(), regionId, id) ? id : null;
 };
 
 /** @returns {string|null} id of the new border layer */
 projectActions.addBorderLayer = (slotId, partial, options) => {
   const id = idFor(partialOf(partial).id, 'lyr');
-  apply(operations.addBorderLayer, slotId, { ...partialOf(partial), id }, ...(options ? [options] : []));
+  apply(
+    operations.addBorderLayer,
+    slotId,
+    { ...partialOf(partial), id },
+    ...(options ? [options] : []),
+  );
   return getBorderLayer(current(), slotId, id) ? id : null;
 };
 
@@ -82,7 +94,11 @@ projectActions.pasteMotifs = (view, items, { offset } = {}) => {
 /** @returns {string|null} the group id, or null when fewer than two motifs were given */
 projectActions.groupMotifs = (view, ids) => {
   apply(operations.groupMotifs, view, ids, { groupId: createId('grp') });
-  const members = (Array.isArray(ids) ? ids : []).map((id) => findMotif(current(), id)).filter((f) => f?.view === view);
+  const members = (Array.isArray(ids) ? ids : [])
+    .map((id) => findMotif(current(), id))
+    .filter((f) => f?.view === view);
   const groupId = members[0]?.motif.groupId ?? null;
-  return groupId && members.length >= 2 && members.every((m) => m.motif.groupId === groupId) ? groupId : null;
+  return groupId && members.length >= 2 && members.every((m) => m.motif.groupId === groupId)
+    ? groupId
+    : null;
 };

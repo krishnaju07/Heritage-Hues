@@ -6,7 +6,8 @@
  */
 import { CAPS } from '@/constants';
 
-const oldestFirst = (a, b) => (a.updatedAt === b.updatedAt ? 0 : a.updatedAt < b.updatedAt ? -1 : 1);
+const oldestFirst = (a, b) =>
+  a.updatedAt === b.updatedAt ? 0 : a.updatedAt < b.updatedAt ? -1 : 1;
 
 /**
  * @param {object[]} collections validated Collections
@@ -22,9 +23,14 @@ export function reconcileCollections(collections, metas) {
     const memberIds = new Set(members.map((m) => m.id));
     const ordered = collection.projectIds.filter((id) => memberIds.has(id));
     const known = new Set(ordered);
-    const appended = members.filter((m) => !known.has(m.id)).sort(oldestFirst).map((m) => m.id);
+    const appended = members
+      .filter((m) => !known.has(m.id))
+      .sort(oldestFirst)
+      .map((m) => m.id);
     const projectIds = [...ordered, ...appended].slice(0, CAPS.collectionLooks);
-    const coverProjectId = projectIds.includes(collection.coverProjectId) ? collection.coverProjectId : null;
+    const coverProjectId = projectIds.includes(collection.coverProjectId)
+      ? collection.coverProjectId
+      : null;
     const same =
       coverProjectId === collection.coverProjectId &&
       projectIds.length === collection.projectIds.length &&
@@ -53,7 +59,9 @@ export function unfiledProjects(collections, metas) {
 /** New order: the given ids (members only, de-duplicated) followed by any members left out. */
 export function reorderIds(current, requested) {
   const members = new Set(current);
-  const front = [...new Set(Array.isArray(requested) ? requested : [])].filter((id) => members.has(id));
+  const front = [...new Set(Array.isArray(requested) ? requested : [])].filter((id) =>
+    members.has(id),
+  );
   const placed = new Set(front);
   return [...front, ...current.filter((id) => !placed.has(id))];
 }

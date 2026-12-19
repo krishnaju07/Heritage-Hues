@@ -11,7 +11,18 @@ import { clamp } from '@/utils';
 
 export const ZOOM_LIMITS = Object.freeze({ min: 0.25, max: 8 });
 export const GRID_LIMITS = Object.freeze({ min: 10, max: 300, default: 50 });
-export const LIBRARY_TABS = Object.freeze(['garments', 'ajrakh', 'kalamkari', 'floral', 'paisley', 'geometric', 'borders', 'prints', 'textures', 'uploads']);
+export const LIBRARY_TABS = Object.freeze([
+  'garments',
+  'ajrakh',
+  'kalamkari',
+  'floral',
+  'paisley',
+  'geometric',
+  'borders',
+  'prints',
+  'textures',
+  'uploads',
+]);
 export const INSPECTOR_TABS = Object.freeze(['design', 'layers']);
 export const TOOLS = Object.freeze(['select', 'hand']);
 export const MODES = Object.freeze(['edit', 'preview', 'present']);
@@ -23,7 +34,8 @@ const SEARCH_LENGTH = 80;
 const isPrintable = (ch) => ch.charCodeAt(0) >= 0x20 && ch.charCodeAt(0) !== 0x7f;
 
 const isId = (value) => typeof value === 'string' && value.length > 0 && value.length <= 80;
-const finite = (value, fallback) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback);
+const finite = (value, fallback) =>
+  typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 
 /**
  * A valid selection / hover target, or null when the input is unusable.
@@ -40,7 +52,10 @@ export function normalizeSelection(input) {
     case 'border':
       return isId(input.id) ? { type: input.type, id: input.id } : null;
     case 'motifs': {
-      const ids = [...new Set(Array.isArray(input.ids) ? input.ids.filter(isId) : [])].slice(0, CAPS.motifsPerView);
+      const ids = [...new Set(Array.isArray(input.ids) ? input.ids.filter(isId) : [])].slice(
+        0,
+        CAPS.motifsPerView,
+      );
       return ids.length ? { type: 'motifs', ids } : NONE;
     }
     default:
@@ -52,7 +67,8 @@ export function normalizeSelection(input) {
 export function isSameSelection(a, b) {
   if (a === b) return true;
   if (!a || !b || a.type !== b.type) return false;
-  if (a.type === 'motifs') return a.ids.length === b.ids.length && a.ids.every((id, i) => id === b.ids[i]);
+  if (a.type === 'motifs')
+    return a.ids.length === b.ids.length && a.ids.every((id, i) => id === b.ids[i]);
   return a.id === b.id;
 }
 
@@ -98,7 +114,11 @@ export const useEditorStore = create((set, get) => {
     /** Switch front/back; motif selections and hover belong to a view, so they clear. */
     setView(view) {
       if (!VIEWS.includes(view) || view === get().view) return;
-      set({ view, hover: null, selection: get().selection.type === 'motifs' ? NONE : get().selection });
+      set({
+        view,
+        hover: null,
+        selection: get().selection.type === 'motifs' ? NONE : get().selection,
+      });
     },
     toggleView() {
       get().setView(get().view === 'front' ? 'back' : 'front');
@@ -118,9 +138,13 @@ export const useEditorStore = create((set, get) => {
       const wanted = Array.isArray(ids) ? ids.filter(isId) : [];
       const currentIds = get().selection.type === 'motifs' ? get().selection.ids : [];
       let next = wanted;
-      if (mode === 'add') next = [...currentIds, ...wanted.filter((id) => !currentIds.includes(id))];
+      if (mode === 'add')
+        next = [...currentIds, ...wanted.filter((id) => !currentIds.includes(id))];
       if (mode === 'toggle') {
-        next = [...currentIds.filter((id) => !wanted.includes(id)), ...wanted.filter((id) => !currentIds.includes(id))];
+        next = [
+          ...currentIds.filter((id) => !wanted.includes(id)),
+          ...wanted.filter((id) => !currentIds.includes(id)),
+        ];
       }
       setSelection({ type: 'motifs', ids: next });
     },
@@ -142,7 +166,10 @@ export const useEditorStore = create((set, get) => {
       if (next === prev) return;
       if (anchor && Number.isFinite(anchor.x) && Number.isFinite(anchor.y)) {
         const k = next / prev;
-        set({ zoom: next, pan: { x: anchor.x - (anchor.x - pan.x) * k, y: anchor.y - (anchor.y - pan.y) * k } });
+        set({
+          zoom: next,
+          pan: { x: anchor.x - (anchor.x - pan.x) * k, y: anchor.y - (anchor.y - pan.y) * k },
+        });
       } else {
         set({ zoom: next });
       }
@@ -169,7 +196,10 @@ export const useEditorStore = create((set, get) => {
     setMode: (mode) => MODES.includes(mode) && patch('mode', mode),
 
     setCompare(partial) {
-      merge('compare', partial, (c) => ({ active: Boolean(c.active), position: clamp(finite(c.position, 0.5), 0, 1) }));
+      merge('compare', partial, (c) => ({
+        active: Boolean(c.active),
+        position: clamp(finite(c.position, 0.5), 0, 1),
+      }));
     },
     toggleCompare: () => get().setCompare({ active: !get().compare.active }),
     setLoupe: (active) => merge('loupe', { active }, (l) => ({ active: Boolean(l.active) })),
@@ -179,7 +209,11 @@ export const useEditorStore = create((set, get) => {
       merge('grid', partial, (g) => ({
         visible: Boolean(g.visible),
         snap: Boolean(g.snap),
-        size: clamp(Math.round(finite(g.size, GRID_LIMITS.default)), GRID_LIMITS.min, GRID_LIMITS.max),
+        size: clamp(
+          Math.round(finite(g.size, GRID_LIMITS.default)),
+          GRID_LIMITS.min,
+          GRID_LIMITS.max,
+        ),
       }));
     },
     toggleGrid: () => get().setGrid({ visible: !get().grid.visible }),
@@ -187,7 +221,11 @@ export const useEditorStore = create((set, get) => {
 
     /** Open or close the 'library' or 'inspector' panel. */
     setPanel(name, open) {
-      if (name === 'library' || name === 'inspector') merge('panels', { [name]: open }, (p) => ({ library: Boolean(p.library), inspector: Boolean(p.inspector) }));
+      if (name === 'library' || name === 'inspector')
+        merge('panels', { [name]: open }, (p) => ({
+          library: Boolean(p.library),
+          inspector: Boolean(p.inspector),
+        }));
     },
     togglePanel(name) {
       if (name === 'library' || name === 'inspector') get().setPanel(name, !get().panels[name]);
@@ -196,7 +234,10 @@ export const useEditorStore = create((set, get) => {
     setLibraryTab: (tab) => LIBRARY_TABS.includes(tab) && patch('libraryTab', tab),
     /** Raw search text (control characters removed, capped); kept as typed so inputs stay controlled. */
     setLibrarySearch(query) {
-      const clean = typeof query === 'string' ? [...query.slice(0, SEARCH_LENGTH * 4)].filter(isPrintable).join('') : '';
+      const clean =
+        typeof query === 'string'
+          ? [...query.slice(0, SEARCH_LENGTH * 4)].filter(isPrintable).join('')
+          : '';
       patch('librarySearch', clean.slice(0, SEARCH_LENGTH));
     },
     setInspectorTab: (tab) => INSPECTOR_TABS.includes(tab) && patch('inspectorTab', tab),
@@ -208,8 +249,10 @@ export const useEditorStore = create((set, get) => {
     setClipboard(clip) {
       if (clip === null) return patch('clipboard', null);
       if (!clip || !CLIPBOARD_KINDS.includes(clip.kind)) return undefined;
-      if (clip.kind === 'motifs' && !(Array.isArray(clip.items) && clip.items.length)) return undefined;
-      if (clip.kind !== 'motifs' && !(clip.style && typeof clip.style === 'object')) return undefined;
+      if (clip.kind === 'motifs' && !(Array.isArray(clip.items) && clip.items.length))
+        return undefined;
+      if (clip.kind !== 'motifs' && !(clip.style && typeof clip.style === 'object'))
+        return undefined;
       return set({ clipboard: clip });
     },
 

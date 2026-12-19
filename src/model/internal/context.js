@@ -15,7 +15,12 @@ const MAX_ISSUES = 100;
  *
  * @param {{ garment?: object|null, strict?: boolean, hasAsset?: ((id: string) => boolean)|null, issues?: string[]|null }} [options]
  */
-export function createContext({ garment = null, strict = false, hasAsset = null, issues = null } = {}) {
+export function createContext({
+  garment = null,
+  strict = false,
+  hasAsset = null,
+  issues = null,
+} = {}) {
   const usedIds = new Set();
   return {
     garment,
@@ -34,7 +39,8 @@ export function createContext({ garment = null, strict = false, hasAsset = null,
         usedIds.add(candidate);
         return candidate;
       }
-      if (candidate !== undefined && strict) this.report(path, 'invalid or duplicate id regenerated');
+      if (candidate !== undefined && strict)
+        this.report(path, 'invalid or duplicate id regenerated');
       else if (candidate === undefined && strict) this.report(path, 'missing id generated');
       let id = createId(prefix);
       while (usedIds.has(id)) id = createId(prefix);

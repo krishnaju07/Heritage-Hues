@@ -72,8 +72,8 @@ export function remapThroughGrid(src, out, grid) {
   const sd = src.data;
   const sw = src.width;
   const sh = src.height;
-  // Plain byte view: stores truncate instead of clamped rounding, which is markedly faster.
-  const od = new Uint8Array(out.data.buffer, out.data.byteOffset, out.data.length);
+  // One packed RGBA store per pixel (little-endian byte order matches ImageData).
+  const o32 = new Uint32Array(out.data.buffer, out.data.byteOffset, out.data.length >> 2);
   const ow = out.width;
   const oh = out.height;
   const { step, columns, sx, sy } = grid;
@@ -124,10 +124,10 @@ export function remapThroughGrid(src, out, grid) {
         const a = w00 + w10 + w01 + w11;
         if (a < 0.5) continue;
         const k = 1 / a;
-        od[o] = (sd[i00] * w00 + sd[i00 + 4] * w10 + sd[i01] * w01 + sd[i01 + 4] * w11) * k + 0.5;
-        od[o + 1] = (sd[i00 + 1] * w00 + sd[i00 + 5] * w10 + sd[i01 + 1] * w01 + sd[i01 + 5] * w11) * k + 0.5;
-        od[o + 2] = (sd[i00 + 2] * w00 + sd[i00 + 6] * w10 + sd[i01 + 2] * w01 + sd[i01 + 6] * w11) * k + 0.5;
-        od[o + 3] = a + 0.5;
+        const r = ((sd[i00] * w00 + sd[i00 + 4] * w10 + sd[i01] * w01 + sd[i01 + 4] * w11) * k + 0.5) | 0;
+        const g = ((sd[i00 + 1] * w00 + sd[i00 + 5] * w10 + sd[i01 + 1] * w01 + sd[i01 + 5] * w11) * k + 0.5) | 0;
+        const b = ((sd[i00 + 2] * w00 + sd[i00 + 6] * w10 + sd[i01 + 2] * w01 + sd[i01 + 6] * w11) * k + 0.5) | 0;
+        o32[o >> 2] = ((((a + 0.5) | 0) << 24) | (b << 16) | (g << 8) | r) >>> 0;
       }
     }
   }

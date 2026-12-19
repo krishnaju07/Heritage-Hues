@@ -136,4 +136,53 @@ function paintBand(ctx, frame, entry, style, clipRegions) {
     const rect = bounds && pixelRect(bounds, scale, 3, width, height);
     if (!rect) return;
     const { canvas, ctx: s } = acquireScratch('border', rect.width, rect.height);
-    s.setTransform(scale, 0, 0, scale, 
+    s.setTransform(scale, 0, 0, scale, -rect.x, -rect.y);
+    paintBorder(s, { viewBorder: entry, style, scale, getImage });
+    const warp = folds > 0 ? borderDisplacement(entry, style.width, field) : null;
+    if (warp) {
+      displaceContextRect(s, rect.width, rect.height, warp.grid, folds, {
+        scale,
+        originX: rect.x / scale,
+        originY: rect.y / scale,
+        gridX: warp.gridX,
+        gridY: warp.gridY,
+      });
+    }
+    // Cut to the union of the band's visible clip regions (a mask unions robustly, whatever the path winding).
+    const { canvas: mask, ctx: m } = acquireScratch('mask', rect.width, rect.height);
+    m.setTransform(scale, 0, 0, scale, -rect.x, -rect.y);
+    m.fillStyle = '#ffffff';
+    for (const region of clipRegions) m.fill(getPath2D(region.path));
+    s.setTransform(1, 0, 0, 1, 0, 0);
+    s.globalCompositeOperation = 'destination-in';
+    s.drawImage(mask, 0, 0, rect.width, rect.height, 0, 0, rect.width, rect.height);
+    s.globalCompositeOperation = 'source-over';
+    piece = key ? storePiece(key, canvas, rect) : { canvas, rect };
+  }
+  compositeScratch(ctx, piece.canvas, piece.rect, { scale });
+}
+
+/**
+ * Paint stage, shadow, regions and borders into ctx (identity transform, artboard × scale).
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {object} frame  render frame from `createRenderFrame`
+ */
+export function paintBaseLayer(ctx, frame) {
+  const { project, view, scale, layers, stageColor, coverage } = frame;
+  if (layers.stage && stageColor) paintStage(ctx, stageColor, { scale });
+  if (layers.shadow && project?.stage?.shadow !== false && coverage) {
+    paintGarmentShadow(ctx, coverage, { scale, stageColor });
+  }
+  const regions = visibleRegions(project, view);
+  if (layers.base || layers.prints) {
+    for (const { region, style } of regions) paintRegion(ctx, frame, region, style);
+  }
+  if (!layers.borders) return;
+  const byId = new Map(regions.map((entry) => [entry.region.id, entry.region]));
+  for (const entry of view.borders ?? []) {
+    const style = borderStyleOf(project, entry.id);
+    if (!style?.visible || style.opacity <= 0 || style.width <= 0) continue;
+    const clipRegions = (entry.clip ?? []).map((id) => byId.get(id)).filter(Boolean);
+    if (clipRegions.length > 0) paintBand(ctx, frame, entry, style, clipRegions);
+  }
+}

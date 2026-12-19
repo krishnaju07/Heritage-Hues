@@ -118,7 +118,7 @@ export function MotifLayerRow({ motif, name, selected, grouped, onSelect, onUpda
           className="flex min-h-11 min-w-0 flex-1 cursor-grab items-center gap-2 rounded-sm py-1 pl-1.5 text-left active:cursor-grabbing"
         >
           <SourceThumb source={motif.source} colors={motif.colors} getAsset={getAsset} className="size-8" />
-          <span className={cn('min-w-0 flex-1 truncate text-body', motif.visible ? 'text-ink' : 'text-ink-subtle line-through')}>
+          <span className={cn('min-w-0 flex-1 truncate text-body', motif.visible ? 'text-ink' : 'text-ink-subtle')}>
             {name}
           </span>
         </button>

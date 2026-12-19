@@ -66,13 +66,16 @@ export function startAutosave(store, options = {}) {
       try {
         const saved = await saveWithRetry(project);
         store.getState().markPersisted(project);
-        if (!pending.has(id)) report(project, { status: 'saved', savedAt: saved.updatedAt, error: null });
+        if (!pending.has(id))
+          report(project, { status: 'saved', savedAt: saved.updatedAt, error: null });
       } catch (error) {
         reportError(error, 'autosave');
         const shown =
           error instanceof AppError
             ? error
-            : new AppError('storage/write-failed', 'Your latest changes could not be saved.', { cause: error });
+            : new AppError('storage/write-failed', 'Your latest changes could not be saved.', {
+                cause: error,
+              });
         report(project, { status: 'error', error: shown });
       }
     }
@@ -107,7 +110,8 @@ export function startAutosave(store, options = {}) {
     if (!project) return;
     if (project === state.persisted) {
       // Back on the stored version (e.g. undo to the last save): nothing to write.
-      if (pending.delete(project.id) && state.save?.savedAt) store.getState().reportSave({ status: 'saved' });
+      if (pending.delete(project.id) && state.save?.savedAt)
+        store.getState().reportSave({ status: 'saved' });
       return;
     }
     schedule(project);

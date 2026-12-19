@@ -27,7 +27,7 @@ export function PieceRow({ label, color, visible, selected, kind, onSelect, onTo
           className={cn('size-4 shrink-0 rounded-full border border-line-strong', color ? null : 'bg-checker')}
           style={color ? { background: color } : undefined}
         />
-        <span className={cn('min-w-0 flex-1 truncate text-body', visible ? 'text-ink' : 'text-ink-subtle line-through')}>
+        <span className={cn('min-w-0 flex-1 truncate text-body', visible ? 'text-ink' : 'text-ink-subtle')}>
           {label}
         </span>
       </button>

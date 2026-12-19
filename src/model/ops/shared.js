@@ -35,14 +35,16 @@ export function setField(project, key, value) {
 /** Replace one region style (keeps key order); same project when unchanged. */
 export function setRegion(project, regionId, next, ignoreIds = false) {
   const current = project.regions[regionId];
-  if (current === next || isDeepEqual(current, next, ignoreIds ? IGNORE_IDS : undefined)) return project;
+  if (current === next || isDeepEqual(current, next, ignoreIds ? IGNORE_IDS : undefined))
+    return project;
   return { ...project, regions: { ...project.regions, [regionId]: next } };
 }
 
 /** Replace one border style; same project when unchanged. */
 export function setBorder(project, slotId, next, ignoreIds = false) {
   const current = project.borders[slotId];
-  if (current === next || isDeepEqual(current, next, ignoreIds ? IGNORE_IDS : undefined)) return project;
+  if (current === next || isDeepEqual(current, next, ignoreIds ? IGNORE_IDS : undefined))
+    return project;
   return { ...project, borders: { ...project.borders, [slotId]: next } };
 }
 
@@ -76,7 +78,8 @@ export function mergePatch(current, patch, nestedKeys = []) {
     const nested = readOwn(patch, key);
     merged[key] = isPlainObject(nested) ? { ...current[key], ...nested } : current[key];
   }
-  if (Object.hasOwn(patch, 'colors')) merged.colors = mergeColors(current.colors, readOwn(patch, 'colors'));
+  if (Object.hasOwn(patch, 'colors'))
+    merged.colors = mergeColors(current.colors, readOwn(patch, 'colors'));
   return merged;
 }
 

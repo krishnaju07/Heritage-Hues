@@ -9,14 +9,14 @@ import { garmentBorderIds, garmentRegionIds, lookupGarment } from './catalog.js'
 import { STAGE_DEFAULT } from './defaults.js';
 import { createContext } from './internal/context.js';
 import { isIdWithPrefix, readOwn, readText } from './internal/fields.js';
-import { normalizeBorderLayer, normalizeBorderLine, normalizeBorderStyle } from './normalize/border.js';
+import {
+  normalizeBorderLayer,
+  normalizeBorderLine,
+  normalizeBorderStyle,
+} from './normalize/border.js';
 import { normalizeCollection, normalizeSavedMotif } from './normalize/library.js';
 import { normalizeMotifInstance } from './normalize/motif.js';
-import {
-  defaultLookMeta,
-  normalizeFabric,
-  normalizePalette,
-} from './normalize/project.js';
+import { defaultLookMeta, normalizeFabric, normalizePalette } from './normalize/project.js';
 import { normalizePrintLayer, normalizeRegionStyle } from './normalize/region.js';
 
 export { defaultLookMeta };
@@ -94,7 +94,11 @@ export function createCollection(partial = {}) {
  */
 export function createSavedMotif(entry) {
   const saved = normalizeSavedMotif(asPartial(entry), createContext(), new Date().toISOString());
-  if (!saved) throw new AppError('library/invalid-motif', 'This motif can no longer be saved. Try another one.');
+  if (!saved)
+    throw new AppError(
+      'library/invalid-motif',
+      'This motif can no longer be saved. Try another one.',
+    );
   return saved;
 }
 
@@ -103,12 +107,18 @@ const defaultsContext = (garment) => createContext({ garment, strict: true });
 
 /** Garment default for one region: the "original" design (fresh layer ids). */
 export function createDefaultRegionStyle(garment, regionId) {
-  return normalizeRegionStyle(readOwn(garment?.defaults?.regions, regionId) ?? {}, defaultsContext(garment));
+  return normalizeRegionStyle(
+    readOwn(garment?.defaults?.regions, regionId) ?? {},
+    defaultsContext(garment),
+  );
 }
 
 /** Garment default for one border slot (fresh layer ids). */
 export function createDefaultBorderStyle(garment, slotId) {
-  return normalizeBorderStyle(readOwn(garment?.defaults?.borders, slotId) ?? {}, defaultsContext(garment));
+  return normalizeBorderStyle(
+    readOwn(garment?.defaults?.borders, slotId) ?? {},
+    defaultsContext(garment),
+  );
 }
 
 /** Every region of a garment at its default style, keyed by region id (display order). */
@@ -138,7 +148,11 @@ export function defaultProjectName(garment) {
  */
 export function createProject({ garmentId, name, collectionId = null } = {}) {
   const garment = lookupGarment(garmentId);
-  if (!garment) throw new AppError('project/unknown-garment', 'That garment is not available. Pick another one.');
+  if (!garment)
+    throw new AppError(
+      'project/unknown-garment',
+      'That garment is not available. Pick another one.',
+    );
   const now = new Date().toISOString();
   return {
     schemaVersion: SCHEMA_VERSION,

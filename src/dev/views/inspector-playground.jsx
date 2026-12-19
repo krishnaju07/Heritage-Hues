@@ -157,7 +157,7 @@ function Playground() {
 /** Lab view: Inspector + live preview over the real stores. */
 export default function InspectorPlayground() {
   return (
-    <AppProviders>
+    <AppProviders theme={params.get('theme') === 'dark' ? 'dark' : 'light'}>
       <Playground />
     </AppProviders>
   );

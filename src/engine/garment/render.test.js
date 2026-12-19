@@ -40,6 +40,7 @@ vi.mock('@/assets/textures', () => ({
 }));
 
 const { renderGarment, renderEditorLayers } = await import('./render.js');
+const { clearPieceCache } = await import('./pieceCache.js');
 
 let mock;
 beforeAll(() => {
@@ -48,6 +49,7 @@ beforeAll(() => {
 afterAll(() => mock.restore());
 beforeEach(() => {
   painted.length = 0;
+  clearPieceCache();
 });
 
 const assets = {

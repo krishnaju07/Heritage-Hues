@@ -18,7 +18,7 @@ const cdp = await page.context().newCDPSession(page);
 await cdp.send('Profiler.enable');
 await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
 await cdp.send('Profiler.start');
-await page.goto(url, { waitUntil: 'networkidle' });
+await page.goto(url, { waitUntil: 'networkidle', timeout: 180000 });
 await page.waitForTimeout(Number(flag('wait', '8000')));
 const { profile } = await cdp.send('Profiler.stop');
 await browser.close();

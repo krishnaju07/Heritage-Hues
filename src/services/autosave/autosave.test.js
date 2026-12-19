@@ -44,7 +44,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-const start = (store, repo, extra = {}) => startAutosave(store, { repo, target, doc: fakeDoc, ...extra });
+const start = (store, repo, extra = {}) =>
+  startAutosave(store, { repo, target, doc: fakeDoc, ...extra });
 
 describe('startAutosave', () => {
   it('debounces: saves once 800 ms after the last change', async () => {
@@ -112,7 +113,11 @@ describe('startAutosave', () => {
     const store = makeStore(doc('prj_a'));
     const repo = makeRepo();
     const real = repo.save;
-    repo.save = vi.fn().mockRejectedValueOnce(new Error('one')).mockRejectedValueOnce(new AppError('storage/full', 'Full')).mockImplementation(real);
+    repo.save = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('one'))
+      .mockRejectedValueOnce(new AppError('storage/full', 'Full'))
+      .mockImplementation(real);
     start(store, repo);
     store.setState({ project: doc('prj_a', 1) });
     await vi.advanceTimersByTimeAsync(800 + 1000);

@@ -27,7 +27,8 @@ export function remapTileThroughGrid(tile, out, grid) {
   const td = tile.data;
   const tw = tile.width;
   const th = tile.height;
-  const od = new Uint8Array(out.data.buffer, out.data.byteOffset, out.data.length);
+  // One packed RGBA store per pixel (little-endian byte order matches ImageData).
+  const o32 = new Uint32Array(out.data.buffer, out.data.byteOffset, out.data.length >> 2);
   const ow = out.width;
   const oh = out.height;
   const { step, columns, sx, sy } = grid;
@@ -44,7 +45,7 @@ export function remapTileThroughGrid(tile, out, grid) {
       rowX[i] = sx[top + i] + (sx[bottom + i] - sx[top + i]) * ty;
       rowY[i] = sy[top + i] + (sy[bottom + i] - sy[top + i]) * ty;
     }
-    let o = y * ow * 4;
+    let o = y * ow;
     for (let i = 0; i < columns - 1; i += 1) {
       const xStart = i * step;
       if (xStart >= ow) break;
@@ -54,7 +55,7 @@ export function remapTileThroughGrid(tile, out, grid) {
       // Wrap into the tile once per cell, then incrementally: coordinates move < 1 tile per pixel.
       let fx = rowX[i] - Math.floor(rowX[i] / tw) * tw;
       let fy = rowY[i] - Math.floor(rowY[i] / th) * th;
-      for (let x = xStart; x < xEnd; x += 1, o += 4, fx += dfx, fy += dfy) {
+      for (let x = xStart; x < xEnd; x += 1, o += 1, fx += dfx, fy += dfy) {
         while (fx >= tw) fx -= tw;
         while (fx < 0) fx += tw;
         while (fy >= th) fy -= th;
@@ -64,10 +65,10 @@ export function remapTileThroughGrid(tile, out, grid) {
         const x1 = x0 + 1 >= tw ? 0 : x0 + 1;
         const r0 = y0 * stride;
         const r1 = (y0 + 1 >= th ? 0 : y0 + 1) * stride;
-        const i00 = r0 + x0 * 4;
-        const i10 = r0 + x1 * 4;
-        const i01 = r1 + x0 * 4;
-        const i11 = r1 + x1 * 4;
+        const i00 = r0 + (x0 << 2);
+        const i10 = r0 + (x1 << 2);
+        const i01 = r1 + (x0 << 2);
+        const i11 = r1 + (x1 << 2);
         const a00 = td[i00 + 3];
         const a10 = td[i10 + 3];
         const a01 = td[i01 + 3];
@@ -75,17 +76,19 @@ export function remapTileThroughGrid(tile, out, grid) {
         if ((a00 | a10 | a01 | a11) === 0) continue;
         const ax = fx - x0;
         const ay = fy - y0;
-        const w00 = (1 - ax) * (1 - ay) * a00;
-        const w10 = ax * (1 - ay) * a10;
-        const w01 = (1 - ax) * ay * a01;
+        const bx = 1 - ax;
+        const by = 1 - ay;
+        const w00 = bx * by * a00;
+        const w10 = ax * by * a10;
+        const w01 = bx * ay * a01;
         const w11 = ax * ay * a11;
         const a = w00 + w10 + w01 + w11;
         if (a < 0.5) continue;
         const k = 1 / a;
-        od[o] = (td[i00] * w00 + td[i10] * w10 + td[i01] * w01 + td[i11] * w11) * k + 0.5;
-        od[o + 1] = (td[i00 + 1] * w00 + td[i10 + 1] * w10 + td[i01 + 1] * w01 + td[i11 + 1] * w11) * k + 0.5;
-        od[o + 2] = (td[i00 + 2] * w00 + td[i10 + 2] * w10 + td[i01 + 2] * w01 + td[i11 + 2] * w11) * k + 0.5;
-        od[o + 3] = a + 0.5;
+        const r = ((td[i00] * w00 + td[i10] * w10 + td[i01] * w01 + td[i11] * w11) * k + 0.5) | 0;
+        const g = ((td[i00 + 1] * w00 + td[i10 + 1] * w10 + td[i01 + 1] * w01 + td[i11 + 1] * w11) * k + 0.5) | 0;
+        const b = ((td[i00 + 2] * w00 + td[i10 + 2] * w10 + td[i01 + 2] * w01 + td[i11 + 2] * w11) * k + 0.5) | 0;
+        o32[o] = ((((a + 0.5) | 0) << 24) | (b << 16) | (g << 8) | r) >>> 0;
       }
     }
   }

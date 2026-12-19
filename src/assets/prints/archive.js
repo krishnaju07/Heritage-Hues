@@ -2,7 +2,8 @@
  * "The Print Archive" (Rupa V, Hues Collection 1, page 2) recreated as vector repeats.
  * Calibration: one archive swatch (about 248 px on the page) ≈ 600 garment units, so 1 px ≈ 2.42
  * units; colours were sampled from the page. Patterns 09 and 10 are fields with a border band: the
- * band is approximated here as a widely spaced row and the matching border preset is named in
+ * band is approximated here as a widely spaced paisley row (pitch = size + the 400-unit spacing
+ * limit) and the matching border preset, with its bead rows and rules, is named in
  * `borderPresetId` so the studio can apply the true band to a garment edge.
  */
 import { printLayer, solid } from './_layer.js';
@@ -45,9 +46,8 @@ export const ARCHIVE_PRESETS = [
     printLayer('ajrakh-star-tile', { size: 120, spacingX: 0, spacingY: 0, colors: { primary: '#b8216e', secondary: '#4a8ac0', accent: '#e0263a', ink: '#f6d86a' } }),
   ]),
   archive('07', 'Lime peacock cartouche', 'A band of black cartouches with facing peacocks across a lime field of white dots and saffron flowers.', '#bbda03', [
-    printLayer('geometric-dot', { repeat: 'brick', size: 7, spacingX: 33, spacingY: 31, colors: solid('#fbfbe8') }),
-    printLayer('floral-buti', { size: 24, spacingX: 133, spacingY: 536, offsetY: -205, colors: { primary: '#f06a1e', secondary: '#bbda03', accent: '#f8c21a', ink: '#c8401a' } }),
-    printLayer('floral-buti', { size: 24, spacingX: 133, spacingY: 536, offsetX: 66, offsetY: 205, colors: { primary: '#f06a1e', secondary: '#bbda03', accent: '#f8c21a', ink: '#c8401a' } }),
+    printLayer('geometric-pin-dot', { repeat: 'brick', size: 18, spacingX: 22, spacingY: 20, colors: solid('#fbfbe8') }),
+    printLayer('floral-buti', { size: 24, spacingX: 133, spacingY: 256, colors: { primary: '#f06a1e', secondary: '#bbda03', accent: '#f8c21a', ink: '#c8401a' } }),
     printLayer('kalamkari-peacock-cartouche', { size: 262, spacingX: 0, spacingY: 298 }),
   ]),
   archive('08', 'Cream paisley stripe', 'Crowned ambis in half-dropped columns, upright and inverted in turn, threaded on mauve lines over cream.', '#fdf79b', [
@@ -57,13 +57,10 @@ export const ARCHIVE_PRESETS = [
   ]),
   archive('09', 'Purple paisley border field', 'A tone-on-tone damask field on deep purple with a band of flame paisleys in gold vines over a bead row.', '#5c037b', [
     printLayer('geometric-ogee', { size: 120, spacingX: 0, spacingY: 0, colors: { primary: '#6a0c88', secondary: '#6e1290', accent: '#741896', ink: '#5c037b' } }),
-    printLayer('geometric-dot', { size: 9, spacingX: 7, spacingY: 591, offsetY: -88, colors: solid('#f2a01e') }),
-    printLayer('paisley-vine', { size: 136, spacingX: 10, spacingY: 464, colors: { primary: '#f26a1b', secondary: '#c8b02a', accent: '#fbd23a', ink: '#3a0a40' } }),
+    printLayer('paisley-vine', { size: 136, spacingX: 10, spacingY: 400, colors: { primary: '#f26a1b', secondary: '#c8b02a', accent: '#fbd23a', ink: '#3a0a40' } }),
   ], { borderPresetId: 'kalamkari-paisley-aubergine' }),
   archive('10', 'Yellow dot field, paisley border', 'Magenta droplet butis in brick rows on bright yellow, banded with flame paisleys in green vines.', '#fdec03', [
     printLayer('paisley-droplet', { repeat: 'brick', size: 16, spacingX: 100, spacingY: 42, colors: { primary: '#a8306a', secondary: '#e0503a', accent: '#d06a8a', ink: '#7a1a4a' } }),
-    printLayer('paisley-vine', { size: 140, spacingX: 14, spacingY: 460 }),
-    printLayer('floral-buti', { size: 30, spacingX: 124, spacingY: 570, offsetX: 77, offsetY: -52, colors: { primary: '#5f9e2c', secondary: '#5f9e2c', accent: '#ec4a24', ink: '#3a2a10' } }),
-    printLayer('geometric-dot', { size: 6, spacingX: 9, spacingY: 594, offsetY: 88, colors: solid('#d8283a') }),
+    printLayer('paisley-vine', { size: 140, spacingX: 14, spacingY: 400 }),
   ], { borderPresetId: 'kalamkari-paisley-border' }),
 ];

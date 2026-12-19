@@ -16,7 +16,13 @@ const peacock = { kind: 'motif', motifId: 'kalamkari-peacock' };
 function withFour() {
   let project = createProject({ garmentId: 'kurta' });
   ['a', 'b', 'c', 'd'].forEach((letter, i) => {
-    project = ops.addMotif(project, 'front', { id: `mtf_${letter.repeat(6)}`, x: 100 * (i + 1), y: 500, width: 40, height: 40 });
+    project = ops.addMotif(project, 'front', {
+      id: `mtf_${letter.repeat(6)}`,
+      x: 100 * (i + 1),
+      y: 500,
+      width: 40,
+      height: 40,
+    });
   });
   return project;
 }
@@ -33,7 +39,9 @@ describe('add / update / remove', () => {
     expect(project.motifs.front[0]).toMatchObject({ name: 'Peacock', x: 10 });
     expect(project.motifs.back).toEqual([]);
     expect(ops.addMotif(project, 'side', {})).toBe(project);
-    expect(ops.addMotif(project, 'front', { source: { kind: 'motif', motifId: 'nope' } })).toBe(project);
+    expect(ops.addMotif(project, 'front', { source: { kind: 'motif', motifId: 'nope' } })).toBe(
+      project,
+    );
     const existing = project.motifs.front[0].id;
     const collided = ops.addMotif(project, 'back', { id: existing });
     expect(collided.motifs.back[0].id).not.toBe(existing);
@@ -44,12 +52,28 @@ describe('add / update / remove', () => {
 
   it('updateMotif / updateMotifs patch and normalise', () => {
     const project = withFour();
-    const next = ops.updateMotifs(project, 'front', [A, B], { opacity: 0.5, colors: { primary: '#FFF' }, blend: 'multiply' });
-    expect(next.motifs.front[0]).toMatchObject({ opacity: 0.5, colors: { primary: '#ffffff' }, blend: 'multiply' });
+    const next = ops.updateMotifs(project, 'front', [A, B], {
+      opacity: 0.5,
+      colors: { primary: '#FFF' },
+      blend: 'multiply',
+    });
+    expect(next.motifs.front[0]).toMatchObject({
+      opacity: 0.5,
+      colors: { primary: '#ffffff' },
+      blend: 'multiply',
+    });
     expect(next.motifs.front[1].opacity).toBe(0.5);
     expect(next.motifs.front[2]).toBe(project.motifs.front[2]);
-    const renamed = ops.updateMotif(next, 'front', C, { name: 'Hero star', rotation: 190, clip: 'collar' });
-    expect(renamed.motifs.front[2]).toMatchObject({ name: 'Hero star', rotation: -170, clip: 'collar' });
+    const renamed = ops.updateMotif(next, 'front', C, {
+      name: 'Hero star',
+      rotation: 190,
+      clip: 'collar',
+    });
+    expect(renamed.motifs.front[2]).toMatchObject({
+      name: 'Hero star',
+      rotation: -170,
+      clip: 'collar',
+    });
     expect(ops.updateMotif(renamed, 'front', C, { clip: 'yoke' })).toBe(renamed);
     expect(ops.updateMotif(renamed, 'front', 'mtf_missing', { x: 1 })).toBe(renamed);
   });
@@ -95,7 +119,9 @@ describe('add / update / remove', () => {
 describe('duplicate / copy / paste', () => {
   it('duplicates above the top-most original with offset and new ids', () => {
     const project = withFour();
-    const next = ops.duplicateMotifs(project, 'front', [A, C], { newIds: ['mtf_copy0a', 'mtf_copy0c'] });
+    const next = ops.duplicateMotifs(project, 'front', [A, C], {
+      newIds: ['mtf_copy0a', 'mtf_copy0c'],
+    });
     expect(order(next)).toEqual([A, B, C, 'mtf_copy0a', 'mtf_copy0c', D]);
     expect(next.motifs.front[3]).toMatchObject({ x: 124, y: 524 });
     expect(ops.duplicateMotifs(project, 'front', ['mtf_nothere'])).toBe(project);
@@ -117,7 +143,12 @@ describe('duplicate / copy / paste', () => {
     expect(clip.map((m) => m.id)).toEqual([A, D]);
     clip[0].x = -1;
     expect(project.motifs.front[0].x).toBe(100);
-    const pasted = ops.pasteMotifs(project, 'back', [...clip, { source: { kind: 'motif', motifId: 'gone' } }], { offset: 0 });
+    const pasted = ops.pasteMotifs(
+      project,
+      'back',
+      [...clip, { source: { kind: 'motif', motifId: 'gone' } }],
+      { offset: 0 },
+    );
     expect(pasted.motifs.back).toHaveLength(2);
     expect(pasted.motifs.back[0].x).toBe(-1);
     expect(pasted.motifs.back[0].id).not.toBe(A);
@@ -127,7 +158,8 @@ describe('duplicate / copy / paste', () => {
 
   it('duplicate is a no-op when the cap would be exceeded', () => {
     let project = createProject({ garmentId: 'kurta' });
-    for (let i = 0; i < CAPS.motifsPerView - 1; i += 1) project = ops.addMotif(project, 'front', {});
+    for (let i = 0; i < CAPS.motifsPerView - 1; i += 1)
+      project = ops.addMotif(project, 'front', {});
     const ids = project.motifs.front.slice(0, 2).map((m) => m.id);
     expect(ops.duplicateMotifs(project, 'front', ids)).toBe(project);
     expect(ops.pasteMotifs(project, 'front', ops.copyMotifs(project, 'front', ids))).toBe(project);
@@ -174,7 +206,9 @@ describe('arrange', () => {
     let project = withFour();
     const left = ops.alignMotifs(project, 'front', [A, B, C], 'left');
     expect(left.motifs.front.slice(0, 3).map((m) => m.x)).toEqual([100, 100, 100]);
-    const top = ops.alignMotifs(project, 'front', [A], 'top', { bounds: { x: 0, y: 0, width: 1200, height: 1500 } });
+    const top = ops.alignMotifs(project, 'front', [A], 'top', {
+      bounds: { x: 0, y: 0, width: 1200, height: 1500 },
+    });
     expect(top.motifs.front[0].y).toBe(20);
     expect(ops.alignMotifs(project, 'front', [A], 'left')).toBe(project);
     expect(ops.alignMotifs(project, 'front', [A, B], 'diagonal')).toBe(project);

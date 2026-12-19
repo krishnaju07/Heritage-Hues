@@ -17,7 +17,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
 let worst = { first: 0, rebuild: 0, warm: 0 };
 for (let run = 1; run <= runs; run += 1) {
-  await page.goto(`${BASE}/lab.html?view=engine-render-garments&scale=0.8333&tile=240`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE}/lab.html?view=engine-render-garments&scale=0.8333&tile=240`, { waitUntil: 'networkidle', timeout: 180000 });
   await page.waitForFunction(() => {
     const figures = [...document.querySelectorAll('figure[data-garment]')];
     return figures.length > 0 && figures.every((f) => f.dataset.status !== 'rendering');

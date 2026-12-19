@@ -46,7 +46,12 @@ export function updateBorder(project, slotId, patch) {
   if (!isPlainObject(patch)) return project;
   return withBorder(project, slotId, (border) => {
     const { layers: _ignored, ...fields } = patch;
-    const merged = { ...border, ...fields, lines: mergeLines(border.lines, readOwn(patch, 'lines')), layers: undefined };
+    const merged = {
+      ...border,
+      ...fields,
+      lines: mergeLines(border.lines, readOwn(patch, 'lines')),
+      layers: undefined,
+    };
     return normalizeBorderStyle(merged, createContext(), { base: border });
   });
 }
@@ -80,7 +85,9 @@ function freshBorderStyle(style, base, overrides = {}) {
   const layers = Array.isArray(copied)
     ? copied.map((layer) => (isPlainObject(layer) ? { ...layer, id: undefined } : layer))
     : [];
-  return normalizeBorderStyle({ ...style, ...overrides, layers }, createContext({ strict: true }), { base });
+  return normalizeBorderStyle({ ...style, ...overrides, layers }, createContext({ strict: true }), {
+    base,
+  });
 }
 
 /** Paste a copied BorderStyle onto a slot (fresh layer ids). */
@@ -100,7 +107,11 @@ export function applyBorderPreset(project, slotId, presetOrId) {
   return withBorder(
     project,
     slotId,
-    (border) => freshBorderStyle(readOwn(preset, 'style'), border, { visible: true, presetId: presetId ?? null }),
+    (border) =>
+      freshBorderStyle(readOwn(preset, 'style'), border, {
+        visible: true,
+        presetId: presetId ?? null,
+      }),
     true,
   );
 }
@@ -118,7 +129,9 @@ export function updateBorderLayer(project, slotId, layerId, patch) {
   if (!isPlainObject(patch)) return project;
   const ctx = editContext(project);
   return withLayers(project, slotId, (layers) =>
-    updateLayer(layers, layerId, (layer) => normalizeBorderLayer(mergePatch(layer, patch), ctx, { base: layer })),
+    updateLayer(layers, layerId, (layer) =>
+      normalizeBorderLayer(mergePatch(layer, patch), ctx, { base: layer }),
+    ),
   );
 }
 
@@ -129,7 +142,9 @@ export function removeBorderLayer(project, slotId, layerId) {
 
 /** Duplicate a border layer directly above itself (respects the cap). */
 export function duplicateBorderLayer(project, slotId, layerId, { newId } = {}) {
-  return withLayers(project, slotId, (layers) => duplicateLayer(layers, layerId, CAPS.borderLayers, newId));
+  return withLayers(project, slotId, (layers) =>
+    duplicateLayer(layers, layerId, CAPS.borderLayers, newId),
+  );
 }
 
 /** Move a border layer to `toIndex` (0 = drawn first). */

@@ -15,15 +15,25 @@ const hasIndexedDb = () => typeof indexedDB !== 'undefined' && indexedDB !== nul
 
 function writeError(error) {
   if (error?.name === 'QuotaExceededError') {
-    return new AppError('storage/full', 'Your browser storage is full. Delete some designs or uploads and try again.', {
-      cause: error,
-    });
+    return new AppError(
+      'storage/full',
+      'Your browser storage is full. Delete some designs or uploads and try again.',
+      {
+        cause: error,
+      },
+    );
   }
-  return new AppError('storage/write-failed', 'Your work could not be saved. Please try again.', { cause: error });
+  return new AppError('storage/write-failed', 'Your work could not be saved. Please try again.', {
+    cause: error,
+  });
 }
 
 const readError = (error) =>
-  new AppError('storage/read-failed', 'Your saved work could not be read. Please reload the page.', { cause: error });
+  new AppError(
+    'storage/read-failed',
+    'Your saved work could not be read. Please reload the page.',
+    { cause: error },
+  );
 
 /**
  * @param {string} dbName IndexedDB database name, e.g. 'hues-projects'
@@ -56,7 +66,6 @@ export function createKvStore(dbName, { indexedDbAvailable = hasIndexedDb } = {}
   const store = {
     name: dbName,
 
-
     /** True unless this store fell back to memory. Before first use: whether IndexedDB exists. */
     isPersistent() {
       return backend ? backend === 'idb' : indexedDbAvailable();
@@ -70,7 +79,8 @@ export function createKvStore(dbName, { indexedDbAvailable = hasIndexedDb } = {}
 
     async get(key) {
       await ensure();
-      if (backend === 'memory') return memory.has(key) ? structuredClone(memory.get(key)) : undefined;
+      if (backend === 'memory')
+        return memory.has(key) ? structuredClone(memory.get(key)) : undefined;
       try {
         return await get(key, idbStore);
       } catch (error) {
@@ -111,7 +121,8 @@ export function createKvStore(dbName, { indexedDbAvailable = hasIndexedDb } = {}
     /** All [key, value] pairs (probe key excluded). */
     async entries() {
       await ensure();
-      if (backend === 'memory') return [...memory.entries()].map(([k, v]) => [k, structuredClone(v)]);
+      if (backend === 'memory')
+        return [...memory.entries()].map(([k, v]) => [k, structuredClone(v)]);
       try {
         return (await entries(idbStore)).filter(([key]) => key !== PROBE_KEY);
       } catch (error) {

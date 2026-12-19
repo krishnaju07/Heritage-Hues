@@ -73,7 +73,9 @@ describe('projectRepo', () => {
 
   it('refuses to store invalid projects', async () => {
     const { projects } = repos();
-    await expect(projects.save({ garmentId: 'nope' })).rejects.toMatchObject({ code: 'storage/invalid-project' });
+    await expect(projects.save({ garmentId: 'nope' })).rejects.toMatchObject({
+      code: 'storage/invalid-project',
+    });
     await expect(projects.save(null)).rejects.toBeInstanceOf(AppError);
   });
 
@@ -84,7 +86,14 @@ describe('projectRepo', () => {
     const b = await projects.save(createProject({ garmentId: 'shirt', name: 'B' }));
     const metas = await projects.list();
     expect(metas.map((m) => m.id)).toEqual([b.id, a.id]);
-    expect(metas[0]).toEqual({ id: b.id, name: 'B', garmentId: 'shirt', collectionId: null, updatedAt: b.updatedAt, look: { season: null } });
+    expect(metas[0]).toEqual({
+      id: b.id,
+      name: 'B',
+      garmentId: 'shirt',
+      collectionId: null,
+      updatedAt: b.updatedAt,
+      look: { season: null },
+    });
     expect(metas[0]).not.toHaveProperty('regions');
   });
 
@@ -94,7 +103,11 @@ describe('projectRepo', () => {
     const corrupt = createProject({ garmentId: 'kurta' });
     await kv.projects.set('prj_garbage1', 'not a project');
     await kv.projects.set('prj_unknown1', { ...corrupt, id: 'prj_unknown1', garmentId: 'gone' });
-    await kv.projects.set('prj_future01', { ...corrupt, id: 'prj_future01', schemaVersion: SCHEMA_VERSION + 1 });
+    await kv.projects.set('prj_future01', {
+      ...corrupt,
+      id: 'prj_future01',
+      schemaVersion: SCHEMA_VERSION + 1,
+    });
     await kv.projects.set('prj_mismatch', { ...corrupt });
     await kv.projects.set('__proto__', { ...corrupt });
     expect((await projects.list()).map((m) => m.id)).toEqual([good.id]);
@@ -106,7 +119,10 @@ describe('projectRepo', () => {
   it('repairs a damaged but recoverable record on read', async () => {
     const { kv, projects } = repos();
     const project = createProject({ garmentId: 'kurta' });
-    await kv.projects.set(project.id, { ...project, regions: { collar: { color: 'javascript:alert(1)', opacity: NaN } } });
+    await kv.projects.set(project.id, {
+      ...project,
+      regions: { collar: { color: 'javascript:alert(1)', opacity: NaN } },
+    });
     const read = await projects.get(project.id);
     expect(read.regions.collar.color).toBe('#211c1a');
     expect(Object.keys(read.regions)).toHaveLength(4);
@@ -121,7 +137,9 @@ describe('projectRepo', () => {
 
   it('duplicates with a new id, name and thumbnail; remove deletes the thumbnail', async () => {
     const { projects, thumbnails } = repos();
-    const original = await projects.save(createProject({ garmentId: 'kurta', name: 'Indigo', collectionId: 'col_abcdef' }));
+    const original = await projects.save(
+      createProject({ garmentId: 'kurta', name: 'Indigo', collectionId: 'col_abcdef' }),
+    );
     await thumbnails.save(original.id, PNG_URL);
     const copy = await projects.duplicate(original.id);
     expect(copy.id).not.toBe(original.id);
@@ -129,7 +147,9 @@ describe('projectRepo', () => {
     expect(await thumbnails.get(copy.id)).toBe(PNG_URL);
     const moved = await projects.duplicate(original.id, { name: 'Moved', collectionId: null });
     expect(moved).toMatchObject({ name: 'Moved', collectionId: null });
-    await expect(projects.duplicate('prj_missing1')).rejects.toMatchObject({ code: 'storage/not-found' });
+    await expect(projects.duplicate('prj_missing1')).rejects.toMatchObject({
+      code: 'storage/not-found',
+    });
     await projects.remove(copy.id);
     expect(await projects.get(copy.id)).toBeNull();
     expect(await thumbnails.get(copy.id)).toBeNull();
@@ -141,7 +161,9 @@ describe('thumbnailRepo', () => {
     const { kv, thumbnails } = repos();
     await thumbnails.save('prj_abcdef', PNG_URL);
     expect(await thumbnails.get('prj_abcdef')).toBe(PNG_URL);
-    await expect(thumbnails.save('prj_abcdef', 'https://evil.test/a.png')).rejects.toMatchObject({ code: 'storage/invalid-thumbnail' });
+    await expect(thumbnails.save('prj_abcdef', 'https://evil.test/a.png')).rejects.toMatchObject({
+      code: 'storage/invalid-thumbnail',
+    });
     await expect(thumbnails.save('bad', PNG_URL)).rejects.toBeInstanceOf(AppError);
     await kv.thumbs.set('prj_tampered', 'data:text/html;base64,PHNjcmlwdD4=');
     expect(await thumbnails.get('prj_tampered')).toBeNull();
@@ -167,7 +189,16 @@ describe('collectionRepo', () => {
 });
 
 describe('assetRepo', () => {
-  const raster = { id: 'ast_raster01', name: 'Block', kind: 'raster', mime: 'image/png', dataUrl: PNG_URL, width: 10, height: 10, createdAt: '2026-01-01T00:00:00.000Z' };
+  const raster = {
+    id: 'ast_raster01',
+    name: 'Block',
+    kind: 'raster',
+    mime: 'image/png',
+    dataUrl: PNG_URL,
+    width: 10,
+    height: 10,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  };
 
   it('round-trips assets and re-sanitises vectors on read', async () => {
     const kv = createKvStore('t-assets');
@@ -183,14 +214,26 @@ describe('assetRepo', () => {
       height: 10,
       createdAt: '2026-02-01T00:00:00.000Z',
     });
-    await kv.set('ast_badraster', { ...raster, id: 'ast_badraster', dataUrl: 'https://evil.test/x.png' });
-    await kv.set('ast_handler1', { ...raster, id: 'ast_handler1', kind: 'vector', mime: 'image/svg+xml', svg: '<svg onload="alert(1)"></svg>' });
+    await kv.set('ast_badraster', {
+      ...raster,
+      id: 'ast_badraster',
+      dataUrl: 'https://evil.test/x.png',
+    });
+    await kv.set('ast_handler1', {
+      ...raster,
+      id: 'ast_handler1',
+      kind: 'vector',
+      mime: 'image/svg+xml',
+      svg: '<svg onload="alert(1)"></svg>',
+    });
     const list = await repo.list();
     expect(list.map((a) => a.id)).toEqual(['ast_vector01', 'ast_raster01']);
     expect(list[0].svg).not.toContain('evil');
     expect(list[0].colors).toEqual(['#aabbcc']);
     expect(await repo.get('ast_badraster')).toBeNull();
-    await expect(repo.save({ ...raster, dataUrl: 'javascript:alert(1)' })).rejects.toMatchObject({ code: 'storage/invalid-asset' });
+    await expect(repo.save({ ...raster, dataUrl: 'javascript:alert(1)' })).rejects.toMatchObject({
+      code: 'storage/invalid-asset',
+    });
   });
 });
 
@@ -198,9 +241,17 @@ describe('savedMotifRepo', () => {
   it('validates entries', async () => {
     const kv = createKvStore('t-saved');
     const repo = createSavedMotifRepo(kv);
-    const saved = await repo.save({ id: 'sav_abcdef', name: 'Star', source: { kind: 'motif', motifId: 'ajrakh-eight-point-star' }, colors: {}, createdAt: '2026-01-01T00:00:00.000Z' });
+    const saved = await repo.save({
+      id: 'sav_abcdef',
+      name: 'Star',
+      source: { kind: 'motif', motifId: 'ajrakh-eight-point-star' },
+      colors: {},
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
     expect(await repo.list()).toEqual([saved]);
-    await expect(repo.save({ id: 'sav_abcdef', source: { kind: 'motif', motifId: 'gone' } })).rejects.toBeInstanceOf(AppError);
+    await expect(
+      repo.save({ id: 'sav_abcdef', source: { kind: 'motif', motifId: 'gone' } }),
+    ).rejects.toBeInstanceOf(AppError);
     await kv.set('sav_corrupt1', { id: 'sav_corrupt1', source: { kind: 'url', url: 'x' } });
     expect(await repo.list()).toHaveLength(1);
   });

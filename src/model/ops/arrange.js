@@ -26,9 +26,11 @@ export function reorderMotifs(project, view, ids, direction) {
     const next = list.slice();
     const swap = (i, j) => ([next[i], next[j]] = [next[j], next[i]]);
     if (direction === 'forward') {
-      for (let i = next.length - 2; i >= 0; i -= 1) if (isSel(next[i]) && !isSel(next[i + 1])) swap(i, i + 1);
+      for (let i = next.length - 2; i >= 0; i -= 1)
+        if (isSel(next[i]) && !isSel(next[i + 1])) swap(i, i + 1);
     } else {
-      for (let i = 1; i < next.length; i += 1) if (isSel(next[i]) && !isSel(next[i - 1])) swap(i, i - 1);
+      for (let i = 1; i < next.length; i += 1)
+        if (isSel(next[i]) && !isSel(next[i - 1])) swap(i, i - 1);
     }
     return next;
   });
@@ -51,7 +53,9 @@ export function groupMotifs(project, view, ids, { groupId } = {}) {
     if (members.length < 2) return list;
     const shared = members[0].groupId;
     const alreadyGroup =
-      shared && members.every((m) => m.groupId === shared) && list.filter((m) => m.groupId === shared).length === members.length;
+      shared &&
+      members.every((m) => m.groupId === shared) &&
+      list.filter((m) => m.groupId === shared).length === members.length;
     const id = alreadyGroup ? shared : isIdWithPrefix(groupId, 'grp') ? groupId : createId('grp');
     let top = -1;
     list.forEach((m, i) => {
@@ -85,7 +89,12 @@ export function motifBounds(motif) {
   const sin = Math.abs(Math.sin(angle));
   const w = motif.width * cos + motif.height * sin;
   const h = motif.width * sin + motif.height * cos;
-  return { minX: motif.x - w / 2, maxX: motif.x + w / 2, minY: motif.y - h / 2, maxY: motif.y + h / 2 };
+  return {
+    minX: motif.x - w / 2,
+    maxX: motif.x + w / 2,
+    minY: motif.y - h / 2,
+    maxY: motif.y + h / 2,
+  };
 }
 
 function unionBounds(boxes) {
@@ -107,7 +116,10 @@ function collectUnits(list, wanted) {
     units.get(key).ids.add(motif.id);
     units.get(key).motifs.push(motif);
   }
-  return [...units.values()].map((unit) => ({ ...unit, box: unionBounds(unit.motifs.map(motifBounds)) }));
+  return [...units.values()].map((unit) => ({
+    ...unit,
+    box: unionBounds(unit.motifs.map(motifBounds)),
+  }));
 }
 
 /** Move every member of each unit by the unit's delta. */
@@ -142,7 +154,8 @@ export function alignMotifs(project, view, ids, alignment, { bounds } = {}) {
   const wanted = idSet(ids);
   return withMotifs(project, view, (list) => {
     const units = collectUnits(list, wanted);
-    const frame = toFrame(bounds) ?? (units.length >= 2 ? unionBounds(units.map((u) => u.box)) : null);
+    const frame =
+      toFrame(bounds) ?? (units.length >= 2 ? unionBounds(units.map((u) => u.box)) : null);
     if (!units.length || !frame) return list;
     const deltas = units.map((unit) => {
       const { box } = unit;

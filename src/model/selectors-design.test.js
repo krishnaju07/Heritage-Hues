@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AppError } from '@/utils';
-import { applyDesign, createOriginalProject, createProjectFromDesign, createProjectFromSampleLook } from './design.js';
+import {
+  applyDesign,
+  createOriginalProject,
+  createProjectFromDesign,
+  createProjectFromSampleLook,
+} from './design.js';
 import { createProject } from './factories.js';
 import * as ops from './operations.js';
 import {
@@ -28,9 +33,14 @@ const asset = { kind: 'asset', assetId: 'ast_upload01' };
 function sample() {
   let project = createProject({ garmentId: 'kurta' });
   project = ops.addMotif(project, 'front', { id: 'mtf_front01', source: asset });
-  project = ops.addMotif(project, 'front', { id: 'mtf_front02', source: { kind: 'motif', motifId: 'kalamkari-peacock' } });
+  project = ops.addMotif(project, 'front', {
+    id: 'mtf_front02',
+    source: { kind: 'motif', motifId: 'kalamkari-peacock' },
+  });
   project = ops.addMotif(project, 'back', { id: 'mtf_back001', source: asset });
-  return ops.groupMotifs(project, 'front', ['mtf_front01', 'mtf_front02'], { groupId: 'grp_pair01' });
+  return ops.groupMotifs(project, 'front', ['mtf_front01', 'mtf_front02'], {
+    groupId: 'grp_pair01',
+  });
 }
 
 describe('selectors', () => {
@@ -49,12 +59,17 @@ describe('selectors', () => {
     expect(getViewMotifs(project, 'side')).toBe(getViewMotifs(null, 'front'));
     expect(findMotif(project, 'mtf_back001')).toMatchObject({ view: 'back', index: 0 });
     expect(findMotif(project, 'mtf_none00')).toBeNull();
-    expect(getMotifsByIds(project, 'front', ['mtf_front02']).map((m) => m.id)).toEqual(['mtf_front02']);
+    expect(getMotifsByIds(project, 'front', ['mtf_front02']).map((m) => m.id)).toEqual([
+      'mtf_front02',
+    ]);
   });
 
   it('expands selections to whole groups and checks capacity', () => {
     const project = sample();
-    expect(expandToGroups(project, 'front', ['mtf_front02'])).toEqual(['mtf_front01', 'mtf_front02']);
+    expect(expandToGroups(project, 'front', ['mtf_front02'])).toEqual([
+      'mtf_front01',
+      'mtf_front02',
+    ]);
     expect(expandToGroups(project, 'front', 'bad')).toEqual([]);
     expect(canAddMotifs(project, 'front', 1)).toBe(true);
     expect(canAddMotifs(project, 'front', 199)).toBe(false);
@@ -94,12 +109,20 @@ describe('applyDesign / createProjectFromDesign', () => {
       design: {
         palette: ['#E8A0B4', '#211c1a'],
         regions: {
-          collar: { color: '#e8a0b4', prints: [{ source: { kind: 'motif', motifId: 'paisley-buta' }, repeat: 'scatter' }] },
+          collar: {
+            color: '#e8a0b4',
+            prints: [{ source: { kind: 'motif', motifId: 'paisley-buta' }, repeat: 'scatter' }],
+          },
           'front-body': { opacity: 0.5 },
           unknown: { color: '#000000' },
         },
         borders: { 'sleeve-border': { visible: true, lines: { outer: { color: '#FFFFFF' } } } },
-        motifs: { front: [{ source: { kind: 'motif', motifId: 'kalamkari-peacock' }, x: 300 }, { source: { kind: 'motif', motifId: 'gone' } }] },
+        motifs: {
+          front: [
+            { source: { kind: 'motif', motifId: 'kalamkari-peacock' }, x: 300 },
+            { source: { kind: 'motif', motifId: 'gone' } },
+          ],
+        },
         fabric: { textureId: 'linen' },
         stage: { background: 'sand' },
       },
@@ -136,7 +159,11 @@ describe('createProjectFromSampleLook', () => {
     details: ['Cape sleeves', 'Mandarin collar'],
     season: 'spring-summer',
     images: {},
-    remix: { garmentId: 'kurta', name: 'The Pink Cape', design: { regions: { collar: { color: '#e8a0b4' } } } },
+    remix: {
+      garmentId: 'kurta',
+      name: 'The Pink Cape',
+      design: { regions: { collar: { color: '#e8a0b4' } } },
+    },
   };
 
   it('builds a project with look details and a provenance note', () => {
@@ -154,15 +181,30 @@ describe('createProjectFromSampleLook', () => {
   });
 
   it('prefers look details authored with the remix design', () => {
-    const authored = { notes: 'Remixed from Look 01 — The Pink Cape, Hues Collection 1 by Rupa V.', fabric: 'Silk' };
-    const project = createProjectFromSampleLook({ ...look, remix: { ...look.remix, design: { look: authored } } });
-    expect(project.look).toMatchObject({ ...authored, season: 'spring-summer', description: look.description });
+    const authored = {
+      notes: 'Remixed from Look 01 — The Pink Cape, Hues Collection 1 by Rupa V.',
+      fabric: 'Silk',
+    };
+    const project = createProjectFromSampleLook({
+      ...look,
+      remix: { ...look.remix, design: { look: authored } },
+    });
+    expect(project.look).toMatchObject({
+      ...authored,
+      season: 'spring-summer',
+      description: look.description,
+    });
   });
 
   it('falls back to "<title> remix" and rejects unusable looks', () => {
-    const project = createProjectFromSampleLook({ ...look, remix: { garmentId: 'kurta', design: {} } });
+    const project = createProjectFromSampleLook({
+      ...look,
+      remix: { garmentId: 'kurta', design: {} },
+    });
     expect(project.name).toBe('The Pink Cape remix');
-    expect(() => createProjectFromSampleLook({ ...look, remix: { garmentId: 'nope' } })).toThrow(AppError);
+    expect(() => createProjectFromSampleLook({ ...look, remix: { garmentId: 'nope' } })).toThrow(
+      AppError,
+    );
     expect(() => createProjectFromSampleLook(null)).toThrow(/cannot be remixed/);
   });
 });

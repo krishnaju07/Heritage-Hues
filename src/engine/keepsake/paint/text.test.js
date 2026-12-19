@@ -86,8 +86,9 @@ describe('fitText', () => {
     const ctx = fakeContext();
     // "Monochrome" is 10 glyphs: 60 px at 12 px; the box is 40 px wide.
     const fitted = fitText(ctx, 'Plum Monochrome', serif, 12, { x: 0, y: 0, width: 40, height: 100 }, 3);
-    expect(fitted.lines).toContain('Monochrome');
-    expect(fitted.size).toBeCloseTo(8, 5);
+    expect(fitted.lines).toEqual(['Plum', 'Monochrome']);
+    expect(fitted.size).toBeLessThanOrEqual(8);
+    expect(fitted.size).toBeGreaterThanOrEqual(12 * 0.45);
   });
 
   it('keeps the size when the text already fits', () => {

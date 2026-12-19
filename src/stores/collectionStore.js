@@ -24,7 +24,8 @@ const COLLECTION_FIELDS = ['name', 'description', 'season', 'coverProjectId'];
 
 const notFound = () => new AppError('collection/not-found', 'That collection no longer exists.');
 const lookMissing = () => new AppError('collection/look-missing', 'That design no longer exists.');
-const full = () => new AppError('collection/full', `A collection holds at most ${CAPS.collectionLooks} looks.`);
+const full = () =>
+  new AppError('collection/full', `A collection holds at most ${CAPS.collectionLooks} looks.`);
 
 /**
  * Apply a model operation to a stored project. If the project is open in the
@@ -57,7 +58,9 @@ export const useCollectionStore = create((set, get) => {
   /** Put a project's meta into state (replacing an older one), newest first. */
   function upsertMeta(project) {
     const meta = toProjectMeta(project);
-    set({ projects: [meta, ...get().projects.filter((m) => m.id !== meta.id)].sort(byUpdatedDesc) });
+    set({
+      projects: [meta, ...get().projects.filter((m) => m.id !== meta.id)].sort(byUpdatedDesc),
+    });
     return meta;
   }
 
@@ -103,7 +106,12 @@ export const useCollectionStore = create((set, get) => {
           reportError(error, 'collections: membership repair not saved');
         });
       } catch (error) {
-        const shown = error instanceof AppError ? error : new AppError('collection/load-failed', 'Your collections could not be loaded.', { cause: error });
+        const shown =
+          error instanceof AppError
+            ? error
+            : new AppError('collection/load-failed', 'Your collections could not be loaded.', {
+                cause: error,
+              });
         set({ status: 'error', error: shown });
       }
     },
@@ -118,7 +126,9 @@ export const useCollectionStore = create((set, get) => {
     async updateCollection(id, patch = {}) {
       const collection = findCollection(id);
       if (!collection) throw notFound();
-      const fields = Object.fromEntries(COLLECTION_FIELDS.filter((k) => Object.hasOwn(patch ?? {}, k)).map((k) => [k, patch[k]]));
+      const fields = Object.fromEntries(
+        COLLECTION_FIELDS.filter((k) => Object.hasOwn(patch ?? {}, k)).map((k) => [k, patch[k]]),
+      );
       const { ok, collection: next } = validateCollection({ ...collection, ...fields });
       if (!ok) throw notFound();
       return storeCollection(next);
@@ -129,7 +139,8 @@ export const useCollectionStore = create((set, get) => {
       const collection = findCollection(id);
       if (!collection) return;
       const members = get().projects.filter((m) => m.collectionId === id);
-      for (const meta of members) upsertMeta(await editProject(meta.id, setProjectCollection, null));
+      for (const meta of members)
+        upsertMeta(await editProject(meta.id, setProjectCollection, null));
       await collectionRepo.remove(id);
       set({ collections: get().collections.filter((c) => c.id !== id) });
     },
@@ -141,7 +152,9 @@ export const useCollectionStore = create((set, get) => {
     async createLook(collectionId, { garmentId, name } = {}) {
       if (collectionId !== null && !findCollection(collectionId)) throw notFound();
       assertRoom(collectionId);
-      const project = await projectRepo.save(createProject({ garmentId, name, collectionId }), { touch: false });
+      const project = await projectRepo.save(createProject({ garmentId, name, collectionId }), {
+        touch: false,
+      });
       upsertMeta(project);
       if (collectionId) await withLook(collectionId, project.id);
       return project.id;
@@ -151,7 +164,8 @@ export const useCollectionStore = create((set, get) => {
     async duplicateLook(id) {
       const meta = findMeta(id);
       if (!meta) throw lookMissing();
-      const inCollection = meta.collectionId && findCollection(meta.collectionId) ? meta.collectionId : null;
+      const inCollection =
+        meta.collectionId && findCollection(meta.collectionId) ? meta.collectionId : null;
       if (inCollection) assertRoom(inCollection);
       if (useProjectStore.getState().project?.id === id) await useProjectStore.getState().saveNow();
       const copy = await projectRepo.duplicate(id, { collectionId: inCollection });
@@ -201,7 +215,9 @@ export const useCollectionStore = create((set, get) => {
      * @returns {Promise<string>} project id
      */
     async remixSampleLook(sampleLook) {
-      const project = await projectRepo.save(createProjectFromSampleLook(sampleLook), { touch: false });
+      const project = await projectRepo.save(createProjectFromSampleLook(sampleLook), {
+        touch: false,
+      });
       upsertMeta(project);
       return project.id;
     },

@@ -14,7 +14,12 @@ const URL_OK = 'data:image/webp;base64,UklGRg==';
 /** Engine stub recording the calls the thumbnail makes. */
 function fakeEngine(dataUrl = URL_OK) {
   const ctx = {};
-  const canvas = { width: 0, height: 0, getContext: vi.fn(() => ctx), toDataURL: vi.fn(() => dataUrl) };
+  const canvas = {
+    width: 0,
+    height: 0,
+    getContext: vi.fn(() => ctx),
+    toDataURL: vi.fn(() => dataUrl),
+  };
   return {
     ctx,
     canvas,
@@ -35,13 +40,27 @@ describe('renderThumbnail', () => {
     expect(engine.createResolvers).toHaveBeenCalledWith({ getAsset });
     expect(engine.prepareGarmentAssets.mock.calls[0][2]).toBe('front');
     expect(engine.prepareGarmentAssets.mock.calls[0][3]).toMatchObject({ scale: 0.25 });
-    expect(engine.renderGarment).toHaveBeenCalledWith(engine.ctx, expect.objectContaining({ project, viewId: 'front', scale: 0.25, assets: { prepared: true } }));
+    expect(engine.renderGarment).toHaveBeenCalledWith(
+      engine.ctx,
+      expect.objectContaining({
+        project,
+        viewId: 'front',
+        scale: 0.25,
+        assets: { prepared: true },
+      }),
+    );
     expect(engine.canvas.toDataURL).toHaveBeenCalledWith('image/webp', 0.85);
   });
 
   it('rejects unknown garments and unsafe output', async () => {
-    await expect(renderThumbnail({ garmentId: 'nope' }, { engine: fakeEngine() })).rejects.toMatchObject({ code: 'thumbnail/unknown-garment' });
-    await expect(renderThumbnail(createProject({ garmentId: 'kurta' }), { engine: fakeEngine('data:text/html,x') })).rejects.toMatchObject({
+    await expect(
+      renderThumbnail({ garmentId: 'nope' }, { engine: fakeEngine() }),
+    ).rejects.toMatchObject({ code: 'thumbnail/unknown-garment' });
+    await expect(
+      renderThumbnail(createProject({ garmentId: 'kurta' }), {
+        engine: fakeEngine('data:text/html,x'),
+      }),
+    ).rejects.toMatchObject({
       code: 'thumbnail/render-failed',
     });
   });
@@ -68,7 +87,10 @@ describe('createThumbnailer / startThumbnails', () => {
 
   it('reports failures without throwing and keeps working', async () => {
     const onError = vi.fn();
-    const render = vi.fn().mockRejectedValueOnce(new Error('canvas lost')).mockResolvedValue(URL_OK);
+    const render = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('canvas lost'))
+      .mockResolvedValue(URL_OK);
     const repo = { save: vi.fn(async () => {}) };
     const thumbs = createThumbnailer({ render, repo, onError });
     thumbs.schedule({ id: 'prj_aaaaaa' });
@@ -84,7 +106,11 @@ describe('createThumbnailer / startThumbnails', () => {
   });
 
   it('schedules after each successful save of the store, and renders queued work on stop', async () => {
-    const store = createStore(() => ({ project: null, persisted: null, save: { status: 'idle', savedAt: null } }));
+    const store = createStore(() => ({
+      project: null,
+      persisted: null,
+      save: { status: 'idle', savedAt: null },
+    }));
     const render = vi.fn(async () => URL_OK);
     const repo = { save: vi.fn(async () => {}) };
     const watcher = startThumbnails(store, { render, repo });

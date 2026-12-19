@@ -59,7 +59,11 @@ export function createProjectRepo(kv, thumbnails) {
       for (const [key, value] of await kv.entries()) {
         const meta = validateProjectMeta(value);
         if (meta && meta.id === key) metas.push(meta);
-        else reportError(new Error(`unreadable project record ${String(key).slice(0, 40)}`), 'projectRepo.list');
+        else
+          reportError(
+            new Error(`unreadable project record ${String(key).slice(0, 40)}`),
+            'projectRepo.list',
+          );
       }
       return metas.sort(byUpdatedDesc);
     },
@@ -74,7 +78,8 @@ export function createProjectRepo(kv, thumbnails) {
       const raw = await kv.get(id);
       if (raw === undefined) return null;
       const { ok, project } = validateProject(raw);
-      if (!ok) throw new AppError('storage/corrupt', 'This design is damaged and cannot be opened.');
+      if (!ok)
+        throw new AppError('storage/corrupt', 'This design is damaged and cannot be opened.');
       return project.id === id ? project : { ...project, id };
     },
 
@@ -85,7 +90,11 @@ export function createProjectRepo(kv, thumbnails) {
      */
     async save(project, { touch = true } = {}) {
       const { ok, project: valid } = validateProject(project);
-      if (!ok) throw new AppError('storage/invalid-project', 'This design could not be saved because it is incomplete.');
+      if (!ok)
+        throw new AppError(
+          'storage/invalid-project',
+          'This design could not be saved because it is incomplete.',
+        );
       const stored = touch ? { ...valid, updatedAt: new Date().toISOString() } : valid;
       await kv.set(stored.id, stored);
       return stored;
@@ -112,8 +121,13 @@ export function createProjectRepo(kv, thumbnails) {
       const copy = {
         ...source,
         id: createId('prj'),
-        name: typeof overrides.name === 'string' && overrides.name.trim() ? overrides.name : `${source.name} copy`,
-        collectionId: Object.hasOwn(overrides, 'collectionId') ? overrides.collectionId : source.collectionId,
+        name:
+          typeof overrides.name === 'string' && overrides.name.trim()
+            ? overrides.name
+            : `${source.name} copy`,
+        collectionId: Object.hasOwn(overrides, 'collectionId')
+          ? overrides.collectionId
+          : source.collectionId,
         createdAt: now,
         updatedAt: now,
       };

@@ -16,7 +16,10 @@ function createRepo(kv, { prefix, validate, sortField, label, invalidMessage }) 
   const read = (key, value) => {
     const record = validate(value);
     if (record && record.id === key) return record;
-    reportError(new Error(`unreadable ${label} record ${String(key).slice(0, 40)}`), `${label}Repo`);
+    reportError(
+      new Error(`unreadable ${label} record ${String(key).slice(0, 40)}`),
+      `${label}Repo`,
+    );
     return null;
   };
   return {

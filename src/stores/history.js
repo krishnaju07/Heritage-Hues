@@ -40,7 +40,10 @@ export function recordChange(state, next, { mergeKey = null, now }) {
       lastMergeAt: now,
     };
   }
-  const merges = typeof mergeKey === 'string' && mergeKey === lastMergeKey && now - lastMergeAt <= MERGE_WINDOW_MS;
+  const merges =
+    typeof mergeKey === 'string' &&
+    mergeKey === lastMergeKey &&
+    now - lastMergeAt <= MERGE_WINDOW_MS;
   return {
     project: next,
     past: merges ? past : pushCapped(past, project),

@@ -61,7 +61,7 @@ export function LayerRow({
         />
         {thumb}
         <span className="min-w-0 flex-1">
-          <span className={cn('block truncate text-body', visible ? 'text-ink' : 'text-ink-subtle line-through')}>
+          <span className={cn('block truncate text-body', visible ? 'text-ink' : 'text-ink-subtle')}>
             {name}
           </span>
           <span className="tabular block truncate text-micro text-ink-subtle">{meta}</span>

@@ -54,7 +54,12 @@ export function printLayerDefaults() {
       jitter: LIMITS.scatterJitter.default,
       randomRotation: false,
     },
-    radial: { count: LIMITS.radialCount.default, rings: LIMITS.radialRings.default, cx: 0.5, cy: 0.5 },
+    radial: {
+      count: LIMITS.radialCount.default,
+      rings: LIMITS.radialRings.default,
+      cx: 0.5,
+      cy: 0.5,
+    },
     single: { x: 0.5, y: 0.5 },
   };
 }
@@ -96,7 +101,12 @@ export function borderStyleDefaults() {
 }
 
 export function regionStyleDefaults() {
-  return { visible: true, color: DEFAULT_REGION_COLOR, opacity: LIMITS.regionOpacity.default, prints: [] };
+  return {
+    visible: true,
+    color: DEFAULT_REGION_COLOR,
+    opacity: LIMITS.regionOpacity.default,
+    prints: [],
+  };
 }
 
 export function motifInstanceDefaults() {

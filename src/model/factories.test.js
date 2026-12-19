@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ARTBOARD, CAPS, FABRIC_DEFAULT, LIMITS, REALISM_DEFAULT, SCHEMA_VERSION } from '@/constants';
+import {
+  ARTBOARD,
+  CAPS,
+  FABRIC_DEFAULT,
+  LIMITS,
+  REALISM_DEFAULT,
+  SCHEMA_VERSION,
+} from '@/constants';
 import { AppError, isValidId } from '@/utils';
 import {
   createBorderLayer,
@@ -32,7 +39,12 @@ describe('createProject', () => {
     expect(isValidId(project.id)).toBe(true);
     expect(project.name).toBe('Untitled kurta');
     expect(project.collectionId).toBeNull();
-    expect(Object.keys(project.regions)).toEqual(['front-body', 'back-body', 'collar', 'left-sleeve']);
+    expect(Object.keys(project.regions)).toEqual([
+      'front-body',
+      'back-body',
+      'collar',
+      'left-sleeve',
+    ]);
     expect(Object.keys(project.borders)).toEqual(['bottom-border', 'sleeve-border']);
     expect(project.regions['front-body'].color).toBe('#70213f');
     expect(project.regions['front-body'].prints).toHaveLength(1);
@@ -40,7 +52,11 @@ describe('createProject', () => {
     expect(project.regions['front-body'].prints[0].id).toMatch(/^lyr_/);
     expect(project.regions.collar.opacity).toBe(0.9);
     expect(project.regions['left-sleeve'].color).toBe('#efe7da');
-    expect(project.borders['bottom-border']).toMatchObject({ visible: true, width: 48, background: '#211c1a' });
+    expect(project.borders['bottom-border']).toMatchObject({
+      visible: true,
+      width: 48,
+      background: '#211c1a',
+    });
     expect(project.borders['sleeve-border'].visible).toBe(false);
     expect(project.palette).toEqual(['#70213f', '#e5b96f']);
     expect(project.fabric).toEqual({ textureId: 'silk', intensity: 0.4 });
@@ -53,14 +69,22 @@ describe('createProject', () => {
   });
 
   it('sanitises the name and keeps a valid collection id', () => {
-    const project = createProject({ garmentId: 'shirt', name: '  Indigo\u0000 shirt  ', collectionId: 'col_abc123' });
+    const project = createProject({
+      garmentId: 'shirt',
+      name: '  Indigo\u0000 shirt  ',
+      collectionId: 'col_abc123',
+    });
     expect(project.name).toBe('Indigo shirt');
     expect(project.collectionId).toBe('col_abc123');
     expect(project.fabric).toEqual(FABRIC_DEFAULT);
   });
 
   it('caps long names and ignores bad collection ids', () => {
-    const project = createProject({ garmentId: 'shirt', name: 'x'.repeat(500), collectionId: 'prj_abcdef' });
+    const project = createProject({
+      garmentId: 'shirt',
+      name: 'x'.repeat(500),
+      collectionId: 'prj_abcdef',
+    });
     expect(project.name).toHaveLength(CAPS.projectNameLength);
     expect(project.collectionId).toBeNull();
   });
@@ -83,7 +107,12 @@ describe('createProject', () => {
 
 describe('layer and style factories', () => {
   it('createPrintLayer fills defaults and clamps', () => {
-    const layer = createPrintLayer({ size: 5000, spacingX: -3, repeat: 'nope', colors: { primary: '#ABC', bogus: '#fff' } });
+    const layer = createPrintLayer({
+      size: 5000,
+      spacingX: -3,
+      repeat: 'nope',
+      colors: { primary: '#ABC', bogus: '#fff' },
+    });
     expect(layer.id).toMatch(/^lyr_/);
     expect(layer.size).toBe(LIMITS.printSize.max);
     expect(layer.spacingX).toBe(LIMITS.printSpacing.min);
@@ -104,15 +133,29 @@ describe('layer and style factories', () => {
   });
 
   it('createRegionStyle normalises prints and caps them', () => {
-    const style = createRegionStyle({ color: 'red', opacity: 0, prints: Array.from({ length: 9 }, () => ({})) });
+    const style = createRegionStyle({
+      color: 'red',
+      opacity: 0,
+      prints: Array.from({ length: 9 }, () => ({})),
+    });
     expect(style.color).toBe('#efe7da');
     expect(style.opacity).toBe(LIMITS.regionOpacity.min);
     expect(style.prints).toHaveLength(CAPS.printLayersPerRegion);
   });
 
   it('createBorderStyle / createBorderLayer / createBorderLine', () => {
-    const style = createBorderStyle({ width: 1, background: null, lines: { outer: { color: '#FFF' } } });
-    expect(style).toMatchObject({ visible: false, width: LIMITS.borderWidth.min, background: null, layers: [], presetId: null });
+    const style = createBorderStyle({
+      width: 1,
+      background: null,
+      lines: { outer: { color: '#FFF' } },
+    });
+    expect(style).toMatchObject({
+      visible: false,
+      width: LIMITS.borderWidth.min,
+      background: null,
+      layers: [],
+      presetId: null,
+    });
     expect(style.lines.outer.color).toBe('#ffffff');
     expect(style.lines.inner.color).toBe('#b48a3c');
     const layer = createBorderLayer({ mode: 'strip', offset: 3, arrangement: 'mirror' });
@@ -122,23 +165,44 @@ describe('layer and style factories', () => {
 
   it('createMotifInstance names after the library motif and validates clip', () => {
     const garment = getGarment('kurta');
-    const motif = createMotifInstance({ source: { kind: 'motif', motifId: 'kalamkari-peacock' }, clip: 'collar' }, { garment });
+    const motif = createMotifInstance(
+      { source: { kind: 'motif', motifId: 'kalamkari-peacock' }, clip: 'collar' },
+      { garment },
+    );
     expect(motif.id).toMatch(/^mtf_/);
     expect(motif.name).toBe('Peacock');
     expect(motif.clip).toBe('collar');
-    expect(motif).toMatchObject({ x: ARTBOARD.width / 2, y: ARTBOARD.height / 2, width: 160, height: 160 });
+    expect(motif).toMatchObject({
+      x: ARTBOARD.width / 2,
+      y: ARTBOARD.height / 2,
+      width: 160,
+      height: 160,
+    });
     expect(createMotifInstance({ clip: 'yoke' }, { garment }).clip).toBe('garment');
     expect(createMotifInstance({ rotation: 270 }).rotation).toBe(-90);
   });
 
   it('createCollection and createSavedMotif', () => {
-    const collection = createCollection({ name: ' Monsoon ', projectIds: ['prj_aaaaaa', 'prj_aaaaaa', 'bad'] });
+    const collection = createCollection({
+      name: ' Monsoon ',
+      projectIds: ['prj_aaaaaa', 'prj_aaaaaa', 'bad'],
+    });
     expect(collection.id).toMatch(/^col_/);
-    expect(collection).toMatchObject({ name: 'Monsoon', projectIds: ['prj_aaaaaa'], coverProjectId: null, season: null });
+    expect(collection).toMatchObject({
+      name: 'Monsoon',
+      projectIds: ['prj_aaaaaa'],
+      coverProjectId: null,
+      season: null,
+    });
     expect(createCollection().name).toBe('Untitled collection');
-    const saved = createSavedMotif({ name: 'Star', source: { kind: 'motif', motifId: 'ajrakh-eight-point-star' } });
+    const saved = createSavedMotif({
+      name: 'Star',
+      source: { kind: 'motif', motifId: 'ajrakh-eight-point-star' },
+    });
     expect(saved.id).toMatch(/^sav_/);
-    expect(() => createSavedMotif({ source: { kind: 'motif', motifId: 'unknown' } })).toThrow(AppError);
+    expect(() => createSavedMotif({ source: { kind: 'motif', motifId: 'unknown' } })).toThrow(
+      AppError,
+    );
   });
 
   it('garment default helpers return fresh defaults', () => {

@@ -25,7 +25,11 @@ const unit = (value, fallback) => readNumber(value, fallback, 0, 1);
  * @param {{ base?: object, path?: string }} [options]
  * @returns {object|null} PrintLayer
  */
-export function normalizePrintLayer(input, ctx, { base = printLayerDefaults(), path = 'print' } = {}) {
+export function normalizePrintLayer(
+  input,
+  ctx,
+  { base = printLayerDefaults(), path = 'print' } = {},
+) {
   if (!isPlainObject(input)) {
     ctx.report(path, 'not an object, dropped');
     return null;
@@ -44,7 +48,9 @@ export function normalizePrintLayer(input, ctx, { base = printLayerDefaults(), p
     id: ctx.claimId(read('id'), 'lyr', `${path}.id`),
     visible: readBoolean(read('visible'), base.visible),
     source,
-    colors: Object.hasOwn(input, 'colors') ? normalizeSlotColors(read('colors')) : { ...base.colors },
+    colors: Object.hasOwn(input, 'colors')
+      ? normalizeSlotColors(read('colors'))
+      : { ...base.colors },
     repeat: readEnum(read('repeat'), REPEAT_IDS, base.repeat),
     size: readLimit(read('size'), LIMITS.printSize, base.size),
     spacingX: readLimit(read('spacingX'), LIMITS.printSpacing, base.spacingX),
@@ -62,12 +68,25 @@ export function normalizePrintLayer(input, ctx, { base = printLayerDefaults(), p
       randomRotation: readBoolean(pick(scatterIn, 'randomRotation'), base.scatter.randomRotation),
     },
     radial: {
-      count: readInteger(pick(radialIn, 'count'), base.radial.count, LIMITS.radialCount.min, LIMITS.radialCount.max),
-      rings: readInteger(pick(radialIn, 'rings'), base.radial.rings, LIMITS.radialRings.min, LIMITS.radialRings.max),
+      count: readInteger(
+        pick(radialIn, 'count'),
+        base.radial.count,
+        LIMITS.radialCount.min,
+        LIMITS.radialCount.max,
+      ),
+      rings: readInteger(
+        pick(radialIn, 'rings'),
+        base.radial.rings,
+        LIMITS.radialRings.min,
+        LIMITS.radialRings.max,
+      ),
       cx: unit(pick(radialIn, 'cx'), base.radial.cx),
       cy: unit(pick(radialIn, 'cy'), base.radial.cy),
     },
-    single: { x: unit(pick(singleIn, 'x'), base.single.x), y: unit(pick(singleIn, 'y'), base.single.y) },
+    single: {
+      x: unit(pick(singleIn, 'x'), base.single.x),
+      y: unit(pick(singleIn, 'y'), base.single.y),
+    },
   };
 }
 
@@ -78,7 +97,8 @@ export function normalizePrintLayer(input, ctx, { base = printLayerDefaults(), p
 export function normalizePrintLayers(input, ctx, path) {
   const cap = CAPS.printLayersPerRegion;
   const entries = boundedEntries(input, cap * 8);
-  if (Array.isArray(input) && input.length > entries.length) ctx.report(path, 'oversized list truncated');
+  if (Array.isArray(input) && input.length > entries.length)
+    ctx.report(path, 'oversized list truncated');
   const layers = [];
   for (let i = 0; i < entries.length && layers.length < cap; i += 1) {
     const layer = normalizePrintLayer(entries[i], ctx, { path: `${path}[${i}]` });
@@ -92,15 +112,22 @@ export function normalizePrintLayers(input, ctx, path) {
  * Normalise a RegionStyle. `base` gives fallbacks (defaults, garment default or current style).
  * @returns {object} RegionStyle
  */
-export function normalizeRegionStyle(input, ctx, { base = regionStyleDefaults(), path = 'region' } = {}) {
+export function normalizeRegionStyle(
+  input,
+  ctx,
+  { base = regionStyleDefaults(), path = 'region' } = {},
+) {
   const record = isPlainObject(input) ? input : {};
   if (!isPlainObject(input)) ctx.report(path, 'not an object, defaults applied');
   const prints = readOwn(record, 'prints');
-  if (prints !== undefined && !Array.isArray(prints)) ctx.report(`${path}.prints`, 'not a list, ignored');
+  if (prints !== undefined && !Array.isArray(prints))
+    ctx.report(`${path}.prints`, 'not a list, ignored');
   return {
     visible: readBoolean(readOwn(record, 'visible'), base.visible),
     color: readColor(readOwn(record, 'color'), base.color),
     opacity: readLimit(readOwn(record, 'opacity'), LIMITS.regionOpacity, base.opacity),
-    prints: Array.isArray(prints) ? normalizePrintLayers(prints, ctx, `${path}.prints`) : base.prints,
+    prints: Array.isArray(prints)
+      ? normalizePrintLayers(prints, ctx, `${path}.prints`)
+      : base.prints,
   };
 }

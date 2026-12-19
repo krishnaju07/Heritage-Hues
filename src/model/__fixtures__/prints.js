@@ -8,7 +8,12 @@ export const PRINT_PRESETS = [
     description: 'Coral ground with medallions.',
     color: '#D8735A',
     prints: [
-      { source: { kind: 'motif', motifId: 'ajrakh-eight-point-star' }, repeat: 'diamond', size: 90, colors: { primary: '#f4efe6' } },
+      {
+        source: { kind: 'motif', motifId: 'ajrakh-eight-point-star' },
+        repeat: 'diamond',
+        size: 90,
+        colors: { primary: '#f4efe6' },
+      },
       { source: { kind: 'motif', motifId: 'paisley-buta' }, repeat: 'scatter', size: 30 },
       { source: { kind: 'motif', motifId: 'missing-motif' }, repeat: 'grid' },
     ],

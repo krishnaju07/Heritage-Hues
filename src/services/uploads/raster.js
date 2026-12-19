@@ -20,13 +20,21 @@ export function assertRasterSize(width, height) {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
     throw new AppError('upload/corrupt', 'This image looks damaged and could not be read.');
   }
-  if (width > CAPS.uploadMaxSide || height > CAPS.uploadMaxSide || width * height > CAPS.uploadPixels) throw tooBig();
+  if (
+    width > CAPS.uploadMaxSide ||
+    height > CAPS.uploadMaxSide ||
+    width * height > CAPS.uploadPixels
+  )
+    throw tooBig();
 }
 
 /** Largest size within `maxSide` that keeps the aspect ratio (never upscales). */
 export function fitWithin(width, height, maxSide) {
   const scale = Math.min(1, maxSide / Math.max(width, height));
-  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
 }
 
 /**
@@ -36,7 +44,10 @@ export function fitWithin(width, height, maxSide) {
  */
 export async function decodeWithImageBitmap(blob) {
   if (typeof createImageBitmap !== 'function') {
-    throw new AppError('upload/unsupported-browser', 'This browser cannot read images. Try a current version of Chrome, Safari, Firefox or Edge.');
+    throw new AppError(
+      'upload/unsupported-browser',
+      'This browser cannot read images. Try a current version of Chrome, Safari, Firefox or Edge.',
+    );
   }
   return createImageBitmap(blob, { imageOrientation: 'from-image' });
 }
@@ -52,7 +63,10 @@ export function encodeWithCanvas(image, { width, height }, { type, quality }) {
   const canvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
   const ctx = canvas?.getContext('2d');
   if (!ctx) {
-    throw new AppError('upload/unsupported-browser', 'This browser cannot prepare images. Try a current version of Chrome, Safari, Firefox or Edge.');
+    throw new AppError(
+      'upload/unsupported-browser',
+      'This browser cannot prepare images. Try a current version of Chrome, Safari, Firefox or Edge.',
+    );
   }
   canvas.width = width;
   canvas.height = height;
@@ -74,7 +88,11 @@ export function encodeWithCanvas(image, { width, height }, { type, quality }) {
  *           encode?: (image: object, size: object, format: object) => string|Promise<string> }} [options]
  * @returns {Promise<{ dataUrl: string, width: number, height: number }>}
  */
-export async function processRaster(bytes, mime, { decode = decodeWithImageBitmap, encode = encodeWithCanvas } = {}) {
+export async function processRaster(
+  bytes,
+  mime,
+  { decode = decodeWithImageBitmap, encode = encodeWithCanvas } = {},
+) {
   const header = readRasterHeader(bytes, mime);
   assertRasterSize(header.width, header.height);
   let image;
@@ -82,7 +100,11 @@ export async function processRaster(bytes, mime, { decode = decodeWithImageBitma
     image = await decode(new Blob([bytes], { type: mime }));
   } catch (cause) {
     if (cause instanceof AppError) throw cause;
-    throw new AppError('upload/decode-failed', 'This image could not be read. It may be damaged or in an unusual format.', { cause });
+    throw new AppError(
+      'upload/decode-failed',
+      'This image could not be read. It may be damaged or in an unusual format.',
+      { cause },
+    );
   }
   try {
     assertRasterSize(image?.width, image?.height);
@@ -90,7 +112,10 @@ export async function processRaster(bytes, mime, { decode = decodeWithImageBitma
     const type = header.hasAlpha ? 'image/png' : 'image/webp';
     const dataUrl = await encode(image, size, { type, quality: WEBP_QUALITY });
     if (!isSafeImageDataUrl(dataUrl)) {
-      throw new AppError('upload/encode-failed', 'This image could not be prepared. Try saving it as a PNG.');
+      throw new AppError(
+        'upload/encode-failed',
+        'This image could not be prepared. Try saving it as a PNG.',
+      );
     }
     return { dataUrl, ...size };
   } finally {

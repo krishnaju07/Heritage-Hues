@@ -20,7 +20,7 @@ mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1400, height: 900 } });
 const page = await context.newPage();
-await page.goto(`${BASE}/lab.html?view=engine-render-export&run=pdf${garment ? `&garment=${garment}` : ''}`, { waitUntil: 'networkidle' });
+await page.goto(`${BASE}/lab.html?view=engine-render-export&run=pdf${garment ? `&garment=${garment}` : ''}`, { waitUntil: 'networkidle', timeout: 180000 });
 await page.waitForSelector('[data-job="pdf"][data-status="done"]', { timeout: 120000 });
 const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-job="pdf"] button:has-text("Download")')]);
 const file = join(outDir, download.suggestedFilename());

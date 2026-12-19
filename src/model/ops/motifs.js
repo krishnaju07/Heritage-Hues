@@ -164,7 +164,10 @@ function cloneMotifs(project, items, { newIds = [], offset = DUPLICATE_OFFSET } 
     .filter(Boolean)
     .map((motif, index) => {
       const wanted = Array.isArray(newIds) ? newIds[index] : undefined;
-      let id = isIdWithPrefix(wanted, 'mtf') && !used.has(wanted) && !isTaken(project, wanted) ? wanted : createId('mtf');
+      let id =
+        isIdWithPrefix(wanted, 'mtf') && !used.has(wanted) && !isTaken(project, wanted)
+          ? wanted
+          : createId('mtf');
       while (used.has(id) || isTaken(project, id)) id = createId('mtf');
       used.add(id);
       if (motif.groupId && !groups.has(motif.groupId)) groups.set(motif.groupId, createId('grp'));

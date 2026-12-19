@@ -17,7 +17,7 @@ const page = await browser.newPage();
 page.on('console', (m) => console.log(`[console.${m.type()}] ${m.text()}`));
 page.on('pageerror', (e) => console.log(`[pageerror] ${e.message}`));
 const started = Date.now();
-await page.goto(url, { waitUntil: 'networkidle' });
+await page.goto(url, { waitUntil: 'networkidle', timeout: 180000 });
 await page.waitForTimeout(Number(wait));
 console.log(`elapsed ${Date.now() - started} ms`);
 console.log((await page.evaluate(() => document.getElementById('root')?.innerHTML ?? '')).slice(0, 1200));

@@ -16,7 +16,9 @@ const isView = (view) => VIEWS.includes(view);
  */
 export function getRegionStyle(project, regionId) {
   const regions = project?.regions;
-  return regions && typeof regionId === 'string' && Object.hasOwn(regions, regionId) ? regions[regionId] : null;
+  return regions && typeof regionId === 'string' && Object.hasOwn(regions, regionId)
+    ? regions[regionId]
+    : null;
 }
 
 /**
@@ -26,7 +28,9 @@ export function getRegionStyle(project, regionId) {
  */
 export function getBorderStyle(project, slotId) {
   const borders = project?.borders;
-  return borders && typeof slotId === 'string' && Object.hasOwn(borders, slotId) ? borders[slotId] : null;
+  return borders && typeof slotId === 'string' && Object.hasOwn(borders, slotId)
+    ? borders[slotId]
+    : null;
 }
 
 /**
@@ -85,12 +89,18 @@ export function expandToGroups(project, view, ids) {
   const motifs = getViewMotifs(project, view);
   const wanted = new Set(Array.isArray(ids) ? ids : []);
   const groups = new Set(motifs.filter((m) => wanted.has(m.id) && m.groupId).map((m) => m.groupId));
-  return motifs.filter((m) => wanted.has(m.id) || (m.groupId && groups.has(m.groupId))).map((m) => m.id);
+  return motifs
+    .filter((m) => wanted.has(m.id) || (m.groupId && groups.has(m.groupId)))
+    .map((m) => m.id);
 }
 
 /** True when `count` more motifs fit in the view (CAPS.motifsPerView). */
 export function canAddMotifs(project, view, count = 1) {
-  return Boolean(project) && isView(view) && getViewMotifs(project, view).length + count <= CAPS.motifsPerView;
+  return (
+    Boolean(project) &&
+    isView(view) &&
+    getViewMotifs(project, view).length + count <= CAPS.motifsPerView
+  );
 }
 
 /**
@@ -106,8 +116,10 @@ export function listUsedSources(project) {
     const key = sourceId(source);
     if (key && !seen.has(key)) seen.set(key, source);
   };
-  for (const region of Object.values(project.regions ?? {})) region.prints.forEach((l) => add(l.source));
-  for (const border of Object.values(project.borders ?? {})) border.layers.forEach((l) => add(l.source));
+  for (const region of Object.values(project.regions ?? {}))
+    region.prints.forEach((l) => add(l.source));
+  for (const border of Object.values(project.borders ?? {}))
+    border.layers.forEach((l) => add(l.source));
   for (const view of VIEWS) getViewMotifs(project, view).forEach((m) => add(m.source));
   return [...seen.values()];
 }

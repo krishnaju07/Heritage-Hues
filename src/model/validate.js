@@ -7,7 +7,11 @@
 import { CAPS, SCHEMA_VERSION } from '@/constants';
 import { reportError } from '@/utils';
 import { garmentBorderIds, garmentRegionIds, lookupGarment } from './catalog.js';
-import { createDefaultBorderStyle, createDefaultRegionStyle, defaultProjectName } from './factories.js';
+import {
+  createDefaultBorderStyle,
+  createDefaultRegionStyle,
+  defaultProjectName,
+} from './factories.js';
 import { createContext } from './internal/context.js';
 import {
   boundedEntries,
@@ -41,7 +45,8 @@ const reject = (issues, message) => {
 /** Region / border records keyed by the garment's ids; unknown keys are dropped. */
 function normalizeKeyed(input, ids, ctx, path, normalize, createDefault) {
   const out = {};
-  if (input !== undefined && !isPlainObject(input)) ctx.report(path, 'not an object, defaults applied');
+  if (input !== undefined && !isPlainObject(input))
+    ctx.report(path, 'not an object, defaults applied');
   for (const id of ids) {
     const entry = readOwn(input, id);
     if (entry === undefined) {
@@ -62,7 +67,8 @@ function normalizeViewMotifs(input, ctx, path) {
   const cap = CAPS.motifsPerView;
   if (input !== undefined && !Array.isArray(input)) ctx.report(path, 'not a list, emptied');
   const entries = boundedEntries(input, cap * 4);
-  if (Array.isArray(input) && input.length > entries.length) ctx.report(path, 'oversized list truncated');
+  if (Array.isArray(input) && input.length > entries.length)
+    ctx.report(path, 'oversized list truncated');
   const motifs = [];
   for (let i = 0; i < entries.length && motifs.length < cap; i += 1) {
     const motif = normalizeMotifInstance(entries[i], ctx, { path: `${path}[${i}]` });
@@ -89,7 +95,8 @@ export function validateProject(input, { hasAsset } = {}) {
     if (typeof version === 'number' && version > SCHEMA_VERSION) {
       return reject(issues, `project: schema ${version} is newer than this app`);
     }
-    if (version !== SCHEMA_VERSION) issues.push('project.schemaVersion: missing or invalid, set to current');
+    if (version !== SCHEMA_VERSION)
+      issues.push('project.schemaVersion: missing or invalid, set to current');
     const garmentId = readOwn(input, 'garmentId');
     const garment = lookupGarment(garmentId);
     if (!garment) return reject(issues, 'project.garmentId: unknown garment');
@@ -110,11 +117,21 @@ export function validateProject(input, { hasAsset } = {}) {
       collectionId: isIdWithPrefix(collectionId, 'col') ? collectionId : null,
       look: normalizeLookMeta(read('look')),
       palette: normalizePalette(read('palette')),
-      regions: normalizeKeyed(read('regions'), garmentRegionIds(garment), ctx, 'regions', normalizeRegionStyle, (id) =>
-        createDefaultRegionStyle(garment, id),
+      regions: normalizeKeyed(
+        read('regions'),
+        garmentRegionIds(garment),
+        ctx,
+        'regions',
+        normalizeRegionStyle,
+        (id) => createDefaultRegionStyle(garment, id),
       ),
-      borders: normalizeKeyed(read('borders'), garmentBorderIds(garment), ctx, 'borders', normalizeBorderStyle, (id) =>
-        createDefaultBorderStyle(garment, id),
+      borders: normalizeKeyed(
+        read('borders'),
+        garmentBorderIds(garment),
+        ctx,
+        'borders',
+        normalizeBorderStyle,
+        (id) => createDefaultBorderStyle(garment, id),
       ),
       motifs: {
         front: normalizeViewMotifs(readOwn(motifs, 'front'), ctx, 'motifs.front'),
@@ -126,7 +143,8 @@ export function validateProject(input, { hasAsset } = {}) {
       createdAt,
       updatedAt: readIsoDate(read('updatedAt'), createdAt),
     };
-    if (collectionId != null && !project.collectionId) ctx.report('project.collectionId', 'invalid id cleared');
+    if (collectionId != null && !project.collectionId)
+      ctx.report('project.collectionId', 'invalid id cleared');
     return { ok: true, project, issues };
   } catch (error) {
     // A defect in a normaliser must not take the app down while reading storage.
@@ -142,10 +160,15 @@ export function validateProject(input, { hasAsset } = {}) {
  */
 export function validateCollection(input) {
   const issues = [];
-  if (!isPlainObject(input)) return { ok: false, collection: null, issues: ['collection: not an object'] };
+  if (!isPlainObject(input))
+    return { ok: false, collection: null, issues: ['collection: not an object'] };
   try {
     const ctx = createContext({ strict: true, issues });
-    return { ok: true, collection: normalizeCollection(input, ctx, new Date().toISOString()), issues };
+    return {
+      ok: true,
+      collection: normalizeCollection(input, ctx, new Date().toISOString()),
+      issues,
+    };
   } catch (error) {
     reportError(error, 'validateCollection');
     return { ok: false, collection: null, issues: ['collection: could not be validated'] };
@@ -162,10 +185,16 @@ export function validateCollection(input) {
 export function validateAsset(input, { sanitizeSvg } = {}) {
   try {
     const { asset, reason } = normalizeAsset(input, { sanitizeSvg, now: new Date().toISOString() });
-    return asset ? { ok: true, asset, issues: [] } : { ok: false, asset: null, issues: [`asset: ${reason}`] };
+    return asset
+      ? { ok: true, asset, issues: [] }
+      : { ok: false, asset: null, issues: [`asset: ${reason}`] };
   } catch (error) {
     // sanitizeSvg throws AppError for markup it refuses: that is a rejection, not a crash.
-    return { ok: false, asset: null, issues: [`asset: ${error?.code ?? 'could not be validated'}`] };
+    return {
+      ok: false,
+      asset: null,
+      issues: [`asset: ${error?.code ?? 'could not be validated'}`],
+    };
   }
 }
 
@@ -179,7 +208,9 @@ export function validateSavedMotif(input, { hasAsset } = {}) {
   const issues = [];
   const ctx = createContext({ strict: true, hasAsset, issues });
   const savedMotif = normalizeSavedMotif(input, ctx, new Date().toISOString());
-  return savedMotif ? { ok: true, savedMotif, issues } : { ok: false, savedMotif: null, issues: ['savedMotif: invalid'] };
+  return savedMotif
+    ? { ok: true, savedMotif, issues }
+    : { ok: false, savedMotif: null, issues: ['savedMotif: invalid'] };
 }
 
 /**

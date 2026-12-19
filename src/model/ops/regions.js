@@ -8,7 +8,11 @@ import { lookupPrintPreset } from '../catalog.js';
 import { createDefaultRegionStyle } from '../factories.js';
 import { createContext } from '../internal/context.js';
 import { isPlainObject, readOwn } from '../internal/fields.js';
-import { normalizePrintLayer, normalizePrintLayers, normalizeRegionStyle } from '../normalize/region.js';
+import {
+  normalizePrintLayer,
+  normalizePrintLayers,
+  normalizeRegionStyle,
+} from '../normalize/region.js';
 import { normalizeSource } from '../normalize/source.js';
 import { appendLayer, duplicateLayer, moveLayer, removeLayer, updateLayer } from './layers.js';
 import { editContext, garmentOf, hasRegion, mergePatch, setRegion } from './shared.js';
@@ -81,7 +85,9 @@ export function pasteRegionStyle(project, regionId, style) {
       const prints = Array.isArray(copied)
         ? copied.map((layer) => (isPlainObject(layer) ? { ...layer, id: undefined } : layer))
         : [];
-      return normalizeRegionStyle({ ...style, prints }, createContext({ strict: true }), { base: region });
+      return normalizeRegionStyle({ ...style, prints }, createContext({ strict: true }), {
+        base: region,
+      });
     },
     true,
   );
@@ -100,7 +106,9 @@ export function applyPrintPreset(project, regionId, presetOrId) {
     (region) => {
       const ctx = createContext({ strict: true });
       const prints = normalizePrintLayers(readOwn(preset, 'prints') ?? [], ctx, 'preset.prints');
-      return normalizeRegionStyle({ color: readOwn(preset, 'color') }, ctx, { base: { ...region, prints } });
+      return normalizeRegionStyle({ color: readOwn(preset, 'color') }, ctx, {
+        base: { ...region, prints },
+      });
     },
     true,
   );
@@ -117,7 +125,9 @@ export function addPrintLayer(project, regionId, partial = {}) {
   if (!isPlainObject(partial)) return project;
   if (Object.hasOwn(partial, 'source') && !normalizeSource(partial.source)) return project;
   const layer = normalizePrintLayer(partial, editContext(project));
-  return withPrints(project, regionId, (prints) => appendLayer(prints, layer, CAPS.printLayersPerRegion));
+  return withPrints(project, regionId, (prints) =>
+    appendLayer(prints, layer, CAPS.printLayersPerRegion),
+  );
 }
 
 /**

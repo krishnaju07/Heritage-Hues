@@ -209,7 +209,10 @@ describe('load / create / replace / close / saveNow', () => {
   it('replace validates and clears history; close resets', () => {
     open();
     store().apply(updateRegion, 'collar', { color: '#111111' });
-    const project = store().replace({ ...createProject({ garmentId: 'shirt' }), name: '\u0000Imported' });
+    const project = store().replace({
+      ...createProject({ garmentId: 'shirt' }),
+      name: '\u0000Imported',
+    });
     expect(project.name).toBe('Imported');
     expect(store().past).toHaveLength(0);
     expect(store().persisted).toBeNull();
@@ -244,7 +247,9 @@ describe('load / create / replace / close / saveNow', () => {
 describe('projectActions', () => {
   it('wraps every operation and returns change flags', () => {
     open();
-    expect(projectActions.updateRegion('collar', { color: '#101010' }, { mergeKey: 'c' })).toBe(true);
+    expect(projectActions.updateRegion('collar', { color: '#101010' }, { mergeKey: 'c' })).toBe(
+      true,
+    );
     expect(projectActions.updateRegion('collar', { color: '#101010' })).toBe(false);
     expect(projectActions.renameProject('Dusk')).toBe(true);
     expect(store().past).toHaveLength(2);
@@ -261,7 +266,9 @@ describe('projectActions', () => {
     expect(projectActions.duplicateBorderLayer('bottom-border', borderLayer)).toMatch(/^lyr_/);
     const a = projectActions.addMotif('front', { x: 100 });
     const b = projectActions.addMotif('front', { x: 200 });
-    expect(projectActions.addMotif('front', { source: { kind: 'motif', motifId: 'gone' } })).toBeNull();
+    expect(
+      projectActions.addMotif('front', { source: { kind: 'motif', motifId: 'gone' } }),
+    ).toBeNull();
     const copies = projectActions.duplicateMotifs('front', [a, b]);
     expect(copies).toHaveLength(2);
     const clip = projectActions.copyMotifs('front', [a]);

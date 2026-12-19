@@ -26,14 +26,19 @@ if (!outDir || !jobs.length) {
 mkdirSync(outDir, { recursive: true });
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
-const page = await browser.newPage({ viewport: { width: flag('w', 1500), height: flag('h', 1300) } });
+const page = await browser.newPage({
+  viewport: { width: flag('w', 1500), height: flag('h', 1300) },
+});
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
 for (const [name, query] of jobs) {
   errors.length = 0;
-  await page.goto(`http://localhost:5173/lab.html?${query}`, { waitUntil: 'networkidle', timeout: 45000 });
+  await page.goto(`http://localhost:5173/lab.html?${query}`, {
+    waitUntil: 'networkidle',
+    timeout: 45000,
+  });
   await page.addStyleTag({ content: 'vite-error-overlay { display: none !important; }' });
   await page.waitForTimeout(flag('wait', 900));
   const file = resolve(outDir, `${name}.png`);

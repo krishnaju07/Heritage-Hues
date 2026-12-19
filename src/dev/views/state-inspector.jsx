@@ -34,8 +34,14 @@ function makePngFile() {
   ctx.fillStyle = '#1f2a44';
   ctx.fillRect(0, 0, 3000, 1500);
   ctx.fillStyle = '#c9a15a';
-  for (let x = 150; x < 3000; x += 300) for (let y = 150; y < 1500; y += 300) ctx.fillRect(x - 60, y - 60, 120, 120);
-  return new Promise((resolve) => canvas.toBlob((blob) => resolve(new File([blob], 'Indigo grid.png', { type: 'image/png' })), 'image/png'));
+  for (let x = 150; x < 3000; x += 300)
+    for (let y = 150; y < 1500; y += 300) ctx.fillRect(x - 60, y - 60, 120, 120);
+  return new Promise((resolve) =>
+    canvas.toBlob(
+      (blob) => resolve(new File([blob], 'Indigo grid.png', { type: 'image/png' })),
+      'image/png',
+    ),
+  );
 }
 
 async function runChecks(report, previews) {
@@ -46,7 +52,12 @@ async function runChecks(report, previews) {
       const detail = await fn();
       report({ label, ok: true, detail, ms: Math.round(performance.now() - started) });
     } catch (error) {
-      report({ label, ok: false, detail: error?.userMessage ?? error?.message ?? String(error), ms: Math.round(performance.now() - started) });
+      report({
+        label,
+        ok: false,
+        detail: error?.userMessage ?? error?.message ?? String(error),
+        ms: Math.round(performance.now() - started),
+      });
     }
   };
   const garment = GARMENTS[0];
@@ -57,7 +68,9 @@ async function runChecks(report, previews) {
       return 'all five databases open';
     });
     await step(`create a ${garment.name} project`, async () => {
-      const id = await useProjectStore.getState().create({ garmentId: garment.id, name: 'Inspector sample' });
+      const id = await useProjectStore
+        .getState()
+        .create({ garmentId: garment.id, name: 'Inspector sample' });
       created.projects.push(id);
       const stored = await projectRepo.get(id);
       if (stored?.id !== id) throw new Error('not stored');
@@ -69,12 +82,16 @@ async function runChecks(report, previews) {
       await wait(1300);
       const stored = await projectRepo.get(useProjectStore.getState().project.id);
       const { save } = useProjectStore.getState();
-      if (stored.regions[regionId].color !== '#2f6b4f' || save.status !== 'saved') throw new Error(`status ${save.status}`);
+      if (stored.regions[regionId].color !== '#2f6b4f' || save.status !== 'saved')
+        throw new Error(`status ${save.status}`);
       return `saved at ${save.savedAt}`;
     });
     await step('slider drag (mergeKey) is one undo step; undo / redo', async () => {
       const before = useProjectStore.getState().past.length;
-      for (const c of ['#111111', '#222222', '#333333']) useProjectStore.getState().apply(updateRegion, regionId, { color: c }, { mergeKey: 'drag' });
+      for (const c of ['#111111', '#222222', '#333333'])
+        useProjectStore
+          .getState()
+          .apply(updateRegion, regionId, { color: c }, { mergeKey: 'drag' });
       const steps = useProjectStore.getState().past.length - before;
       useProjectStore.getState().undo();
       const undone = useProjectStore.getState().project.regions[regionId].color;
@@ -83,7 +100,9 @@ async function runChecks(report, previews) {
       return `1 step for 3 changes · undo → ${undone}`;
     });
     await step('engine thumbnail (front, scale 0.25)', async () => {
-      const url = await renderThumbnail(useProjectStore.getState().project, { getAsset: getLibraryAsset });
+      const url = await renderThumbnail(useProjectStore.getState().project, {
+        getAsset: getLibraryAsset,
+      });
       previews({ thumbnail: url });
       return `${Math.round(url.length / 1024)} KB ${url.slice(5, 15)}`;
     });
@@ -96,9 +115,15 @@ async function runChecks(report, previews) {
       return `${project.name} · ${project.garmentId}`;
     });
     await step('hostile SVG upload is sanitised', async () => {
-      const asset = await processUpload(new File([HOSTILE_SVG], 'Hostile star.svg', { type: 'image/svg+xml' }));
-      if (/script|onload|javascript|foreignObject|example\.com/i.test(asset.svg)) throw new Error('unsafe markup survived');
-      previews({ svg: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(asset.svg)}`, svgColors: asset.colors });
+      const asset = await processUpload(
+        new File([HOSTILE_SVG], 'Hostile star.svg', { type: 'image/svg+xml' }),
+      );
+      if (/script|onload|javascript|foreignObject|example\.com/i.test(asset.svg))
+        throw new Error('unsafe markup survived');
+      previews({
+        svg: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(asset.svg)}`,
+        svgColors: asset.colors,
+      });
       return `${asset.colors.length} colours · ${asset.svg.length} chars`;
     });
     await step('3000 × 1500 PNG decoded, downscaled, re-encoded', async () => {
@@ -111,9 +136,17 @@ async function runChecks(report, previews) {
   } finally {
     await autosave.stop();
     useProjectStore.getState().close();
-    await Promise.all([...created.projects.map((id) => projectRepo.remove(id)), ...created.assets.map((id) => assetRepo.remove(id))]);
+    await Promise.all([
+      ...created.projects.map((id) => projectRepo.remove(id)),
+      ...created.assets.map((id) => assetRepo.remove(id)),
+    ]);
     const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-    report({ label: 'cleanup: test records removed', ok: true, detail: `${plural(created.projects.length, 'project')}, ${plural(created.assets.length, 'upload')}`, ms: 0 });
+    report({
+      label: 'cleanup: test records removed',
+      ok: true,
+      detail: `${plural(created.projects.length, 'project')}, ${plural(created.assets.length, 'upload')}`,
+      ms: 0,
+    });
   }
 }
 
@@ -121,7 +154,11 @@ function Preview({ title, src, note }) {
   return (
     <figure className="rounded-md border border-line bg-surface p-3">
       <div className="bg-checker grid aspect-[4/5] place-items-center overflow-hidden rounded-sm">
-        {src ? <img src={src} alt={title} className="max-h-full max-w-full object-contain" /> : <span className="text-label text-ink-subtle">Waiting…</span>}
+        {src ? (
+          <img src={src} alt={title} className="max-h-full max-w-full object-contain" />
+        ) : (
+          <span className="text-label text-ink-subtle">Waiting…</span>
+        )}
       </div>
       <figcaption className="mt-2">
         <p className="type-eyebrow text-ink-subtle">{title}</p>
@@ -156,14 +193,23 @@ export default function StateInspectorView() {
           Storage, history and <em>uploads</em>, in a real browser
         </h1>
         <p className="mt-3 text-lede text-ink-muted" aria-live="polite">
-          {done ? (failed ? `${failed} check${failed > 1 ? 's' : ''} failed.` : 'Every check passed.') : 'Running checks…'}
+          {done
+            ? failed
+              ? `${failed} check${failed > 1 ? 's' : ''} failed.`
+              : 'Every check passed.'
+            : 'Running checks…'}
         </p>
       </header>
       <div className="mt-10 grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-10">
         <ol className="divide-y divide-line border-y border-line">
           {results.map((r) => (
-            <li key={r.label} className="grid grid-cols-[4.5rem_1fr_auto] items-baseline gap-4 py-3">
-              <span className={`type-eyebrow ${r.ok ? 'text-success' : 'text-danger'}`}>{r.ok ? 'Pass' : 'Fail'}</span>
+            <li
+              key={r.label}
+              className="grid grid-cols-[4.5rem_1fr_auto] items-baseline gap-4 py-3"
+            >
+              <span className={`type-eyebrow ${r.ok ? 'text-success' : 'text-danger'}`}>
+                {r.ok ? 'Pass' : 'Fail'}
+              </span>
               <span>
                 <span className="block text-body font-medium">{r.label}</span>
                 <span className="block break-all text-label text-ink-muted">{r.detail}</span>
@@ -173,9 +219,17 @@ export default function StateInspectorView() {
           ))}
         </ol>
         <section aria-label="Previews" className="grid grid-cols-2 gap-4">
-          <Preview title="Thumbnail · first garment" src={shots.thumbnail} note="renderThumbnail, front view at 0.25" />
+          <Preview
+            title="Thumbnail · first garment"
+            src={shots.thumbnail}
+            note="renderThumbnail, front view at 0.25"
+          />
           <Preview title="Remix · Look 01" src={shots.remix} note={shots.remixName} />
-          <Preview title="Sanitised SVG upload" src={shots.svg} note={shots.svgColors?.join('  ')} />
+          <Preview
+            title="Sanitised SVG upload"
+            src={shots.svg}
+            note={shots.svgColors?.join('  ')}
+          />
           <Preview title="Re-encoded PNG upload" src={shots.raster} note="stored at most 2400 px" />
         </section>
       </div>

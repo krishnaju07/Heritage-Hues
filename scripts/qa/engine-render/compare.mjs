@@ -22,7 +22,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 let failed = false;
 for (const view of ['front', 'back']) {
   const url = `${BASE}/lab.html?view=engine-render-compare&side=${view}&scale=${scale}${garments ? `&garments=${garments}` : ''}`;
-  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 180000 });
   await page.waitForSelector('#compare-summary[data-done="true"]', { timeout: 120000 });
   const results = JSON.parse(await page.getAttribute('#compare-summary', 'data-results'));
   for (const r of results) {

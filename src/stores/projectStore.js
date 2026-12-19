@@ -27,7 +27,14 @@ const isApplyOptions = (value) =>
   Object.keys(value).length === 1;
 
 function initialState() {
-  return { project: null, persisted: null, status: 'idle', error: null, save: IDLE_SAVE, ...freshHistory() };
+  return {
+    project: null,
+    persisted: null,
+    status: 'idle',
+    error: null,
+    save: IDLE_SAVE,
+    ...freshHistory(),
+  };
 }
 
 const asAppError = (error, code, message) =>
@@ -52,14 +59,28 @@ export const useProjectStore = create((set, get) => ({
       const project = await projectRepo.get(id);
       if (token !== loadToken) return null;
       if (!project) {
-        set({ status: 'error', error: new AppError('project/not-found', 'This design could not be found. It may have been deleted.') });
+        set({
+          status: 'error',
+          error: new AppError(
+            'project/not-found',
+            'This design could not be found. It may have been deleted.',
+          ),
+        });
         return null;
       }
-      set({ project, persisted: project, status: 'ready', save: { status: 'saved', savedAt: project.updatedAt, error: null } });
+      set({
+        project,
+        persisted: project,
+        status: 'ready',
+        save: { status: 'saved', savedAt: project.updatedAt, error: null },
+      });
       return project;
     } catch (error) {
       if (token !== loadToken) return null;
-      set({ status: 'error', error: asAppError(error, 'project/load-failed', 'This design could not be opened.') });
+      set({
+        status: 'error',
+        error: asAppError(error, 'project/load-failed', 'This design could not be opened.'),
+      });
       return null;
     }
   },
@@ -73,7 +94,13 @@ export const useProjectStore = create((set, get) => ({
   async create(options) {
     const project = await projectRepo.save(createProject(options), { touch: false });
     loadToken += 1;
-    set({ ...initialState(), project, persisted: project, status: 'ready', save: { status: 'saved', savedAt: project.updatedAt, error: null } });
+    set({
+      ...initialState(),
+      project,
+      persisted: project,
+      status: 'ready',
+      save: { status: 'saved', savedAt: project.updatedAt, error: null },
+    });
     return project.id;
   },
 
@@ -167,10 +194,15 @@ export const useProjectStore = create((set, get) => ({
     try {
       const stored = await projectRepo.save(project);
       get().markPersisted(project);
-      if (get().project === project) get().reportSave({ status: 'saved', savedAt: stored.updatedAt, error: null });
+      if (get().project === project)
+        get().reportSave({ status: 'saved', savedAt: stored.updatedAt, error: null });
       return stored;
     } catch (error) {
-      const shown = asAppError(error, 'storage/write-failed', 'Your latest changes could not be saved.');
+      const shown = asAppError(
+        error,
+        'storage/write-failed',
+        'Your latest changes could not be saved.',
+      );
       get().reportSave({ status: 'error', error: shown });
       throw shown;
     }

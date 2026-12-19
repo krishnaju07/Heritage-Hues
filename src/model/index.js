@@ -16,7 +16,12 @@ export {
   defaultLookMeta,
   defaultProjectName,
 } from './factories.js';
-export { createOriginalProject, applyDesign, createProjectFromDesign, createProjectFromSampleLook } from './design.js';
+export {
+  createOriginalProject,
+  applyDesign,
+  createProjectFromDesign,
+  createProjectFromSampleLook,
+} from './design.js';
 export * as operations from './operations.js';
 export * from './operations.js';
 export {
@@ -47,5 +52,11 @@ export { normalizeColorList, MAX_ASSET_COLORS } from './normalize/library.js';
 export { NAME_LENGTH, defaultMotifName } from './normalize/motif.js';
 export { DEFAULT_MOTIF_ID, DUPLICATE_OFFSET, MOTIF_BOUNDS } from './defaults.js';
 export { isDeepEqual } from './internal/equal.js';
-export { lookupGarment, lookupMotif, lookupPrintPreset, lookupBorderPreset, lookupTexture } from './catalog.js';
+export {
+  lookupGarment,
+  lookupMotif,
+  lookupPrintPreset,
+  lookupBorderPreset,
+  lookupTexture,
+} from './catalog.js';
 export { motifBounds } from './ops/arrange.js';

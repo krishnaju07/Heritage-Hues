@@ -44,7 +44,10 @@ export const useLibraryStore = create((set, get) => ({
       const [assets, savedMotifs] = await Promise.all([assetRepo.list(), savedMotifRepo.list()]);
       set({ assets, savedMotifs, status: 'ready' });
     } catch (error) {
-      set({ status: 'error', error: asAppError(error, 'library/load-failed', 'Your uploads could not be loaded.') });
+      set({
+        status: 'error',
+        error: asAppError(error, 'library/load-failed', 'Your uploads could not be loaded.'),
+      });
     }
   },
 
@@ -59,7 +62,10 @@ export const useLibraryStore = create((set, get) => ({
   async upload(files, { onError } = {}) {
     const list = Array.from(files ?? []);
     if (list.length > MAX_FILES_PER_UPLOAD) {
-      throw new AppError('upload/too-many-files', `Upload at most ${MAX_FILES_PER_UPLOAD} files at a time.`);
+      throw new AppError(
+        'upload/too-many-files',
+        `Upload at most ${MAX_FILES_PER_UPLOAD} files at a time.`,
+      );
     }
     const added = [];
     const errors = [];
@@ -84,7 +90,9 @@ export const useLibraryStore = create((set, get) => ({
   /** Remove an upload and the saved motifs that use it. */
   async removeAsset(id) {
     await assetRepo.remove(id);
-    const dependent = get().savedMotifs.filter((m) => m.source.kind === 'asset' && m.source.assetId === id);
+    const dependent = get().savedMotifs.filter(
+      (m) => m.source.kind === 'asset' && m.source.assetId === id,
+    );
     await Promise.all(dependent.map((m) => savedMotifRepo.remove(m.id)));
     set({
       assets: get().assets.filter((a) => a.id !== id),

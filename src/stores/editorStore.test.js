@@ -7,13 +7,21 @@ beforeEach(() => editor().reset());
 
 describe('selection', () => {
   it('normalises selections and rejects junk', () => {
-    expect(normalizeSelection({ type: 'region', id: 'collar' })).toEqual({ type: 'region', id: 'collar' });
-    expect(normalizeSelection({ type: 'motifs', ids: ['a', 'a', 5, 'b'] })).toEqual({ type: 'motifs', ids: ['a', 'b'] });
+    expect(normalizeSelection({ type: 'region', id: 'collar' })).toEqual({
+      type: 'region',
+      id: 'collar',
+    });
+    expect(normalizeSelection({ type: 'motifs', ids: ['a', 'a', 5, 'b'] })).toEqual({
+      type: 'motifs',
+      ids: ['a', 'b'],
+    });
     expect(normalizeSelection({ type: 'motifs', ids: [] })).toEqual({ type: 'none' });
     expect(normalizeSelection({ type: 'region' })).toBeNull();
     expect(normalizeSelection({ type: 'evil' })).toBeNull();
     expect(normalizeSelection(null)).toBeNull();
-    expect(isSameSelection({ type: 'motifs', ids: ['a'] }, { type: 'motifs', ids: ['a'] })).toBe(true);
+    expect(isSameSelection({ type: 'motifs', ids: ['a'] }, { type: 'motifs', ids: ['a'] })).toBe(
+      true,
+    );
   });
 
   it('select actions keep the same reference for identical selections', () => {

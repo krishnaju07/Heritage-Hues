@@ -13,7 +13,14 @@ export const BORDER_PRESETS = [
         outer: { visible: true, width: 3, color: '#c9a15a', inset: 4 },
         inner: { visible: false, width: 2, color: '#c9a15a', inset: 6 },
       },
-      layers: [{ mode: 'strip', source: { kind: 'motif', motifId: 'ajrakh-eight-point-star' }, size: 0.8, spacing: 10 }],
+      layers: [
+        {
+          mode: 'strip',
+          source: { kind: 'motif', motifId: 'ajrakh-eight-point-star' },
+          size: 0.8,
+          spacing: 10,
+        },
+      ],
       presetId: null,
     },
   },

@@ -34,7 +34,8 @@ export function sniffImageType(bytes) {
   if (!ArrayBuffer.isView(bytes) || bytes.BYTES_PER_ELEMENT !== 1 || bytes.length < 4) return null;
   if (bytes.length >= 8 && PNG_SIGNATURE.every((v, i) => bytes[i] === v)) return 'image/png';
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
-  if (bytes.length >= 12 && ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 12) === 'WEBP') return 'image/webp';
+  if (bytes.length >= 12 && ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 12) === 'WEBP')
+    return 'image/webp';
   if (looksLikeSvg(bytes)) return 'image/svg+xml';
   return null;
 }
@@ -58,12 +59,17 @@ function pngHasTransparencyChunk(bytes) {
  * @returns {{ width: number, height: number, hasAlpha: boolean }}
  */
 export function readPngHeader(bytes) {
-  if (bytes.length < 33 || u32be(bytes, 8) !== 13 || ascii(bytes, 12, 16) !== 'IHDR') throw corrupt('PNG');
+  if (bytes.length < 33 || u32be(bytes, 8) !== 13 || ascii(bytes, 12, 16) !== 'IHDR')
+    throw corrupt('PNG');
   const width = u32be(bytes, 16);
   const height = u32be(bytes, 20);
   const colorType = bytes[25];
   if (!width || !height || ![0, 2, 3, 4, 6].includes(colorType)) throw corrupt('PNG');
-  return { width, height, hasAlpha: colorType === 4 || colorType === 6 || pngHasTransparencyChunk(bytes) };
+  return {
+    width,
+    height,
+    hasAlpha: colorType === 4 || colorType === 6 || pngHasTransparencyChunk(bytes),
+  };
 }
 
 /** Start-of-frame markers the browser decoders support: baseline, extended, progressive. */
@@ -97,7 +103,10 @@ export function readJpegHeader(bytes) {
       return { width, height, hasAlpha: false };
     }
     if (OTHER_SOF.has(marker)) {
-      throw new AppError('upload/unsupported-jpeg', 'This kind of JPEG is not supported. Save it as a standard JPG or PNG and try again.');
+      throw new AppError(
+        'upload/unsupported-jpeg',
+        'This kind of JPEG is not supported. Save it as a standard JPG or PNG and try again.',
+      );
     }
     offset += length;
   }
@@ -122,10 +131,18 @@ export function readWebpHeader(bytes) {
   if (chunk === 'VP8L') {
     if (bytes[20] !== 0x2f) throw corrupt('WebP');
     const bits = (bytes[21] | (bytes[22] << 8) | (bytes[23] << 16) | (bytes[24] << 24)) >>> 0;
-    return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1, hasAlpha: ((bits >>> 28) & 1) === 1 };
+    return {
+      width: (bits & 0x3fff) + 1,
+      height: ((bits >>> 14) & 0x3fff) + 1,
+      hasAlpha: ((bits >>> 28) & 1) === 1,
+    };
   }
   if (chunk === 'VP8X') {
-    return { width: u24le(bytes, 24) + 1, height: u24le(bytes, 27) + 1, hasAlpha: (bytes[20] & 0x10) !== 0 };
+    return {
+      width: u24le(bytes, 24) + 1,
+      height: u24le(bytes, 27) + 1,
+      hasAlpha: (bytes[20] & 0x10) !== 0,
+    };
   }
   throw corrupt('WebP');
 }
@@ -139,5 +156,8 @@ export function readRasterHeader(bytes, mime) {
   if (mime === 'image/png') return readPngHeader(bytes);
   if (mime === 'image/jpeg') return readJpegHeader(bytes);
   if (mime === 'image/webp') return readWebpHeader(bytes);
-  throw new AppError('upload/unsupported-type', 'Only PNG, JPG, WebP and SVG files can be uploaded.');
+  throw new AppError(
+    'upload/unsupported-type',
+    'Only PNG, JPG, WebP and SVG files can be uploaded.',
+  );
 }

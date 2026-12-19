@@ -26,7 +26,8 @@ export const useCanUndo = () => useProjectStore((s) => s.past.length > 0);
 export const useCanRedo = () => useProjectStore((s) => s.future.length > 0);
 
 /** RegionStyle of the open project, or null. */
-export const useRegionStyle = (regionId) => useProjectStore((s) => getRegionStyle(s.project, regionId));
+export const useRegionStyle = (regionId) =>
+  useProjectStore((s) => getRegionStyle(s.project, regionId));
 /** BorderStyle of the open project, or null. */
 export const useBorderStyle = (slotId) => useProjectStore((s) => getBorderStyle(s.project, slotId));
 
@@ -90,7 +91,10 @@ export function useCollection(id) {
 export function useCollectionLooks(collectionId) {
   const collection = useCollection(collectionId);
   const projects = useCollectionStore((s) => s.projects);
-  return useMemo(() => (collection ? looksOf(collection, projects) : EMPTY), [collection, projects]);
+  return useMemo(
+    () => (collection ? looksOf(collection, projects) : EMPTY),
+    [collection, projects],
+  );
 }
 
 /** ProjectMetas that are in no collection. */

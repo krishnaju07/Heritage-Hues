@@ -60,17 +60,22 @@ export async function renderLab(canvas, { project, garment, viewId, scale, layer
   const ctx = canvas.getContext('2d');
   const t0 = performance.now();
   const assets = await prepareGarmentAssets(project, garment, viewId, { scale, resolvers: labResolvers });
+  // Canvas draws are queued for the GPU: reading one pixel waits for them, so timings are honest.
+  const flush = () => ctx.getImageData(0, 0, 1, 1);
   const t1 = performance.now();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   renderGarment(ctx, { project, garment, viewId, scale, assets, layers, transparent });
+  flush();
   const t2 = performance.now();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   renderGarment(ctx, { project, garment, viewId, scale, assets, layers, transparent });
+  flush();
   const t3 = performance.now();
   // A realism change rebuilds the overlays (images and fold fields stay cached), as in a slider drag.
   const nudged = { ...project, realism: { ...project.realism, shadows: Math.min(1, project.realism.shadows + 0.01) } };
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   renderGarment(ctx, { project: nudged, garment, viewId, scale, assets, layers, transparent });
+  flush();
   const t4 = performance.now();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   renderGarment(ctx, { project, garment, viewId, scale, assets, layers, transparent });

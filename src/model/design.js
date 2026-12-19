@@ -60,8 +60,14 @@ const mergeBorder = (style, patch) => {
     ...style,
     ...patch,
     lines: {
-      outer: { ...style.lines.outer, ...(isPlainObject(readOwn(lines, 'outer')) ? lines.outer : {}) },
-      inner: { ...style.lines.inner, ...(isPlainObject(readOwn(lines, 'inner')) ? lines.inner : {}) },
+      outer: {
+        ...style.lines.outer,
+        ...(isPlainObject(readOwn(lines, 'outer')) ? lines.outer : {}),
+      },
+      inner: {
+        ...style.lines.inner,
+        ...(isPlainObject(readOwn(lines, 'inner')) ? lines.inner : {}),
+      },
     },
   };
 };
@@ -83,7 +89,10 @@ export function applyDesign(project, design) {
   const palette = readOwn(design, 'palette');
   const merged = {
     ...project,
-    regions: mergeKeyed(project.regions, readOwn(design, 'regions'), (style, patch) => ({ ...style, ...patch })),
+    regions: mergeKeyed(project.regions, readOwn(design, 'regions'), (style, patch) => ({
+      ...style,
+      ...patch,
+    })),
     borders: mergeKeyed(project.borders, readOwn(design, 'borders'), mergeBorder),
     motifs: {
       front: Array.isArray(readOwn(motifs, 'front')) ? motifs.front : project.motifs.front,
@@ -105,13 +114,24 @@ export function applyDesign(project, design) {
  * @returns {object} Project
  * @throws {AppError} project/unknown-garment
  */
-export function createProjectFromDesign({ garmentId, name, collectionId = null, design = {}, look } = {}) {
+export function createProjectFromDesign({
+  garmentId,
+  name,
+  collectionId = null,
+  design = {},
+  look,
+} = {}) {
   const base = createProject({ garmentId, name, collectionId });
-  return applyDesign(base, isPlainObject(look) ? { ...design, look: { ...readOwn(design, 'look'), ...look } } : design);
+  return applyDesign(
+    base,
+    isPlainObject(look) ? { ...design, look: { ...readOwn(design, 'look'), ...look } } : design,
+  );
 }
 
 const joinLines = (value, separator) =>
-  Array.isArray(value) ? value.filter((v) => typeof v === 'string').join(separator) : readText(value, 2000);
+  Array.isArray(value)
+    ? value.filter((v) => typeof v === 'string').join(separator)
+    : readText(value, 2000);
 
 /**
  * Project that remixes a lookbook SampleLook or studio extra (§7.5): the

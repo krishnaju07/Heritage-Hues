@@ -36,7 +36,11 @@ export function defaultMotifName(source, fallback = 'Motif') {
  * when its source is unknown.
  * @returns {object|null} MotifInstance
  */
-export function normalizeMotifInstance(input, ctx, { base = motifInstanceDefaults(), path = 'motif' } = {}) {
+export function normalizeMotifInstance(
+  input,
+  ctx,
+  { base = motifInstanceDefaults(), path = 'motif' } = {},
+) {
   if (!isPlainObject(input)) {
     ctx.report(path, 'not an object, dropped');
     return null;
@@ -54,7 +58,9 @@ export function normalizeMotifInstance(input, ctx, { base = motifInstanceDefault
     id: ctx.claimId(read('id'), 'mtf', `${path}.id`),
     name: name || (Object.hasOwn(input, 'name') ? base.name : defaultMotifName(source, base.name)),
     source,
-    colors: Object.hasOwn(input, 'colors') ? normalizeSlotColors(read('colors')) : { ...base.colors },
+    colors: Object.hasOwn(input, 'colors')
+      ? normalizeSlotColors(read('colors'))
+      : { ...base.colors },
     x: readNumber(read('x'), base.x, MOTIF_BOUNDS.minX, MOTIF_BOUNDS.maxX),
     y: readNumber(read('y'), base.y, MOTIF_BOUNDS.minY, MOTIF_BOUNDS.maxY),
     width: readLimit(read('width'), LIMITS.motifSize, base.width),

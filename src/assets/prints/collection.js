@@ -16,7 +16,7 @@ export const LOOK_PRESETS = [
     printLayer('ajrakh-quatrefoil', { size: 64, spacingX: 64, spacingY: 64, offsetX: 64, offsetY: 64, colors: { primary: '#6b3d86', secondary: '#2f7f78', accent: '#f2dcc0', ink: '#1a1716' } }),
   ]),
   preset('look-03-botanical-cartouche', 'Botanical cartouche', 'look', 'Black peacock cartouches in half-drop over a chartreuse field of cream dots (Look 03).', '#c4b12a', [
-    printLayer('geometric-dot', { repeat: 'brick', size: 6, spacingX: 30, spacingY: 28, colors: solid('#efe6b0') }),
+    printLayer('geometric-pin-dot', { repeat: 'brick', size: 16, spacingX: 20, spacingY: 18, colors: solid('#efe6b0') }),
     printLayer('kalamkari-peacock-cartouche', { repeat: 'half-drop', size: 210, spacingX: 90, spacingY: 150, colors: { primary: '#e8b93a', secondary: '#7d8fb0', accent: '#c8374a', ink: '#212121' } }),
   ]),
   preset('look-04-ambi-rows', 'Ambi rows', 'look', 'Flame ambis in saffron and teal marching in rows over cream, with small butis (Look 04).', '#f0cfa3', [

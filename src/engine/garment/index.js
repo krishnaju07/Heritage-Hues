@@ -9,3 +9,4 @@ export { hitTestRegion, hitTestBorder, getSilhouetteBounds } from './hitTest.js'
 export { LAYER_KEYS, OVERLAY_COMPOSITES, normalizeLayers } from './layers.js';
 export { resolveStageColor } from './stage.js';
 export { releaseScratch } from './scratch.js';
+export { clearPieceCache } from './pieceCache.js';

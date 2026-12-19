@@ -8,6 +8,7 @@
 import { CAPS } from '@/constants';
 import { AppError } from '@/utils';
 import { createColorCollector, PAINT_PROPERTIES } from './svgColors.js';
+import { FRAGMENT_REF, hasExternalUrl, isUnsafeCss, stripCssComments } from './svgCss.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const XLINK_NS = 'http://www.w3.org/1999/xlink';
@@ -16,16 +17,64 @@ const XMLNS_NS = 'http://www.w3.org/2000/xmlns/';
 
 /** Never kept, whatever their namespace (listed explicitly so intent is reviewable). */
 export const FORBIDDEN_ELEMENTS = new Set([
-  'script', 'foreignobject', 'iframe', 'object', 'embed', 'animate', 'animatemotion', 'animatetransform',
-  'animatecolor', 'set', 'image', 'feimage', 'filter', 'handler', 'listener', 'discard', 'audio', 'video',
-  'canvas', 'link', 'meta', 'base', 'frame', 'frameset', 'applet', 'form', 'input', 'button', 'textarea',
+  'script',
+  'foreignobject',
+  'iframe',
+  'object',
+  'embed',
+  'animate',
+  'animatemotion',
+  'animatetransform',
+  'animatecolor',
+  'set',
+  'image',
+  'feimage',
+  'filter',
+  'handler',
+  'listener',
+  'discard',
+  'audio',
+  'video',
+  'canvas',
+  'link',
+  'meta',
+  'base',
+  'frame',
+  'frameset',
+  'applet',
+  'form',
+  'input',
+  'button',
+  'textarea',
 ]);
 
 /** Drawing elements kept (SVG namespace only, compared lower-case). */
 const ALLOWED_ELEMENTS = new Set([
-  'svg', 'g', 'defs', 'symbol', 'use', 'title', 'desc', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline',
-  'polygon', 'lineargradient', 'radialgradient', 'stop', 'clippath', 'mask', 'pattern', 'marker', 'style', 'text',
-  'tspan', 'textpath',
+  'svg',
+  'g',
+  'defs',
+  'symbol',
+  'use',
+  'title',
+  'desc',
+  'path',
+  'rect',
+  'circle',
+  'ellipse',
+  'line',
+  'polyline',
+  'polygon',
+  'lineargradient',
+  'radialgradient',
+  'stop',
+  'clippath',
+  'mask',
+  'pattern',
+  'marker',
+  'style',
+  'text',
+  'tspan',
+  'textpath',
 ]);
 
 /** Containers removed but whose children are kept. */
@@ -38,7 +87,11 @@ const MAX_SIDE = CAPS.uploadMaxSide;
 const ELEMENT = 1;
 const TEXT_NODES = new Set([3, 4]);
 
-const tooComplex = () => new AppError('upload/svg-too-complex', 'This SVG is too detailed to use. Simplify it and try again.');
+const tooComplex = () =>
+  new AppError(
+    'upload/svg-too-complex',
+    'This SVG is too detailed to use. Simplify it and try again.',
+  );
 
 /** Opening tags counted without parsing, so oversized documents are refused cheaply. */
 function countOpeningTags(markup) {
@@ -51,31 +104,10 @@ function countOpeningTags(markup) {
 }
 
 const unsafe = (detail) =>
-  new AppError('upload/svg-unsafe', `This SVG contains ${detail} and cannot be used. Export it again as a plain SVG.`);
-
-const FRAGMENT_REF = /^#[A-Za-z_][\w.:-]{0,200}$/;
-const URL_FUNCTION = /url\s*\(\s*(['"]?)([^)'"]*)\1\s*\)/gi;
-
-/** True when the text contains a url(…) that does not point at a local #fragment. */
-export function hasExternalUrl(text) {
-  if (!/url\s*\(/i.test(text)) return false;
-  let safe = true;
-  const rest = text.replace(URL_FUNCTION, (_m, _q, target) => {
-    if (!FRAGMENT_REF.test(target.trim())) safe = false;
-    return '';
-  });
-  return !safe || /url\s*\(/i.test(rest);
-}
-
-const stripCssComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, ' ');
-
-/** CSS that can fetch, script or escape its way past the checks. */
-export function isUnsafeCss(css) {
-  const text = stripCssComments(css);
-  if (/[\\<]/.test(text)) return true;
-  if (/@import|@font-face|@namespace|expression\s*\(|javascript:|vbscript:|behaviou?r\s*:|-moz-binding/i.test(text)) return true;
-  return hasExternalUrl(text);
-}
+  new AppError(
+    'upload/svg-unsafe',
+    `This SVG contains ${detail} and cannot be used. Export it again as a plain SVG.`,
+  );
 
 /** Lower-cased value without whitespace or control characters ("java\tscript:" → "javascript:"). */
 const compact = (value) =>
@@ -175,12 +207,19 @@ function assertUseIsShallow(root) {
   if (uses.length > MAX_USES) throw tooComplex();
   if (!uses.length) return;
   const byId = new Map();
-  for (const el of root.getElementsByTagNameNS(SVG_NS, '*')) if (el.hasAttribute('id')) byId.set(el.getAttribute('id'), el);
+  for (const el of root.getElementsByTagNameNS(SVG_NS, '*'))
+    if (el.hasAttribute('id')) byId.set(el.getAttribute('id'), el);
   for (const use of uses) {
     const href = use.getAttribute('href') ?? use.getAttributeNS(XLINK_NS, 'href');
     const target = href ? byId.get(href.slice(1)) : null;
-    if (target && (target.localName === 'use' || target.getElementsByTagNameNS(SVG_NS, 'use').length > 0)) {
-      throw new AppError('upload/svg-too-complex', 'This SVG repeats nested symbols too deeply to use safely.');
+    if (
+      target &&
+      (target.localName === 'use' || target.getElementsByTagNameNS(SVG_NS, 'use').length > 0)
+    ) {
+      throw new AppError(
+        'upload/svg-too-complex',
+        'This SVG repeats nested symbols too deeply to use safely.',
+      );
     }
   }
 }
@@ -195,8 +234,12 @@ function parseLength(value) {
 }
 
 function parseViewBox(value) {
-  const parts = (value ?? '').trim().split(/[\s,]+/).map(Number);
-  if (parts.length !== 4 || !parts.every(Number.isFinite) || parts[2] <= 0 || parts[3] <= 0) return null;
+  const parts = (value ?? '')
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
+  if (parts.length !== 4 || !parts.every(Number.isFinite) || parts[2] <= 0 || parts[3] <= 0)
+    return null;
   return { width: parts[2], height: parts[3] };
 }
 
@@ -208,7 +251,10 @@ function normalizeRootSize(root) {
   const w = parseLength(root.getAttribute('width'));
   const h = parseLength(root.getAttribute('height'));
   if (!viewBox && !(w && h)) {
-    throw new AppError('upload/svg-no-size', 'This SVG has no size. Give it a viewBox or a width and height, then try again.');
+    throw new AppError(
+      'upload/svg-no-size',
+      'This SVG has no size. Give it a viewBox or a width and height, then try again.',
+    );
   }
   const width = w && h ? w : viewBox.width;
   const height = w && h ? h : viewBox.height;
@@ -222,11 +268,18 @@ function normalizeRootSize(root) {
 
 function parse(markup) {
   if (typeof DOMParser === 'undefined' || typeof XMLSerializer === 'undefined') {
-    throw new AppError('upload/unsupported-browser', 'This browser cannot read SVG files. Try a current version of Chrome, Safari, Firefox or Edge.');
+    throw new AppError(
+      'upload/unsupported-browser',
+      'This browser cannot read SVG files. Try a current version of Chrome, Safari, Firefox or Edge.',
+    );
   }
   const doc = new DOMParser().parseFromString(markup, 'image/svg+xml');
   const root = doc.documentElement;
-  if (!root || root.localName === 'parsererror' || doc.getElementsByTagName('parsererror').length > 0) {
+  if (
+    !root ||
+    root.localName === 'parsererror' ||
+    doc.getElementsByTagName('parsererror').length > 0
+  ) {
     throw new AppError('upload/svg-invalid', 'This SVG file is not valid and could not be read.');
   }
   if (root.localName !== 'svg' || root.namespaceURI !== SVG_NS) {
@@ -242,8 +295,10 @@ function parse(markup) {
  * @throws {AppError} upload/svg-invalid | upload/svg-unsafe | upload/svg-too-complex | upload/svg-no-size | upload/too-large
  */
 export function sanitizeSvg(markup) {
-  if (typeof markup !== 'string' || !markup.trim()) throw new AppError('upload/svg-invalid', 'This SVG file is empty.');
-  if (markup.length > CAPS.uploadBytes) throw new AppError('upload/too-large', 'This SVG is larger than 10 MB.');
+  if (typeof markup !== 'string' || !markup.trim())
+    throw new AppError('upload/svg-invalid', 'This SVG file is empty.');
+  if (markup.length > CAPS.uploadBytes)
+    throw new AppError('upload/too-large', 'This SVG is larger than 10 MB.');
   if (/<!ENTITY/i.test(markup)) throw unsafe('entity declarations');
   if (/<!DOCTYPE[^>]*\[/i.test(markup)) throw unsafe('an inline document type');
   if (countOpeningTags(markup) > MAX_ELEMENTS + 1) throw tooComplex();
@@ -253,6 +308,7 @@ export function sanitizeSvg(markup) {
   assertUseIsShallow(root);
   const size = normalizeRootSize(root);
   const svg = new XMLSerializer().serializeToString(root);
-  if (!svg.startsWith('<svg')) throw new AppError('upload/svg-invalid', 'This SVG file could not be prepared.');
+  if (!svg.startsWith('<svg'))
+    throw new AppError('upload/svg-invalid', 'This SVG file could not be prepared.');
   return { svg, ...size, colors: colors.colors() };
 }

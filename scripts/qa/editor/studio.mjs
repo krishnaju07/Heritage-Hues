@@ -60,7 +60,9 @@ page.on('console', (m) => {
 page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
 
 try {
-  await page.goto(`http://localhost:5173${path}`, { waitUntil: 'networkidle', timeout: 45000 });
+  await page.goto(`http://localhost:5173${path}`, { waitUntil: 'load', timeout: 90000 });
+  // The dev server can be slow under load: wait for the studio (or an error page) to appear.
+  await page.waitForSelector('[data-coach="canvas"], main h1', { timeout: 90000 });
   await page.waitForTimeout(1500);
   for (const step of steps) {
     const at = step.indexOf(':');

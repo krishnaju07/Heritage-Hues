@@ -102,6 +102,17 @@ export const geometricDot = defineMotif({
   ],
 });
 
+export const geometricPinDot = defineMotif({
+  id: 'geometric-pin-dot',
+  name: 'Pin dot',
+  category: 'geometric',
+  tags: ['pin dot', 'dot', 'spot', 'polka', 'filler', 'ground', 'archive-07'],
+  size: [100, 100],
+  defaultColors: { primary: '#f3ead8', secondary: '#f3ead8', accent: '#c9a24a', ink: '#191513' },
+  origin: 'A pin dot centred in its cell, so fine dot grounds keep their spacing at small print sizes.',
+  shapes: [fill(circle(50, 50, 20), 'primary'), fill(circle(50, 50, 7), 'secondary')],
+});
+
 /** S-curve (ogee edge) between two lattice nodes, leaving and arriving vertically. */
 function ogeeEdge([x1, y1], [x2, y2]) {
   const midY = (y1 + y2) / 2;

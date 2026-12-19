@@ -6,7 +6,14 @@
 import { normalizeColorList, normalizeHexColor } from '@/model';
 
 /** Attributes and CSS properties that carry paint colours. */
-export const PAINT_PROPERTIES = ['fill', 'stroke', 'stop-color', 'flood-color', 'lighting-color', 'color'];
+export const PAINT_PROPERTIES = [
+  'fill',
+  'stroke',
+  'stop-color',
+  'flood-color',
+  'lighting-color',
+  'color',
+];
 
 const NAMED = {
   black: '#000000',
@@ -51,7 +58,10 @@ export function canonicalColor(value) {
   return rgb ? `#${toHex(rgb[1])}${toHex(rgb[2])}${toHex(rgb[3])}` : null;
 }
 
-const DECLARATION = new RegExp(`(^|[;{\\s])(${PAINT_PROPERTIES.join('|')})(\\s*:\\s*)([^;}{!]+)`, 'gi');
+const DECLARATION = new RegExp(
+  `(^|[;{\\s])(${PAINT_PROPERTIES.join('|')})(\\s*:\\s*)([^;}{!]+)`,
+  'gi',
+);
 
 /** Collects colour usage counts across one document. */
 export function createColorCollector() {

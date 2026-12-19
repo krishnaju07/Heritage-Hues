@@ -6,6 +6,7 @@ import {
   geometricDot,
   geometricHexagon,
   geometricOgee,
+  geometricPinDot,
   geometricStripe,
   geometricZigzag,
 } from './tiles.js';
@@ -15,6 +16,7 @@ export const GEOMETRIC_MOTIFS = Object.freeze([
   geometricDiamondLattice,
   geometricChevronStripe,
   geometricDot,
+  geometricPinDot,
   geometricOgee,
   geometricHexagon,
   geometricStripe,

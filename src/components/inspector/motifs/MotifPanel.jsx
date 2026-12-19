@@ -50,15 +50,22 @@ export function MotifPanel({ ids, ctx, actions, gesture }) {
       <MotifGeometrySection view={view} motifs={motifs} actions={actions} gesture={gesture} />
       <MotifAppearanceSection view={view} motifs={motifs} ctx={ctx} actions={actions} gesture={gesture} />
       <MotifArrangeSection view={view} motifs={motifs} garmentBounds={ctx.garmentBounds} actions={actions} />
-      <div className="grid gap-2 border-t border-line px-4 py-4">
+      <div className="flex items-center gap-2 border-t border-line px-4 py-4">
         {single ? (
-          <Button variant="secondary" size="sm" icon={BookmarkPlus} fullWidth onClick={() => actions.saveMotifToLibrary(single, title)}>
+          <Button variant="secondary" size="sm" icon={BookmarkPlus} className="flex-1" onClick={() => actions.saveMotifToLibrary(single, title)}>
             Save to my motifs
           </Button>
-        ) : null}
-        <Button variant="danger" size="sm" icon={Trash2} fullWidth onClick={() => actions.removeMotifs(view, allIds)}>
-          {single ? 'Delete motif' : `Delete ${motifs.length} motifs`}
-        </Button>
+        ) : (
+          <span className="flex-1 text-label text-ink-subtle">Changes apply to all {motifs.length}.</span>
+        )}
+        <IconButton
+          icon={Trash2}
+          variant="danger"
+          size="sm"
+          label={single ? 'Delete motif' : `Delete ${motifs.length} motifs`}
+          shortcut="delete"
+          onClick={() => actions.removeMotifs(view, allIds)}
+        />
       </div>
     </div>
   );

@@ -32,7 +32,11 @@ export function normalizeBorderLine(input, base = borderLineDefaults()) {
  * strict mode, when its source is unknown.
  * @returns {object|null} BorderLayer
  */
-export function normalizeBorderLayer(input, ctx, { base = borderLayerDefaults(), path = 'borderLayer' } = {}) {
+export function normalizeBorderLayer(
+  input,
+  ctx,
+  { base = borderLayerDefaults(), path = 'borderLayer' } = {},
+) {
   if (!isPlainObject(input)) {
     ctx.report(path, 'not an object, dropped');
     return null;
@@ -48,7 +52,9 @@ export function normalizeBorderLayer(input, ctx, { base = borderLayerDefaults(),
     visible: readBoolean(read('visible'), base.visible),
     mode: readEnum(read('mode'), LAYER_MODES, base.mode),
     source,
-    colors: Object.hasOwn(input, 'colors') ? normalizeSlotColors(read('colors')) : { ...base.colors },
+    colors: Object.hasOwn(input, 'colors')
+      ? normalizeSlotColors(read('colors'))
+      : { ...base.colors },
     size: readLimit(read('size'), LIMITS.borderMotifSize, base.size),
     spacing: readLimit(read('spacing'), LIMITS.borderMotifSpacing, base.spacing),
     rotation: readLimit(read('rotation'), LIMITS.printRotation, base.rotation),
@@ -62,7 +68,8 @@ export function normalizeBorderLayer(input, ctx, { base = borderLayerDefaults(),
 export function normalizeBorderLayers(input, ctx, path) {
   const cap = CAPS.borderLayers;
   const entries = boundedEntries(input, cap * 8);
-  if (Array.isArray(input) && input.length > entries.length) ctx.report(path, 'oversized list truncated');
+  if (Array.isArray(input) && input.length > entries.length)
+    ctx.report(path, 'oversized list truncated');
   const layers = [];
   for (let i = 0; i < entries.length && layers.length < cap; i += 1) {
     const layer = normalizeBorderLayer(entries[i], ctx, { path: `${path}[${i}]` });
@@ -76,13 +83,18 @@ export function normalizeBorderLayers(input, ctx, path) {
  * Normalise a BorderStyle. `base` gives fallbacks (defaults, garment default or current style).
  * @returns {object} BorderStyle
  */
-export function normalizeBorderStyle(input, ctx, { base = borderStyleDefaults(), path = 'border' } = {}) {
+export function normalizeBorderStyle(
+  input,
+  ctx,
+  { base = borderStyleDefaults(), path = 'border' } = {},
+) {
   const record = isPlainObject(input) ? input : {};
   if (!isPlainObject(input)) ctx.report(path, 'not an object, defaults applied');
   const read = (key) => readOwn(record, key);
   const lines = read('lines');
   const layers = read('layers');
-  if (layers !== undefined && !Array.isArray(layers)) ctx.report(`${path}.layers`, 'not a list, ignored');
+  if (layers !== undefined && !Array.isArray(layers))
+    ctx.report(`${path}.layers`, 'not a list, ignored');
   const presetId = read('presetId');
   return {
     visible: readBoolean(read('visible'), base.visible),
@@ -93,7 +105,9 @@ export function normalizeBorderStyle(input, ctx, { base = borderStyleDefaults(),
       outer: normalizeBorderLine(readOwn(lines, 'outer'), base.lines.outer),
       inner: normalizeBorderLine(readOwn(lines, 'inner'), base.lines.inner),
     },
-    layers: Array.isArray(layers) ? normalizeBorderLayers(layers, ctx, `${path}.layers`) : base.layers,
+    layers: Array.isArray(layers)
+      ? normalizeBorderLayers(layers, ctx, `${path}.layers`)
+      : base.layers,
     presetId: presetId === null || isCatalogId(presetId) ? (presetId ?? null) : base.presetId,
   };
 }

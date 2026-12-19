@@ -13,7 +13,8 @@ import base from '../../../vite.config.js';
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const VIRTUAL = '\0hues-missing:';
 // Matches both the alias form and the absolute path the alias plugin produces.
-const PENDING = /(?:^@|[\\/]src)[\\/]((?:assets[\\/](?:prints|borders|textures|lookbook))|(?:engine[\\/](?:garment|motif|canvas|export)))$/;
+const PENDING =
+  /(?:^@|[\\/]src)[\\/]((?:assets[\\/](?:prints|borders|textures|lookbook))|(?:engine[\\/](?:garment|motif|canvas|export)))$/;
 
 const barrelExists = (relative) => {
   const dir = `${root}src/${relative.replace(/\\/g, '/')}`;

@@ -25,7 +25,8 @@ export const MAX_ASSET_COLORS = 24;
 const VECTOR_MAX_SIDE = 16384;
 
 /** Cheap structural screen for stored SVG markup; full sanitising happens on upload. */
-const UNSAFE_SVG = /<\s*(script|foreignobject|iframe|object|embed)\b|<[^>]*\son[a-z]+\s*=|<[^>]*javascript:|<!entity/i;
+const UNSAFE_SVG =
+  /<\s*(script|foreignobject|iframe|object|embed)\b|<[^>]*\son[a-z]+\s*=|<[^>]*javascript:|<!entity/i;
 
 /**
  * Normalise a Collection. The id is kept when well-formed, regenerated otherwise.
@@ -82,13 +83,16 @@ export function normalizeAsset(input, { sanitizeSvg, now }) {
   const id = read('id');
   if (!isIdWithPrefix(id, 'ast')) return { asset: null, reason: 'invalid id' };
   const mime = read('mime');
-  const kind = typeof mime === 'string' && Object.hasOwn(UPLOAD_TYPES, mime) ? UPLOAD_TYPES[mime] : null;
-  if (!kind || read('kind') !== kind) return { asset: null, reason: 'unsupported or mismatched type' };
+  const kind =
+    typeof mime === 'string' && Object.hasOwn(UPLOAD_TYPES, mime) ? UPLOAD_TYPES[mime] : null;
+  if (!kind || read('kind') !== kind)
+    return { asset: null, reason: 'unsupported or mismatched type' };
   const maxSide = kind === 'raster' ? CAPS.storedRasterMaxSide : VECTOR_MAX_SIDE;
   const width = readNumber(read('width'), NaN);
   const height = readNumber(read('height'), NaN);
   if (!(width > 0 && height > 0)) return { asset: null, reason: 'invalid dimensions' };
-  if (kind === 'raster' && (width > maxSide || height > maxSide)) return { asset: null, reason: 'oversized raster' };
+  if (kind === 'raster' && (width > maxSide || height > maxSide))
+    return { asset: null, reason: 'oversized raster' };
   const base = {
     id,
     name: readText(read('name'), NAME_LENGTH) || DEFAULT_ASSET_NAME,
@@ -104,12 +108,21 @@ export function normalizeAsset(input, { sanitizeSvg, now }) {
     return { asset: { ...base, dataUrl }, reason: null };
   }
   const svg = read('svg');
-  if (typeof svg !== 'string' || svg.length > CAPS.uploadBytes || !/^<svg[\s>]/.test(svg) || UNSAFE_SVG.test(svg)) {
+  if (
+    typeof svg !== 'string' ||
+    svg.length > CAPS.uploadBytes ||
+    !/^<svg[\s>]/.test(svg) ||
+    UNSAFE_SVG.test(svg)
+  ) {
     return { asset: null, reason: 'unsafe vector markup' };
   }
-  if (!sanitizeSvg) return { asset: { ...base, svg, colors: normalizeColorList(read('colors')) }, reason: null };
+  if (!sanitizeSvg)
+    return { asset: { ...base, svg, colors: normalizeColorList(read('colors')) }, reason: null };
   const clean = sanitizeSvg(svg);
-  return { asset: { ...base, svg: clean.svg, colors: normalizeColorList(clean.colors ?? read('colors')) }, reason: null };
+  return {
+    asset: { ...base, svg: clean.svg, colors: normalizeColorList(clean.colors ?? read('colors')) },
+    reason: null,
+  };
 }
 
 /**

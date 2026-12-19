@@ -3,7 +3,12 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProject } from '@/model';
 import { useEditorStore } from './editorStore.js';
-import { useSelectedMotifs, useSelectedRegion, useUnfiledProjects, useViewMotifs } from './hooks.js';
+import {
+  useSelectedMotifs,
+  useSelectedRegion,
+  useUnfiledProjects,
+  useViewMotifs,
+} from './hooks.js';
 import { projectActions } from './projectActions.js';
 import { useProjectStore } from './projectStore.js';
 
@@ -76,7 +81,10 @@ describe('selector hooks', () => {
     expect(last().region).toBeNull();
     act(() => useEditorStore.getState().selectRegion('collar'));
     const selected = last().region;
-    expect(selected).toEqual({ id: 'collar', style: useProjectStore.getState().project.regions.collar });
+    expect(selected).toEqual({
+      id: 'collar',
+      style: useProjectStore.getState().project.regions.collar,
+    });
     act(() => useEditorStore.getState().setZoom(3));
     expect(last().region).toBe(selected);
     act(() => projectActions.updateRegion('collar', { opacity: 0.5 }));

@@ -1,7 +1,13 @@
 /* Test fixture standing in for '@/assets/garments' (two small garments). */
 const view = (regions, borders) => ({
   silhouette: 'M0 0 L100 0 L100 100 Z',
-  regions: regions.map((id) => ({ id, path: 'M0 0 L10 0 L10 10 Z', grain: 0, warp: { type: 'none' }, shade: 0 })),
+  regions: regions.map((id) => ({
+    id,
+    path: 'M0 0 L10 0 L10 10 Z',
+    grain: 0,
+    warp: { type: 'none' },
+    shade: 0,
+  })),
   borders: borders.map((id) => ({ id, path: 'M0 0 L10 0', side: 'left', clip: [regions[0]] })),
   folds: [],
   seams: [],
@@ -33,7 +39,13 @@ export const GARMENTS = [
       regions: {
         'front-body': {
           color: '#70213f',
-          prints: [{ source: { kind: 'motif', motifId: 'ajrakh-eight-point-star' }, repeat: 'grid', size: 60 }],
+          prints: [
+            {
+              source: { kind: 'motif', motifId: 'ajrakh-eight-point-star' },
+              repeat: 'grid',
+              size: 60,
+            },
+          ],
         },
         'back-body': { color: '#70213f' },
         collar: { color: '#211c1a', opacity: 0.9 },
@@ -60,7 +72,11 @@ export const GARMENTS = [
     ],
     borders: [{ id: 'hem-border', label: 'Hem' }],
     views: { front: view(['front-body'], ['hem-border']), back: view(['yoke'], ['hem-border']) },
-    defaults: { palette: ['#233c62'], regions: { 'front-body': { color: '#233c62' } }, borders: {} },
+    defaults: {
+      palette: ['#233c62'],
+      regions: { 'front-body': { color: '#233c62' } },
+      borders: {},
+    },
   },
 ];
 
