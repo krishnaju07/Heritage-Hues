@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/common';
 import { BrandLockup } from '@/components/brand';
 import { BRAND } from '@/config/brand.js';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { MobileMenu } from './MobileMenu.jsx';
 import { SiteNavLinks } from './SiteNavLinks.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';

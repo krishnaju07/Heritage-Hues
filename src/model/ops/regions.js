@@ -71,6 +71,12 @@ export function copyRegionStyle(project, regionId) {
   return hasRegion(project, regionId) ? structuredClone(project.regions[regionId]) : null;
 }
 
+/** Copied or preset layers without their ids, so normalising issues fresh ones. */
+const withoutIds = (layers) =>
+  Array.isArray(layers)
+    ? layers.map((layer) => (isPlainObject(layer) ? { ...layer, id: undefined } : layer))
+    : [];
+
 /**
  * Paste a copied RegionStyle onto a region. The style is re-validated and its
  * print layers receive fresh ids.
@@ -80,22 +86,20 @@ export function pasteRegionStyle(project, regionId, style) {
   return withRegion(
     project,
     regionId,
-    (region) => {
-      const copied = readOwn(style, 'prints');
-      const prints = Array.isArray(copied)
-        ? copied.map((layer) => (isPlainObject(layer) ? { ...layer, id: undefined } : layer))
-        : [];
-      return normalizeRegionStyle({ ...style, prints }, createContext({ strict: true }), {
-        base: region,
-      });
-    },
+    (region) =>
+      normalizeRegionStyle(
+        { ...style, prints: withoutIds(readOwn(style, 'prints')) },
+        createContext({ strict: true }),
+        { base: region },
+      ),
     true,
   );
 }
 
 /**
  * Apply a print preset (id or preset object): region base colour + the
- * preset's print layers (fresh ids). Visibility and opacity are kept.
+ * preset's print layers. Layer ids are always re-issued, so applying one
+ * preset to several regions never repeats an id. Visibility and opacity are kept.
  */
 export function applyPrintPreset(project, regionId, presetOrId) {
   const preset = typeof presetOrId === 'string' ? lookupPrintPreset(presetOrId) : presetOrId;
@@ -105,7 +109,7 @@ export function applyPrintPreset(project, regionId, presetOrId) {
     regionId,
     (region) => {
       const ctx = createContext({ strict: true });
-      const prints = normalizePrintLayers(readOwn(preset, 'prints') ?? [], ctx, 'preset.prints');
+      const prints = normalizePrintLayers(withoutIds(readOwn(preset, 'prints')), ctx, 'preset.prints');
       return normalizeRegionStyle({ color: readOwn(preset, 'color') }, ctx, {
         base: { ...region, prints },
       });

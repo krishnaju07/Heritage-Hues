@@ -8,7 +8,7 @@ import { AppError, createId } from '@/utils';
 import { garmentBorderIds, garmentRegionIds, lookupGarment } from './catalog.js';
 import { STAGE_DEFAULT } from './defaults.js';
 import { createContext } from './internal/context.js';
-import { isIdWithPrefix, readOwn, readText } from './internal/fields.js';
+import { isIdWithPrefix, isPlainObject, readOwn, readText } from './internal/fields.js';
 import {
   normalizeBorderLayer,
   normalizeBorderLine,
@@ -105,34 +105,63 @@ export function createSavedMotif(entry) {
 // Strict: a default layer naming an unknown motif is dropped, never silently swapped for another motif.
 const defaultsContext = (garment) => createContext({ garment, strict: true });
 
-/** Garment default for one region: the "original" design (fresh layer ids). */
-export function createDefaultRegionStyle(garment, regionId) {
+/**
+ * A garment default is a template (it ships without layer ids, or with ids
+ * shared by every project): its layers always get fresh ids, claimed in `ctx`
+ * so they are unique across the document being built.
+ */
+function templateOf(record, listKey) {
+  if (!isPlainObject(record)) return {};
+  const layers = readOwn(record, listKey);
+  if (!Array.isArray(layers)) return record;
+  return {
+    ...record,
+    [listKey]: layers.map((layer) => (isPlainObject(layer) ? { ...layer, id: undefined } : layer)),
+  };
+}
+
+/**
+ * Garment default for one region: the "original" design (fresh layer ids).
+ * Pass `ctx` to share id claims with the rest of a document.
+ */
+export function createDefaultRegionStyle(garment, regionId, ctx = defaultsContext(garment)) {
   return normalizeRegionStyle(
-    readOwn(garment?.defaults?.regions, regionId) ?? {},
-    defaultsContext(garment),
+    templateOf(readOwn(garment?.defaults?.regions, regionId), 'prints'),
+    ctx,
   );
 }
 
 /** Garment default for one border slot (fresh layer ids). */
-export function createDefaultBorderStyle(garment, slotId) {
+export function createDefaultBorderStyle(garment, slotId, ctx = defaultsContext(garment)) {
   return normalizeBorderStyle(
-    readOwn(garment?.defaults?.borders, slotId) ?? {},
-    defaultsContext(garment),
+    templateOf(readOwn(garment?.defaults?.borders, slotId), 'layers'),
+    ctx,
   );
 }
 
 /** Every region of a garment at its default style, keyed by region id (display order). */
-export function createDefaultRegions(garment) {
+export function createDefaultRegions(garment, ctx = defaultsContext(garment)) {
   const regions = {};
-  for (const id of garmentRegionIds(garment)) regions[id] = createDefaultRegionStyle(garment, id);
+  for (const id of garmentRegionIds(garment))
+    regions[id] = createDefaultRegionStyle(garment, id, ctx);
   return regions;
 }
 
 /** Every border slot of a garment at its default style, keyed by slot id. */
-export function createDefaultBorders(garment) {
+export function createDefaultBorders(garment, ctx = defaultsContext(garment)) {
   const borders = {};
-  for (const id of garmentBorderIds(garment)) borders[id] = createDefaultBorderStyle(garment, id);
+  for (const id of garmentBorderIds(garment))
+    borders[id] = createDefaultBorderStyle(garment, id, ctx);
   return borders;
+}
+
+/**
+ * Default regions and borders of a garment, with layer ids unique across both.
+ * @returns {{ regions: object, borders: object }}
+ */
+export function createDefaultDesign(garment) {
+  const ctx = defaultsContext(garment);
+  return { regions: createDefaultRegions(garment, ctx), borders: createDefaultBorders(garment, ctx) };
 }
 
 /** Name used when none is given: "Untitled kurta". */
@@ -154,6 +183,7 @@ export function createProject({ garmentId, name, collectionId = null } = {}) {
       'That garment is not available. Pick another one.',
     );
   const now = new Date().toISOString();
+  const { regions, borders } = createDefaultDesign(garment);
   return {
     schemaVersion: SCHEMA_VERSION,
     id: createId('prj'),
@@ -162,8 +192,8 @@ export function createProject({ garmentId, name, collectionId = null } = {}) {
     collectionId: isIdWithPrefix(collectionId, 'col') ? collectionId : null,
     look: defaultLookMeta(),
     palette: normalizePalette(garment.defaults?.palette),
-    regions: createDefaultRegions(garment),
-    borders: createDefaultBorders(garment),
+    regions,
+    borders,
     motifs: { front: [], back: [] },
     fabric: normalizeFabric(garment.defaults?.fabric),
     realism: { ...REALISM_DEFAULT },

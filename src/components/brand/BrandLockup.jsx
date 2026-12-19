@@ -1,4 +1,4 @@
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { BRAND } from '@/config/brand.js';
 import { BrandMark } from './BrandMark.jsx';
 
@@ -24,7 +24,8 @@ export function BrandLockup({ size = 'md', showMark = true, className }) {
     <span className={cn('inline-flex items-center text-ink', s.gap, className)}>
       {showMark ? <BrandMark size={s.mark} /> : null}
       <span className="flex flex-col leading-none">
-        <span className={cn('type-serif whitespace-nowrap leading-none', s.name)}>
+        {/* leading-none after the size: cn lets a later text size reset the line height. */}
+        <span className={cn('type-serif whitespace-nowrap', s.name, 'leading-none')}>
           {BRAND.product}
         </span>
         <span

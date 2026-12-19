@@ -10,7 +10,8 @@
  *   state.persisted  the Project reference known to be in storage
  *   state.save       { status, savedAt, error }
  *   state.reportSave(patch)        merges into state.save
- *   state.markPersisted(project)   records a stored reference (ignored for other projects)
+ *   state.markPersisted(project, stored)  records a stored reference (ignored for other
+ *                                  projects) and announces `stored`, the record as written
  */
 import { AppError, reportError } from '@/utils';
 import { projectRepo } from '../storage/index.js';
@@ -65,7 +66,7 @@ export function startAutosave(store, options = {}) {
       report(project, { status: 'saving' });
       try {
         const saved = await saveWithRetry(project);
-        store.getState().markPersisted(project);
+        store.getState().markPersisted(project, saved);
         if (!pending.has(id))
           report(project, { status: 'saved', savedAt: saved.updatedAt, error: null });
       } catch (error) {

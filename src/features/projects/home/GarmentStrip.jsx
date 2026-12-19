@@ -5,7 +5,7 @@ import { IconButton } from '@/components/common';
 import { GarmentPreview } from '@/components/preview';
 import { SITE_CONTAINER } from '@/components/layout/site';
 import { GARMENTS } from '@/assets/garments';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { buildNewDesignUrl } from '../lib/studioLinks.js';
 
 /**

@@ -1,6 +1,6 @@
 import { useId } from 'react';
-import { clsx as cn } from 'clsx';
-import { DOOR_MARK } from '@/assets/brand/doorMark.js';
+import { cn } from '@/utils';
+import { DOOR_MARK } from '@/assets/brand';
 
 /**
  * The Nilaya Creative mark: a charcoal door frame with the terracotta door swung open inside

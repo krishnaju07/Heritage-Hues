@@ -38,7 +38,7 @@ function drawAnchorHit(context, shape) {
 export function SelectionTransformer({ nodeIds, nodesVersion, coarse, colors, onCommit, onTransformStart }) {
   const ref = useRef(null);
   const sizesRef = useRef(new Map());
-  const sizes = coarse ? HANDLE_SIZES.coarse : HANDLE_SIZES.fine;
+  const handle = coarse ? HANDLE_SIZES.coarse : HANDLE_SIZES.fine;
 
   useLayoutEffect(() => {
     const transformer = ref.current;
@@ -117,8 +117,8 @@ export function SelectionTransformer({ nodeIds, nodesVersion, coarse, colors, on
       ignoreStroke
       rotationSnaps={ROTATION_SNAPS}
       rotationSnapTolerance={3}
-      rotateAnchorOffset={sizes.rotateOffset}
-      anchorSize={sizes.size}
+      rotateAnchorOffset={handle.rotateOffset}
+      anchorSize={handle.size}
       anchorCornerRadius={2}
       anchorStroke={colors.primaryText}
       anchorStrokeWidth={1.25}

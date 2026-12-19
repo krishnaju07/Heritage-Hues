@@ -1,9 +1,9 @@
 import { ArrowRight } from 'lucide-react';
 import { Button, Reveal, Stagger } from '@/components/common';
 import { SITE_CONTAINER } from '@/components/layout/site';
-import { KEEPSAKE_FORMATS } from '@/assets/keepsakes/formats.js';
+import { KEEPSAKE_FORMATS } from '@/assets/keepsakes';
 import { BRAND } from '@/config/brand.js';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { KeepsakeShape } from './KeepsakeShape.jsx';
 
 /** The six keepsakes shown on Home, in the order they are laid out on the table. */

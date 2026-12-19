@@ -1,7 +1,7 @@
 import { ArrowRight, Shirt } from 'lucide-react';
 import { Button, EmptyState } from '@/components/common';
 import { SITE_CONTAINER } from '@/components/layout/site';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 
 /**
  * Home's closing block for a first visit (no saved designs yet): what happens next, and one

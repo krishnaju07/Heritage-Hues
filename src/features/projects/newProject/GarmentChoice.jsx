@@ -1,6 +1,6 @@
 import { GarmentPreview } from '@/components/preview';
 import { GARMENTS } from '@/assets/garments';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 
 /**
  * Garment picker as a native radio group (arrow keys move between garments), each option a

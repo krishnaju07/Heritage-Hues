@@ -8,7 +8,7 @@ import { RenameDialog } from '@/features/projects/projects/RenameDialog.jsx';
 import { useDesignActions } from '@/features/projects/projects/useDesignActions.js';
 import { formatDate } from '@/features/projects/lib/time.js';
 import { CAPS } from '@/constants';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import {
   collectionLooks,
   filterBySeason,

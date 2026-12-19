@@ -1,7 +1,7 @@
 import { Stagger } from '@/components/common';
 import { SITE_CONTAINER } from '@/components/layout/site';
 import { BRAND } from '@/config/brand.js';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { filterBySeason, sampleSeason, seasonChips } from '../lib/looks.js';
 import { PrintArchiveSection } from './PrintArchiveSection.jsx';
 import { SampleLookSpread } from './SampleLookSpread.jsx';

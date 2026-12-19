@@ -4,7 +4,7 @@
  */
 import { CAPS, REALISM_DEFAULT } from '@/constants';
 import { lookupGarment } from '../catalog.js';
-import { createDefaultBorders, createDefaultRegions, defaultProjectName } from '../factories.js';
+import { createDefaultDesign, defaultProjectName } from '../factories.js';
 import { isIdWithPrefix, isPlainObject, normalizeHexColor, readText } from '../internal/fields.js';
 import {
   normalizeFabric,
@@ -110,7 +110,8 @@ function carryOver(current, defaults) {
 export function changeGarment(project, garmentId) {
   const garment = lookupGarment(garmentId);
   if (!garment || garmentId === project.garmentId) return project;
-  const regions = carryOver(project.regions, createDefaultRegions(garment));
+  const defaults = createDefaultDesign(garment);
+  const regions = carryOver(project.regions, defaults.regions);
   const fixClip = (m) =>
     m.clip === 'garment' || m.clip === 'none' || Object.hasOwn(regions, m.clip)
       ? m
@@ -122,7 +123,7 @@ export function changeGarment(project, garmentId) {
     name:
       project.name === defaultProjectName(previous) ? defaultProjectName(garment) : project.name,
     regions,
-    borders: carryOver(project.borders, createDefaultBorders(garment)),
+    borders: carryOver(project.borders, defaults.borders),
     motifs: { front: project.motifs.front.map(fixClip), back: project.motifs.back.map(fixClip) },
   };
 }
@@ -138,8 +139,7 @@ export function resetDesign(project) {
   const next = {
     ...project,
     palette: normalizePalette(garment.defaults?.palette),
-    regions: createDefaultRegions(garment),
-    borders: createDefaultBorders(garment),
+    ...createDefaultDesign(garment),
     motifs: { front: [], back: [] },
     fabric: normalizeFabric(garment.defaults?.fabric),
     realism: { ...REALISM_DEFAULT },

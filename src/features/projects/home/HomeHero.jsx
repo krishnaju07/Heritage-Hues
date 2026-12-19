@@ -1,29 +1,40 @@
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowRight } from 'lucide-react';
-import { Button, Reveal, Stagger } from '@/components/common';
+import { Button } from '@/components/common';
 import { SITE_CONTAINER } from '@/components/layout/site';
 import { BRAND } from '@/config/brand.js';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { seasonLabel } from '@/features/collections/lib/looks.js';
 import { LivePrintPreview } from './LivePrintPreview.jsx';
 
-/** Set one word of a title in italic, the editorial "second beat" (DESIGN_SYSTEM.md, Type). */
+/** Set one word of a line in italic, the editorial "second beat" (DESIGN_SYSTEM.md, Type). */
 function emphasise(text, word) {
   const at = text.indexOf(word);
   if (at < 0) return text;
   return (
     <>
       {text.slice(0, at)}
-      <em className="text-accent-text">{word}</em>
+      <em className="text-primary-text">{word}</em>
       {text.slice(at + word.length)}
     </>
   );
 }
 
 /**
- * Home first screen, laid out like a lookbook spread rather than a centred hero: the collection
- * title, subtitle and introduction in a narrow column, a tall look photograph, and a live
- * garment that cycles through the Print Archive.
+ * The collection title broken as on the lookbook cover: first word, middle words, last word
+ * ("Where / Ajrakh Meets / Kalamkari"). Short titles stay on one line.
+ */
+function coverLines(title) {
+  const words = title.split(/\s+/).filter(Boolean);
+  if (words.length < 3) return [title];
+  return [words[0], words.slice(1, -1).join(' '), words[words.length - 1]];
+}
+
+/**
+ * Home first screen, laid out as the lookbook's cover spread rather than a centred hero: the
+ * collection title across the top, the introduction in a narrow column, a live garment inset
+ * that cycles through the Print Archive, and the full-length Look 01 plate. It renders without
+ * an entrance animation: the welcome door and the room-to-room frame are the arrival motion.
  *
  * @param {object} props
  * @param {object} props.collection          SAMPLE_COLLECTION
@@ -46,33 +57,35 @@ export function HomeHero({
   previewRef,
 }) {
   const look = collection.looks[0];
-  const facts = [
-    { value: collection.looks.length, label: 'looks to remix' },
-    { value: collection.archive.length, label: 'archive prints' },
-    { value: 'Free', label: 'keepsake downloads' },
-  ];
 
   return (
     <section aria-labelledby="home-title" className="paper-grain overflow-hidden">
       <div
         className={cn(
           SITE_CONTAINER,
-          'grid gap-12 pb-16 pt-10 md:pt-14 lg:grid-cols-12 lg:gap-x-8 lg:pb-24',
+          'grid gap-x-6 gap-y-10 pb-16 pt-10 sm:grid-cols-12 md:pt-14 lg:gap-x-8 lg:pb-24',
         )}
       >
-        <Stagger className="flex flex-col lg:col-span-5 lg:pt-8" stagger={0.06}>
+        <header className="sm:col-span-12 lg:col-span-7 lg:row-start-1">
           <p className="type-eyebrow text-accent-text">
             {BRAND.lookbook} · {collection.designer}
           </p>
-          <h1 id="home-title" className="type-serif mt-5 text-display text-balance text-headline">
-            {emphasise(collection.name, 'Ajrakh')}
+          <h1 id="home-title" className="type-serif mt-5 text-display text-headline">
+            {coverLines(collection.name).map((line) => (
+              <span key={line} className="block">
+                {emphasise(line, 'Ajrakh')}
+              </span>
+            ))}
           </h1>
           <p className="type-serif mt-5 text-heading italic text-ink-muted">
             {collection.subtitle}
           </p>
-          <span aria-hidden="true" className="mt-8 block h-px w-16 bg-accent" />
-          <p className="mt-8 max-w-prose text-lede text-ink-muted">{collection.intro}</p>
-          <div className="mt-10 flex flex-wrap gap-3">
+        </header>
+
+        <div className="sm:col-span-12 lg:col-span-4 lg:row-start-2">
+          <span aria-hidden="true" className="block h-px w-16 bg-accent" />
+          <p className="mt-6 max-w-prose text-lede text-ink-muted">{collection.intro}</p>
+          <div className="mt-8 flex flex-wrap gap-3">
             <Button variant="primary" size="lg" iconRight={ArrowRight} onClick={onOpenAtelier}>
               Open the {BRAND.studio}
             </Button>
@@ -80,48 +93,49 @@ export function HomeHero({
               Remix a look
             </Button>
           </div>
-          <dl className="mt-12 grid max-w-md grid-cols-3 items-end gap-4 border-t border-line pt-6">
-            {facts.map((fact) => (
-              <div key={fact.label} className="flex flex-col-reverse">
-                <dt className="mt-2 text-label text-ink-subtle">{fact.label}</dt>
-                <dd className="type-serif text-title leading-none tabular">{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </Stagger>
+          <p className="mt-8 text-label text-ink-subtle">
+            {collection.looks.length} looks to remix · {collection.archive.length} archive prints ·
+            free keepsake downloads
+          </p>
+        </div>
 
-        <div className="grid gap-6 sm:grid-cols-12 lg:col-span-7 lg:gap-8">
-          <Reveal as="figure" className="sm:col-span-7" delay={0.1}>
-            <Link
-              to={`/collections/${collection.slug}?view=editorial#look-${look.number}`}
-              className="group block overflow-hidden rounded-xl bg-sunken"
-            >
-              <img
-                src={look.images.hero.src}
-                width={look.images.hero.width}
-                height={look.images.hero.height}
-                alt={look.images.hero.alt}
-                fetchPriority="high"
-                decoding="async"
-                className="aspect-4/5 w-full object-cover object-top transition-transform duration-300 ease-out-quint group-hover:scale-102 sm:aspect-2/3"
-              />
-            </Link>
-            <figcaption className="mt-3 flex items-baseline justify-between gap-4">
-              <span className="type-serif text-body uppercase tracking-wide">
-                Look {look.number} — {look.title}
-              </span>
-              <span className="type-eyebrow text-accent-text">{seasonLabel(look.season)}</span>
-            </figcaption>
-          </Reveal>
-          <Reveal ref={previewRef} className="scroll-mt-24 sm:col-span-5 sm:pt-24" delay={0.2}>
-            <LivePrintPreview
-              archive={collection.archive}
-              activeNumber={activeNumber}
-              onActiveNumberChange={onActiveNumberChange}
-              autoplay={autoplay}
-              onAutoplayChange={onAutoplayChange}
+        <figure className="sm:col-span-7 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
+          <Link
+            to={`/collections/${collection.slug}?view=editorial#look-${look.number}`}
+            className="group block overflow-hidden rounded-xs bg-sunken"
+            aria-label={`Look ${look.number}, ${look.title}: read it in the lookbook`}
+          >
+            <img
+              src={look.images.hero.src}
+              width={look.images.hero.width}
+              height={look.images.hero.height}
+              alt={look.images.hero.alt}
+              fetchPriority="high"
+              decoding="async"
+              className="aspect-3/4 w-full object-cover object-top transition-transform duration-300 ease-out-quint group-hover:scale-102 sm:aspect-2/3 lg:aspect-1/2"
             />
-          </Reveal>
+          </Link>
+          <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <span className="type-serif text-body uppercase tracking-wide">
+              Look {look.number} — {look.title}
+            </span>
+            <span className="type-serif text-label uppercase tracking-wide text-accent-text">
+              {seasonLabel(look.season)}
+            </span>
+          </figcaption>
+        </figure>
+
+        <div
+          ref={previewRef}
+          className="scroll-mt-24 sm:col-span-5 lg:col-span-3 lg:col-start-5 lg:row-start-2"
+        >
+          <LivePrintPreview
+            archive={collection.archive}
+            activeNumber={activeNumber}
+            onActiveNumberChange={onActiveNumberChange}
+            autoplay={autoplay}
+            onAutoplayChange={onAutoplayChange}
+          />
         </div>
       </div>
     </section>

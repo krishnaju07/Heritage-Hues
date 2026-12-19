@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/common';
 import { SITE_CONTAINER } from '@/components/layout/site';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { ProjectTile } from '../projects/ProjectTile.jsx';
 
 /**

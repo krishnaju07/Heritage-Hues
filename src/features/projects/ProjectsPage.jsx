@@ -4,7 +4,7 @@ import { Button, EmptyState, Skeleton, Stagger } from '@/components/common';
 import { SITE_CONTAINER } from '@/components/layout/site';
 import { useCollectionStore } from '@/stores';
 import { CAPS } from '@/constants';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { SitePage } from './SitePage.jsx';
 import { useNewProject } from './newProject/NewProjectProvider.jsx';
 import { ProjectTile } from './projects/ProjectTile.jsx';

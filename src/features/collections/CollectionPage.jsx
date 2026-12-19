@@ -7,7 +7,7 @@ import { SAMPLE_COLLECTION, SAMPLE_COLLECTION_ID, SAMPLE_COLLECTION_SLUG } from 
 import { useCollectionStore } from '@/stores';
 import { SitePage } from '@/features/projects';
 import { useCollectionsLoaded } from '@/features/projects/projects/useCollectionsLoaded.js';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { SampleCollectionView } from './collection/SampleCollectionView.jsx';
 import { UserCollectionView } from './collection/UserCollectionView.jsx';
 

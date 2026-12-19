@@ -7,7 +7,7 @@ import { SAMPLE_COLLECTION } from '@/assets/lookbook';
 import { useCollectionStore } from '@/stores';
 import { SitePage } from '@/features/projects';
 import { useCollectionsLoaded } from '@/features/projects/projects/useCollectionsLoaded.js';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { SampleCollectionFeature } from './overview/SampleCollectionFeature.jsx';
 import { UserCollectionRow } from './overview/UserCollectionRow.jsx';
 import { CollectionFormDialog } from './shared/CollectionFormDialog.jsx';

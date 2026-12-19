@@ -38,7 +38,7 @@ export function LookCopy({
   return (
     <div className="grid content-start gap-6">
       <div>
-        <h3 id={headingId} className="type-serif text-heading uppercase tracking-wide">
+        <h3 id={headingId} className="type-serif text-heading uppercase tracking-wide text-headline">
           Look {number} — {title}
         </h3>
         {description ? (

@@ -1,4 +1,4 @@
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { Reveal, Stagger } from '@/components/common';
 import { SITE_CONTAINER } from '@/components/layout/site';
 

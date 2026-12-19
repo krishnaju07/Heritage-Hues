@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, click, press, render, typeInto } from '../internal/testing.jsx';
 import { ColorPicker } from './ColorPicker.jsx';
-import { RECENT_COLORS_KEY } from './useRecentColors.js';
+import { STORAGE_KEYS } from '@/constants';
 
 beforeEach(() => window.localStorage.clear());
 afterEach(cleanup);
@@ -35,7 +35,7 @@ describe('ColorPicker', () => {
     typeInto(input, 'abc');
     press(input, 'Enter');
     expect(valueOf(container)).toBe('#aabbcc');
-    expect(JSON.parse(window.localStorage.getItem(RECENT_COLORS_KEY))).toEqual(['#aabbcc']);
+    expect(JSON.parse(window.localStorage.getItem(STORAGE_KEYS.recentColors))).toEqual(['#aabbcc']);
     expect(container.querySelector('[role=group][aria-label=Recent]')).not.toBeNull();
   });
 

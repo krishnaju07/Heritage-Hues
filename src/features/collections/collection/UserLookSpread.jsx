@@ -4,7 +4,7 @@ import { ProjectPreview } from '@/components/preview';
 import { buildProjectUrl } from '@/features/projects';
 import { useSavedProject } from '@/features/projects/projects/useSavedProject.js';
 import { getGarment } from '@/assets/garments';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { LookCopy } from './LookCopy.jsx';
 
 /**

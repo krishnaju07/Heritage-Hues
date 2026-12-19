@@ -2,9 +2,10 @@
  * Whole-design helpers: the garment's "original" design (compare mode) and
  * projects built from partial designs (lookbook remixes, imports).
  */
+import { SEASON_IDS } from '@/constants';
 import { AppError } from '@/utils';
 import { lookupGarment } from './catalog.js';
-import { createDefaultBorders, createDefaultRegions, createProject } from './factories.js';
+import { createDefaultDesign, createProject } from './factories.js';
 import { isPlainObject, readOwn, readText } from './internal/fields.js';
 import { normalizeFabric, normalizePalette } from './normalize/project.js';
 import { validateProject } from './validate.js';
@@ -34,8 +35,7 @@ export function createOriginalProject(project) {
   if (!pieces) {
     pieces = deepFreeze({
       palette: normalizePalette(garment.defaults?.palette),
-      regions: createDefaultRegions(garment),
-      borders: createDefaultBorders(garment),
+      ...createDefaultDesign(garment),
       fabric: normalizeFabric(garment.defaults?.fabric),
     });
     originals.set(garment.id, pieces);
@@ -133,11 +133,33 @@ const joinLines = (value, separator) =>
     ? value.filter((v) => typeof v === 'string').join(separator)
     : readText(value, 2000);
 
+const LOOK_FIELDS = ['description', 'fabric', 'details', 'season', 'notes'];
+const isFilled = (key, value) =>
+  key === 'season'
+    ? SEASON_IDS.includes(value)
+    : typeof value === 'string' && value.trim() !== '';
+
+/**
+ * LookMeta field by field: the value authored with the remix when it is filled
+ * in, otherwise the one derived from the look. Studio extras carry no number,
+ * fabric list or details, so their authored values must not be blanked by the
+ * empty derived ones (and an empty authored field never hides a derived one).
+ */
+function mergeLookMeta(authored, derived) {
+  const look = {};
+  for (const key of LOOK_FIELDS) {
+    const own = readOwn(authored, key);
+    look[key] = isFilled(key, own) ? own : derived[key];
+  }
+  return look;
+}
+
 /**
  * Project that remixes a lookbook SampleLook or studio extra (§7.5): the
- * remix garment and design, plus look details. `remix.design.look` (authored
- * with the lookbook, incl. its credit line) wins; otherwise they are derived
- * from the look's description / fabric / details / season with a provenance note.
+ * remix garment and design, plus look details. Each field of
+ * `remix.design.look` (authored with the lookbook, incl. its credit line) wins
+ * when filled in; otherwise it is derived from the look's description / fabric /
+ * details / season, with a provenance note when the look has a number and title.
  * @param {object} sampleLook
  * @param {{ collectionId?: string|null }} [options]
  * @returns {object} Project
@@ -151,20 +173,19 @@ export function createProjectFromSampleLook(sampleLook, { collectionId = null } 
   const number = readText(readOwn(sampleLook, 'number'), 8);
   const title = readText(readOwn(sampleLook, 'title'), 80);
   const design = isPlainObject(readOwn(remix, 'design')) ? remix.design : {};
+  const description = readOwn(sampleLook, 'description');
   const derived = {
-    description: readOwn(sampleLook, 'description'),
+    description: typeof description === 'string' ? description : '',
     fabric: joinLines(readOwn(sampleLook, 'fabric'), ' · '),
     details: joinLines(readOwn(sampleLook, 'details'), '\n'),
     season: readOwn(sampleLook, 'season') ?? null,
     notes: number && title ? `Remixed from Look ${number}, ${title}.` : '',
   };
-  // Look details authored with the remix (credit lines) win over the derived ones.
-  const authored = readOwn(design, 'look');
   return createProjectFromDesign({
     garmentId: remix.garmentId,
     name: readText(readOwn(remix, 'name'), 80) || (title ? `${title} remix` : undefined),
     collectionId,
     design,
-    look: isPlainObject(authored) ? { ...derived, ...authored } : derived,
+    look: mergeLookMeta(readOwn(design, 'look'), derived),
   });
 }

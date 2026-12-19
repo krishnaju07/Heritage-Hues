@@ -1,4 +1,4 @@
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 
 /**
  * Worth showing only when a season actually narrows the list: at least one season is in use

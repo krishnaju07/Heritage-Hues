@@ -66,3 +66,4 @@ export {
   alignMotifs,
   distributeMotifs,
 } from './ops/arrange.js';
+export { removeAssetUsage } from './ops/assets.js';

@@ -54,5 +54,5 @@ export { Reveal, Stagger, useReducedMotionSafe, MOTION_DURATIONS, EASE_OUT_QUINT
 // Theme
 export { ThemeProvider, useTheme, THEMES, UIProviders } from './theme/index.js';
 
-// Class merging that understands the design tokens (see internal/cx.js).
+// Class merging that understands the design tokens: an alias of cn from '@/utils'.
 export { cx } from './internal/cx.js';

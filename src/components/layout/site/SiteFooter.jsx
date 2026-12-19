@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { HardDrive } from 'lucide-react';
 import { BrandLockup } from '@/components/brand';
 import { BRAND } from '@/config/brand.js';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { SITE_CONTAINER, SITE_NAV } from './siteNav.js';
 import { useStoragePersistence } from './useStoragePersistence.js';
 

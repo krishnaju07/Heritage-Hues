@@ -1,7 +1,7 @@
 import { Shuffle } from 'lucide-react';
 import { Reveal, Button } from '@/components/common';
 import { buildRemixUrl } from '@/features/projects';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { LookCopy } from './LookCopy.jsx';
 
 function Photo({ image, className, priority = false }) {

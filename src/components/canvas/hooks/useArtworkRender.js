@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { prepareGarmentAssets, renderEditorLayers } from '@/engine/garment';
 import { useLatest } from '@/hooks';
 import { AppError, reportError } from '@/utils';
+import { renderEditorStack } from '../lib/editorRender.js';
 import { previewScale } from '../lib/renderScale.js';
-import { normalizeEditorLayers } from '../lib/editorLayers.js';
+import { useRenderPrewarm } from './useRenderPrewarm.js';
 
 const RAPID_MS = 300;
 const REFINE_MS = 260;
@@ -14,11 +14,12 @@ const REFINE_MS = 260;
  * changes — regions, borders, fabric, realism, stage, garment, view, uploads
  * or a zoom past the shown resolution — never for motif edits. Rapid changes (slider drags)
  * render a light draft first and refine once things rest. Renders never
- * overlap: the latest request waits for the one in flight.
+ * overlap: the latest request waits for the one in flight. While the person
+ * rests, the next sharper scale is warmed ahead of a zoom (useRenderPrewarm).
  *
  * @param {{ project: object|null, garment: object|null, view: 'front'|'back', zoom: number,
  *           resolvers: object, enabled?: boolean }} input
- * @returns {{ layers: ReturnType<typeof normalizeEditorLayers> | null, rendering: boolean, error: Error|null, retry: () => void }}
+ * @returns {{ layers: Awaited<ReturnType<typeof renderEditorStack>>, rendering: boolean, error: Error|null, retry: () => void }}
  */
 export function useArtworkRender({ project, garment, view, zoom, resolvers, enabled = true }) {
   const [state, setState] = useState({ layers: null, rendering: true, error: null });
@@ -58,16 +59,8 @@ export function useArtworkRender({ project, garment, view, zoom, resolvers, enab
       try {
         const current = projectRef.current;
         if (!current) return;
-        const assets = await prepareGarmentAssets(current, garment, request.view, {
-          scale: request.scale,
-          resolvers,
-          includeMotifs: false,
-        });
-        const layers = normalizeEditorLayers(
-          renderEditorLayers(current, garment, request.view, { scale: request.scale, assets }),
-          request.scale,
-        );
-        if (aliveRef.current && request.seq > queue.shown) {
+        const layers = await renderEditorStack({ project: current, garment, view: request.view, scale: request.scale, resolvers });
+        if (layers && aliveRef.current && request.seq > queue.shown) {
           queue.shown = request.seq;
           shownScaleRef.current = request.scale;
           setState({ layers, rendering: Boolean(queue.pending), error: null });
@@ -118,6 +111,17 @@ export function useArtworkRender({ project, garment, view, zoom, resolvers, enab
     // zoom/dpr only matter through idleScale (bucketed), so they are not deps on their own.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, garment, view, regions, borders, fabric, realism, stage, resolvers, idleScale, attempt, projectRef]);
+
+  useRenderPrewarm({
+    enabled: enabled && !state.error,
+    project,
+    garment,
+    view,
+    resolvers,
+    shownScale: state.layers?.scale ?? 0,
+    draftScale: previewScale({ zoom, dpr, draft: true }),
+    isBusy: () => queueRef.current.running || Boolean(queueRef.current.pending),
+  });
 
   const retry = () => setAttempt((n) => n + 1);
   return { ...state, retry };

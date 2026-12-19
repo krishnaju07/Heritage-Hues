@@ -48,7 +48,7 @@ export function SampleCollectionFeature({ collection }) {
       <div className="flex flex-col justify-center md:col-span-5">
         <p className="type-eyebrow text-accent-text">{collection.series} · Sample collection</p>
         <h2 id="sample-collection" className="type-serif mt-4 text-title text-headline">
-          <Link to={href} className="rounded-xs hover:text-primary-text">
+          <Link to={href} className="rounded-xs decoration-1 underline-offset-6 hover:underline">
             {collection.name}
           </Link>
         </h2>

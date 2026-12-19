@@ -4,10 +4,11 @@
  * after its artwork changes. Renaming back to the artwork name (or clearing
  * the field) drops the custom name again.
  */
+import { LAYER_NAME_LENGTH } from '@/model';
 import { sanitizeText } from '@/utils';
 
-/** Longest custom print layer name, matching the model's PrintLayer.name cap. */
-export const LAYER_NAME_LENGTH = 40;
+/** Longest custom print layer name: the model's PrintLayer.name cap. */
+export { LAYER_NAME_LENGTH };
 
 /**
  * Name to show for a layer.

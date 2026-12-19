@@ -1,7 +1,7 @@
 import { ImageOff } from 'lucide-react';
 import { Skeleton } from '@/components/common';
 import { ProjectPreview } from '@/components/preview';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { useSavedProject } from './useSavedProject.js';
 
 /**

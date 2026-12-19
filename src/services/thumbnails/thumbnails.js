@@ -5,7 +5,7 @@
  * environments without canvas) do not need the engine.
  */
 import { ARTBOARD } from '@/constants';
-import { lookupGarment } from '@/model';
+import { lookupGarment, removeMissingAssets } from '@/model';
 import { AppError, isSafeImageDataUrl, reportError } from '@/utils';
 import { thumbnailRepo } from '../storage/index.js';
 
@@ -40,7 +40,9 @@ async function loadEngine() {
 }
 
 /**
- * Render a project's front view as a thumbnail data URL.
+ * Render a project's front view as a thumbnail data URL. Stored designs can
+ * outlive their uploads: layers and motifs drawing an upload that `getAsset`
+ * no longer finds are left out quietly, and the rest of the design renders.
  * @param {object} project validated Project
  * @param {{ getAsset?: (id: string) => object|null, engine?: object }} [options]
  * @returns {Promise<string>} safe image data URL
@@ -60,9 +62,16 @@ export async function renderThumbnail(project, { getAsset = () => null, engine }
     Math.round(ARTBOARD.width * scale),
     Math.round(ARTBOARD.height * scale),
   );
+  const drawable = removeMissingAssets(project, (assetId) => Boolean(getAsset(assetId)));
   const resolvers = createResolvers({ getAsset });
-  const assets = await prepareGarmentAssets(project, garment, 'front', { scale, resolvers });
-  renderGarment(canvas.getContext('2d'), { project, garment, viewId: 'front', scale, assets });
+  const assets = await prepareGarmentAssets(drawable, garment, 'front', { scale, resolvers });
+  renderGarment(canvas.getContext('2d'), {
+    project: drawable,
+    garment,
+    viewId: 'front',
+    scale,
+    assets,
+  });
   const dataUrl = await canvasToDataUrl(canvas, 'image/webp', WEBP_QUALITY);
   if (!isSafeImageDataUrl(dataUrl))
     throw new AppError('thumbnail/render-failed', 'The preview image could not be made.');

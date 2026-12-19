@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { GripVertical } from 'lucide-react';
 import { SavedProjectPreview, buildProjectUrl } from '@/features/projects';
 import { getGarment } from '@/assets/garments';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { seasonLabel } from '../lib/looks.js';
 
 /**

@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { SITE_NAV } from './siteNav.js';
 
 /**

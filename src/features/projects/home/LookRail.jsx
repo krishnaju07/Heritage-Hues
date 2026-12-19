@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Shuffle } from 'lucide-react';
 import { Button, IconButton } from '@/components/common';
 import { SITE_CONTAINER } from '@/components/layout/site';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { seasonLabel } from '@/features/collections/lib/looks.js';
 import { buildRemixUrl } from '../lib/studioLinks.js';
 

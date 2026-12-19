@@ -1,5 +1,5 @@
 import { BrandMark } from '@/components/brand';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 
 /*
  * Illustrated keepsake formats for the Home "Keep it" section. Paper formats are drawn to

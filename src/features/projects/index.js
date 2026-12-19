@@ -4,7 +4,12 @@ export { NewProjectProvider, useNewProject } from './newProject/NewProjectProvid
 export { SitePage } from './SitePage.jsx';
 export { ProjectTile } from './projects/ProjectTile.jsx';
 export { SavedProjectPreview } from './projects/SavedProjectPreview.jsx';
-export { buildNewDesignUrl, buildProjectUrl, buildRemixUrl } from './lib/studioLinks.js';
+export {
+  buildExtraUrl,
+  buildNewDesignUrl,
+  buildProjectUrl,
+  buildRemixUrl,
+} from './lib/studioLinks.js';
 export {
   PROJECT_SORTS,
   filterProjects,

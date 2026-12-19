@@ -1,22 +1,16 @@
 import { createContext, useContext, useLayoutEffect, useMemo } from 'react';
 import { useMediaQuery } from '@/hooks';
+import { applyDocumentTheme } from './applyDocumentTheme.js';
 
 export const THEMES = Object.freeze(['light', 'dark', 'system']);
 
 const ThemeContext = createContext(null);
 
-/** Keep the browser UI colour (mobile address bar) in step with the page background token. */
-function syncThemeColorMeta() {
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (!meta) return;
-  const color = window.getComputedStyle(document.documentElement).getPropertyValue('--color-app').trim();
-  if (color) meta.setAttribute('content', color);
-}
-
 /**
  * Applies the theme as `data-theme` on <html> (the tokens in
- * src/styles/index.css switch on it). 'system' follows prefers-color-scheme
- * live. Unknown values fall back to 'system'.
+ * src/styles/index.css switch on it), instantly: colour transitions are held
+ * for the switch. 'system' follows prefers-color-scheme live. Unknown values
+ * fall back to 'system'.
  *
  * @param {object} props
  * @param {'light' | 'dark' | 'system'} [props.theme='system']
@@ -28,9 +22,9 @@ export function ThemeProvider({ theme = 'system', onThemeChange, children }) {
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
   const resolvedTheme = choice === 'system' ? (prefersDark ? 'dark' : 'light') : choice;
 
+  // Layout effect: the new theme is on <html> before the browser paints.
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = resolvedTheme;
-    syncThemeColorMeta();
+    applyDocumentTheme(resolvedTheme);
   }, [resolvedTheme]);
 
   const value = useMemo(

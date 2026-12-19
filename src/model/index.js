@@ -13,6 +13,7 @@ export {
   createDefaultBorderStyle,
   createDefaultRegions,
   createDefaultBorders,
+  createDefaultDesign,
   defaultLookMeta,
   defaultProjectName,
 } from './factories.js';
@@ -24,6 +25,7 @@ export {
 } from './design.js';
 export * as operations from './operations.js';
 export * from './operations.js';
+export { removeMissingAssets } from './ops/assets.js';
 export {
   validateProject,
   validateCollection,
@@ -50,7 +52,7 @@ export {
 export { normalizeSource, normalizeSlotColors, sourceId } from './normalize/source.js';
 export { normalizeColorList, MAX_ASSET_COLORS } from './normalize/library.js';
 export { NAME_LENGTH, defaultMotifName } from './normalize/motif.js';
-export { DEFAULT_MOTIF_ID, DUPLICATE_OFFSET, MOTIF_BOUNDS } from './defaults.js';
+export { DEFAULT_MOTIF_ID, DUPLICATE_OFFSET, LAYER_NAME_LENGTH, MOTIF_BOUNDS } from './defaults.js';
 export { isDeepEqual } from './internal/equal.js';
 export {
   lookupGarment,

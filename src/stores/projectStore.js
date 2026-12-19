@@ -4,7 +4,7 @@
  * with a pure model operation; convenience wrappers live in projectActions.
  */
 import { create } from 'zustand';
-import { createProject, isDeepEqual, validateProject } from '@/model';
+import { createProject, isDeepEqual, removeMissingAssets, validateProject } from '@/model';
 import { projectRepo } from '@/services/storage';
 import { AppError } from '@/utils';
 import {
@@ -15,6 +15,7 @@ import {
   redoState,
   undoState,
 } from './history.js';
+import { notifyProjectSaved } from './projectSaves.js';
 
 const IDLE_SAVE = Object.freeze({ status: 'idle', savedAt: null, error: null });
 
@@ -41,6 +42,20 @@ const asAppError = (error, code, message) =>
   error instanceof AppError ? error : new AppError(code, message, { cause: error });
 
 let loadToken = 0;
+
+/**
+ * `(assetId) => boolean`: whether an upload still exists. Registered by the
+ * library store, which owns the asset list; until then every upload counts as present.
+ */
+let assetExists = null;
+
+/** Register the upload check used when undo / redo restore a snapshot. */
+export function setHistoryAssetCheck(check) {
+  assetExists = typeof check === 'function' ? check : null;
+}
+
+// A snapshot taken before an upload was deleted must not bring that upload back.
+const restore = (snapshot) => (assetExists ? removeMissingAssets(snapshot, assetExists) : snapshot);
 
 export const useProjectStore = create((set, get) => ({
   ...initialState(),
@@ -101,6 +116,7 @@ export const useProjectStore = create((set, get) => ({
       status: 'ready',
       save: { status: 'saved', savedAt: project.updatedAt, error: null },
     });
+    notifyProjectSaved(project);
     return project.id;
   },
 
@@ -145,16 +161,16 @@ export const useProjectStore = create((set, get) => ({
     return true;
   },
 
-  /** @returns {boolean} true when a step was undone */
+  /** @returns {boolean} true when a step was undone (deleted uploads stay deleted) */
   undo() {
-    const next = undoState(get());
+    const next = undoState(get(), { restore });
     if (next) set(next);
     return Boolean(next);
   },
 
-  /** @returns {boolean} true when a step was redone */
+  /** @returns {boolean} true when a step was redone (deleted uploads stay deleted) */
   redo() {
-    const next = redoState(get());
+    const next = redoState(get(), { restore });
     if (next) set(next);
     return Boolean(next);
   },
@@ -167,9 +183,12 @@ export const useProjectStore = create((set, get) => ({
     set({ gesture: beginGestureState(get().gesture) });
   },
 
-  /** End the interaction started by beginGesture. */
+  /**
+   * End the interaction started by beginGesture. The merge chain is kept: the
+   * next change with the same mergeKey inside MERGE_WINDOW_MS joins this step.
+   */
   endGesture() {
-    set({ gesture: endGestureState(get().gesture), lastMergeKey: null });
+    set({ gesture: endGestureState(get().gesture) });
   },
 
   /** Merge a save-status patch ({ status, savedAt, error }); used by autosave. */
@@ -178,9 +197,15 @@ export const useProjectStore = create((set, get) => ({
     if (!isDeepEqual(save, get().save)) set({ save });
   },
 
-  /** Record that `project` is the stored version (ignored if another project is open). */
-  markPersisted(project) {
-    if (project && get().project?.id === project.id) set({ persisted: project });
+  /**
+   * Record that `project` is the stored version (ignored if another project is
+   * open) and announce the save. `stored` is the record as written (with its
+   * new updatedAt); it defaults to `project`.
+   */
+  markPersisted(project, stored = project) {
+    if (!project) return;
+    if (get().project?.id === project.id) set({ persisted: project });
+    notifyProjectSaved(stored);
   },
 
   /**
@@ -193,7 +218,7 @@ export const useProjectStore = create((set, get) => ({
     get().reportSave({ status: 'saving' });
     try {
       const stored = await projectRepo.save(project);
-      get().markPersisted(project);
+      get().markPersisted(project, stored);
       if (get().project === project)
         get().reportSave({ status: 'saved', savedAt: stored.updatedAt, error: null });
       return stored;

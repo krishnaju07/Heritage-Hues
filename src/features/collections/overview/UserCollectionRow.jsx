@@ -11,7 +11,7 @@ import {
 } from '@/components/common';
 import { SavedProjectPreview } from '@/features/projects';
 import { formatRelativeTime } from '@/features/projects/lib/time.js';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { collectionLooks, seasonLabel } from '../lib/looks.js';
 
 function Mosaic({ looks, href, name }) {
@@ -88,8 +88,11 @@ export function UserCollectionRow({ collection, projects, mirrored, onEdit, onDe
         <div className="flex items-start justify-between gap-3">
           <div>
             {season ? <p className="type-eyebrow text-accent-text">{season}</p> : null}
-            <h3 id={headingId} className="type-serif mt-2 text-title">
-              <Link to={href} className="rounded-xs hover:text-primary-text">
+            <h3 id={headingId} className="type-serif mt-2 text-title text-headline">
+              <Link
+                to={href}
+                className="rounded-xs decoration-1 underline-offset-6 hover:underline"
+              >
                 {collection.name}
               </Link>
             </h3>

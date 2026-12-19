@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { AjrakhMark, Button } from '@/components/common';
 import { SITE_CONTAINER } from '@/components/layout/site';
 import { BRAND } from '@/config/brand.js';
-import { clsx as cn } from 'clsx';
+import { cn } from '@/utils';
 import { SitePage } from './SitePage.jsx';
 
 /** Route "*": a missing page, with the three ways back in. */
