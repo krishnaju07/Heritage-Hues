@@ -3,18 +3,22 @@ import { CREATE_PATH, SITE_CONTAINER } from '@/components/layout/site';
 import { cn } from '@/utils';
 
 /**
- * "What will you create?": the invitation after the looks, in the client's exact words
- * (docs/EXPERIENCE.md §0). One quiet editorial block with a single text link into /create.
+ * "Play with the possibilities." then "What will you create?": the one invitation after the
+ * hero, in the client's exact words (docs/EXPERIENCE.md §0, client note 14:09), with a single
+ * text link into /create.
  */
-export function CreatePrompt() {
+export function CreatePrompt({ id }) {
   return (
-    <section aria-labelledby="home-create" className="py-20 md:py-32">
+    <section id={id} aria-labelledby="home-create" className="scroll-mt-24 py-20 md:py-32">
       <div className={cn(SITE_CONTAINER, 'grid gap-8 md:grid-cols-12')}>
         <p className="type-eyebrow text-accent-text md:col-span-3 md:pt-4">
           Your design journey starts here
         </p>
         <div className="md:col-span-8 md:col-start-5">
-          <h2 id="home-create" className="type-serif text-display text-headline">
+          <p className="type-serif text-title text-headline">
+            Play with the <em className="text-primary-text">possibilities.</em>
+          </p>
+          <h2 id="home-create" className="type-serif mt-6 text-display text-headline">
             What will you <em className="text-primary-text">create?</em>
           </h2>
           <p className="type-serif mt-6 max-w-2xl text-heading italic text-ink-muted">

@@ -1,67 +1,66 @@
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_COLLECTION } from '@/assets/lookbook';
-import { PRINT_PRESETS, getPrintPreset } from '@/assets/prints';
 import {
+  buildCreateUrl,
   buildFrameChooserUrl,
   buildFrameStudioUrl,
+  cleanLookNumber,
   cleanPrintId,
+  entryStep,
   readExperienceParams,
 } from './experienceUrls.js';
-import { chosenPrintSwatch, hintSwatch } from './printSwatch.js';
 
-describe('experience URLs', () => {
-  it('reads the step and a known print', () => {
-    expect(readExperienceParams(new URLSearchParams('step=frames&print=archive-04'))).toEqual({
-      frames: true,
-      printId: 'archive-04',
-    });
-    expect(readExperienceParams(new URLSearchParams('step=other&print=<script>'))).toEqual({
-      frames: false,
-      printId: null,
-    });
-    expect(readExperienceParams(undefined)).toEqual({ frames: false, printId: null });
+const read = (query) => readExperienceParams(new URLSearchParams(query));
+
+describe('reading the URL', () => {
+  it('opens at the question unless a known step is asked for', () => {
+    expect(read('')).toEqual({ step: 'ask', entry: 'ask', lookNumber: null, printId: null });
+    expect(read('step=choose').step).toBe('choose');
+    expect(read('step=show').step).toBe('show');
+    expect(read('step=frames').step).toBe('ask');
+    expect(readExperienceParams(undefined).step).toBe('ask');
   });
 
-  it('accepts only print ids the library knows', () => {
-    expect(cleanPrintId('archive-10')).toBe('archive-10');
+  it('opens at the chooser when a look or print came along, unless a step is asked for', () => {
+    expect(read('look=04')).toMatchObject({ step: 'choose', entry: 'choose', lookNumber: '04' });
+    expect(read('print=archive-03').step).toBe('choose');
+    expect(read('look=04&step=ask').step).toBe('ask');
+    expect(read('look=99').step).toBe('ask');
+    expect(entryStep()).toBe('ask');
+  });
+
+  it('accepts only looks and prints the library knows', () => {
+    expect(read('look=4&print=archive-04')).toMatchObject({ lookNumber: '04', printId: 'archive-04' });
+    expect(read('look=11&print=<script>')).toMatchObject({ lookNumber: null, printId: null });
+    expect(cleanLookNumber(' 10 ')).toBe('10');
     expect(cleanPrintId('archive-11')).toBeNull();
     expect(cleanPrintId(42)).toBeNull();
   });
+});
 
-  it('builds the frame studio URL', () => {
+describe('building links', () => {
+  it('opens the frame studio with the dressing carried along', () => {
     expect(buildFrameStudioUrl('frame-magnet')).toBe('/studio/new?garment=frame-magnet');
     expect(buildFrameStudioUrl('frame-magnet', { printId: 'archive-02' })).toBe(
       '/studio/new?garment=frame-magnet&print=archive-02',
     );
+    expect(buildFrameStudioUrl('frame-magnet', { lookNumber: '7' })).toBe('/studio/new?garment=frame-magnet&look=07');
+    expect(buildFrameStudioUrl('frame-magnet', { lookNumber: '04', printId: 'archive-08' })).toBe(
+      '/studio/new?garment=frame-magnet&look=04&print=archive-08',
+    );
     expect(buildFrameStudioUrl('kurta')).toBe('/studio/new');
-    expect(buildFrameStudioUrl('frame-magnet', { printId: '../x' })).toBe('/studio/new?garment=frame-magnet');
+    expect(buildFrameStudioUrl('frame-magnet', { printId: '../x', lookNumber: 'x' })).toBe(
+      '/studio/new?garment=frame-magnet',
+    );
   });
 
-  it('builds the frame chooser URL for the lookbook', () => {
-    expect(buildFrameChooserUrl()).toBe('/?step=frames');
-    expect(buildFrameChooserUrl({ printId: 'archive-06' })).toBe('/?step=frames&print=archive-06');
-    expect(buildFrameChooserUrl({ printId: 'nope' })).toBe('/?step=frames');
-  });
-});
-
-describe('print swatches', () => {
-  const sources = { archive: SAMPLE_COLLECTION.archive, getPreset: getPrintPreset };
-
-  it('shows an archive print with its swatch photo', () => {
-    const swatch = chosenPrintSwatch('archive-04', sources);
-    expect(swatch.label).toBe('Print Archive 04 · Magenta Star Rosette');
-    expect(swatch.image).toBe(SAMPLE_COLLECTION.archive[3].image);
-  });
-
-  it('shows another print by its base colour, and nothing for no print', () => {
-    const other = PRINT_PRESETS.find((p) => p.family !== 'archive');
-    const swatch = chosenPrintSwatch(other.id, sources);
-    expect(swatch).toEqual({ label: other.name, image: null, color: other.color });
-    expect(chosenPrintSwatch(null, sources)).toBeNull();
-  });
-
-  it('cycles archive swatches as hints', () => {
-    expect(hintSwatch(SAMPLE_COLLECTION.archive, 11).label).toBe(SAMPLE_COLLECTION.archive[1].name);
-    expect(hintSwatch([], 0)).toBeNull();
+  it('links into the flow for the lookbook ("Start creating", "Make it yours")', () => {
+    expect(buildCreateUrl()).toBe('/create');
+    expect(buildCreateUrl({ lookNumber: '4' })).toBe('/create?look=04');
+    expect(buildCreateUrl({ step: 'show' })).toBe('/create?step=show');
+    expect(buildCreateUrl({ step: 'ask' })).toBe('/create');
+    expect(buildCreateUrl({ step: 'ask', lookNumber: '04' })).toBe('/create?step=ask&look=04');
+    expect(buildCreateUrl({ step: 'nowhere', printId: 'nope' })).toBe('/create');
+    expect(buildFrameChooserUrl()).toBe('/create?step=choose');
+    expect(buildFrameChooserUrl({ printId: 'archive-06' })).toBe('/create?print=archive-06');
   });
 });

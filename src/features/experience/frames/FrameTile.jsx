@@ -8,7 +8,7 @@ import { FrameOutline } from './FrameOutline.jsx';
  *
  * @param {object} props
  * @param {import('../lib/frameChoices.js').FrameChoice} props.choice
- * @param {import('../lib/printSwatch.js').PrintSwatch|null} props.swatch
+ * @param {import('../lib/dressing.js').Swatch|null} props.swatch
  * @param {boolean} props.filled
  */
 export function FrameTile({ choice, swatch, filled }) {

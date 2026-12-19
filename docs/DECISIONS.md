@@ -3,7 +3,7 @@
 Decisions taken while building, with the reason. Newest last.
 
 1. **Replaced Free Hit Studio in place** (user's choice, 19 Dec 2026). A source backup was kept outside the repo
-   (scratchpad `free-hit-studio-backup.tgz`); there is no git history.
+   (scratchpad `free-hit-studio-backup.tgz`). (A git repository was later created by the user; this build did not commit.)
 2. **Vector technical flats with fold displacement, shading and procedural fabric texture** (user's choice). No
    licensed photo mockups exist; flats are the textile-industry standard and are presented honestly as illustrations.
 3. **The PDF's content is the built-in sample collection** (user's choice): the 10 looks (photos cropped from the
@@ -22,7 +22,7 @@ Decisions taken while building, with the reason. Newest last.
 9. **`@theme static`** so every colour token is emitted as a CSS variable even when no utility uses it (inline
    styles and canvas code read them).
 10. **Security lessons carried over** from the Free Hit audit: one strict image-src guard, SVG upload sanitising,
-    header-based decode-size limits before decoding, control-character stripping in all user text, CSP headers file.
+    header-based decode-size limits before decoding, control-character stripping in all user text, and a recommended CSP / security header set in docs/DEPLOY.md.
 11. **Keepsakes are first-class outputs** (client notes, 19 Dec 2026): visitors keep their design as bookmarks,
     prints, postcards, wallpapers, social cards or magnets. Professional exports (pattern tile, border artwork,
     collection presentation) remain for designers.

@@ -38,9 +38,10 @@ function Divider() {
  * On narrow canvases compare, loupe, grid and preview fold into "More".
  * Place it inside the (relatively positioned) canvas container.
  *
- * @param {{ className?: string }} props
+ * @param {{ className?: string, showViewSwitch?: boolean }} props  showViewSwitch false hides
+ *   the front / back switch and its divider (single-sided designs: keepsake frames).
  */
-export function FloatingToolbar({ className }) {
+export function FloatingToolbar({ className, showViewSwitch = true }) {
   const api = useCanvasApi();
   const { state, actions } = useToolbarState();
   const { ref: frameRef, width } = useElementSize();
@@ -71,8 +72,12 @@ export function FloatingToolbar({ className }) {
         <ZoomMenu zoom={state.zoom} fitZoom={state.fitZoom} api={api} compact={compact} />
         {tiny ? null : <IconButton icon={ZoomIn} label="Zoom in" shortcut="mod+=" onClick={() => api.zoomIn()} />}
         <Divider />
-        <ViewSwitch view={state.view} onChange={actions.setView} />
-        <Divider />
+        {showViewSwitch ? (
+          <>
+            <ViewSwitch view={state.view} onChange={actions.setView} />
+            <Divider />
+          </>
+        ) : null}
         {compact ? (
           <Menu
             label="More canvas tools"

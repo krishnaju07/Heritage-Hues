@@ -64,14 +64,18 @@ export function frameOutline(frame, bounds) {
  * @property {'paper'|'screen'} group
  * @property {{ x: number, y: number, width: number, height: number }} bounds   artboard units
  * @property {ReturnType<typeof frameOutline>} outline
- * @property {string} href          '/studio/new?garment=frame-bookmark&print=archive-04'
+ * @property {string} href          '/studio/new?garment=frame-bookmark&look=04&print=archive-04'
  */
 
 /**
- * @param {{ frames: object[], getFormat: (id: string) => object|null, printId?: string|null }} options
+ * @param {object} options
+ * @param {object[]} options.frames                       FRAMES
+ * @param {(id: string) => object|null} options.getFormat getKeepsakeFormat
+ * @param {string|null} [options.lookNumber]              carried to the studio as &look=
+ * @param {string|null} [options.printId]                 carried to the studio as &print=
  * @returns {FrameChoice[]}  frames without a known format or valid bounds are left out
  */
-export function buildFrameChoices({ frames, getFormat, printId = null }) {
+export function buildFrameChoices({ frames, getFormat, lookNumber = null, printId = null }) {
   return (frames ?? []).flatMap((frame) => {
     const format = typeof frame?.id === 'string' ? getFormat(frame.keepsakeFormatId) : null;
     if (!format || !isBox(frame.bounds)) return [];
@@ -87,7 +91,7 @@ export function buildFrameChoices({ frames, getFormat, printId = null }) {
         group: GROUP_OF_KIND[format.kind] ?? 'paper',
         bounds: frame.bounds,
         outline: frameOutline(frame, frame.bounds),
-        href: buildFrameStudioUrl(frame.id, { printId }),
+        href: buildFrameStudioUrl(frame.id, { lookNumber, printId }),
       },
     ];
   });

@@ -257,7 +257,7 @@ describe('useCollectionStore', () => {
 describe('useSettingsStore', () => {
   it('reads, validates and persists the theme', () => {
     localStorage.setItem(STORAGE_KEYS.theme, 'neon');
-    expect(readStoredTheme()).toBe('system');
+    expect(readStoredTheme()).toBe('light');
     localStorage.setItem(STORAGE_KEYS.theme, 'dark');
     expect(readStoredTheme()).toBe('dark');
     expect(
@@ -266,7 +266,10 @@ describe('useSettingsStore', () => {
           throw new DOMException('blocked', 'SecurityError');
         },
       }),
-    ).toBe('system');
+    ).toBe('light');
+    // light is the default now, so change away from it first to prove persistence.
+    useSettingsStore.getState().setTheme('dark');
+    expect(localStorage.getItem(STORAGE_KEYS.theme)).toBe('dark');
     useSettingsStore.getState().setTheme('light');
     expect(useSettingsStore.getState().theme).toBe('light');
     expect(localStorage.getItem(STORAGE_KEYS.theme)).toBe('light');
@@ -283,6 +286,6 @@ describe('useSettingsStore', () => {
     window.dispatchEvent(
       new StorageEvent('storage', { key: STORAGE_KEYS.theme, newValue: '<script>' }),
     );
-    expect(useSettingsStore.getState().theme).toBe('system');
+    expect(useSettingsStore.getState().theme).toBe('light');
   });
 });

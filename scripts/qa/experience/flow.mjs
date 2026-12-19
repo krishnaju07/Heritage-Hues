@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * Visitor-flow QA (docs/EXPERIENCE.md §1) against the running dev server: the lab view by
+ * Visitor-flow QA (docs/EXPERIENCE.md §0, §1) against the running dev server: the lab view by
  * default, or the real route with --route. Prints PASS / FAIL per check, exits 1 on a failure.
  *   node scripts/qa/experience/flow.mjs [--shots=<dir>] [--route [--path=/create]] [--origin=http://localhost:5173]
- * Checks: no horizontal overflow at 390 / 768 / 1440 on every step, keyboard path (skip link,
- * Enter → question with focus, Escape → back), hover pause, reduced motion (no autoplay, no
- * drift), print pass-through into the studio link, and axe (WCAG 2.2 AA) on every step, in
- * both themes.
+ * From Git Bash, prefix MSYS_NO_PATHCONV=1, or --path=/create is rewritten into a Windows path.
+ * Checks: entry at the question, no horizontal overflow at 390 / 768 / 1440 on every step,
+ * keyboard path (skip link, Enter → question with focus, Escape → back), hover pause, reduced
+ * motion (no autoplay, no drift), look and print pass-through into the studio links, and axe
+ * (WCAG 2.2 AA) on every step, in both themes.
  */
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -16,28 +17,32 @@ const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slic
 const origin = arg('origin') ?? 'http://localhost:5173';
 const shots = arg('shots');
 const realRoute = process.argv.includes('--route');
-/** Where the app mounts the flow (the orchestrator routes '/' to it; '/create' while staging). */
-const routePath = arg('path') ?? '/';
+/** Where the app mounts the flow (docs/EXPERIENCE.md §0). */
+const routePath = arg('path') ?? '/create';
 if (shots) mkdirSync(shots, { recursive: true });
 
-/** URL of the flow at an in-app location ('/', '/?step=frames&print=…'). */
-const urlFor = (at = '/', theme = 'light') =>
+/** URL of the flow with a query ('', '?step=show', '?step=choose&print=…'). */
+const urlFor = (query = '', theme = 'light') =>
   realRoute
-    ? `${origin}${routePath}${at.slice(1)}`
-    : `${origin}/lab.html?view=experience-page&theme=${theme}&at=${encodeURIComponent(at)}`;
+    ? `${origin}${routePath}${query}`
+    : `${origin}/lab.html?view=experience-page&theme=${theme}&at=${encodeURIComponent(`/create${query}`)}`;
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 let failures = 0;
 const errors = [];
 
-async function newPage({ width = 1440, height = 900, reducedMotion = 'no-preference', mobile = false } = {}) {
+async function newPage({ width = 1440, height = 900, reducedMotion = 'no-preference', mobile = false, theme = 'light' } = {}) {
   const context = await browser.newContext({
     viewport: { width, height },
     reducedMotion,
     isMobile: mobile,
     hasTouch: mobile,
   });
-  await context.addInitScript(() => window.sessionStorage.setItem('hues:welcomed', '1'));
+  // The app reads its theme from the settings store (localStorage); the lab from ?theme=.
+  await context.addInitScript((stored) => {
+    window.sessionStorage.setItem('hues:welcomed', '1');
+    window.localStorage.setItem('hues:theme', stored);
+  }, theme);
   const page = await context.newPage();
   page.setDefaultTimeout(90000);
   page.on('pageerror', (e) => errors.push(e.message));
@@ -47,8 +52,8 @@ async function newPage({ width = 1440, height = 900, reducedMotion = 'no-prefere
   return page;
 }
 
-async function open(page, at, theme) {
-  await page.goto(urlFor(at, theme), { waitUntil: 'load', timeout: 120000 });
+async function open(page, query, theme) {
+  await page.goto(urlFor(query, theme), { waitUntil: 'load', timeout: 120000 });
   await page.locator('[aria-roledescription="carousel"], h2').first().waitFor({ timeout: 120000 });
   await page.waitForTimeout(1200);
 }
@@ -87,10 +92,17 @@ for (const theme of ['light', 'dark']) {
     [768, 1024, false],
     [1440, 900, false],
   ]) {
-    const page = await newPage({ width, height, mobile, reducedMotion: 'reduce' });
+    const page = await newPage({ width, height, mobile, theme, reducedMotion: 'reduce' });
     const tag = `${theme}-${width}`;
+    await check(`${tag} question (entry) fits and passes axe`, async () => {
+      await open(page, '', theme);
+      await page.getByRole('heading', { name: 'Want to make something of your own?' }).waitFor();
+      expect((await overflow(page)) <= 0, `overflows by ${await overflow(page)}px`);
+      await shot(page, `${tag}-entry`);
+      await axe(page, 'question');
+    });
     await check(`${tag} slideshow fits and passes axe`, async () => {
-      await open(page, '/', theme);
+      await open(page, '?step=show', theme);
       expect((await overflow(page)) <= 0, `overflows by ${await overflow(page)}px`);
       await shot(page, `${tag}-show`);
       await axe(page, 'slideshow');
@@ -118,7 +130,7 @@ for (const theme of ['light', 'dark']) {
 {
   const page = await newPage();
   await check('keyboard: Tab reaches the skip link first', async () => {
-    await open(page, '/');
+    await open(page, '?step=show');
     await page.keyboard.press('Tab');
     const name = await page.evaluate(() => document.activeElement?.textContent?.trim());
     expect(name === 'Skip to making a keepsake', `first stop is "${name}"`);
@@ -146,7 +158,7 @@ for (const theme of ['light', 'dark']) {
     expect((await caption(page)) !== before, 'caption did not change');
   });
   await check('hover on the plate holds the show', async () => {
-    await open(page, '/');
+    await open(page, '?step=show');
     await page.locator('[data-plate="active"]').hover();
     const before = await caption(page);
     await page.waitForTimeout(6000);
@@ -156,7 +168,7 @@ for (const theme of ['light', 'dark']) {
     expect((await caption(page)) !== before, 'did not resume after hover');
   });
   await check('frame tile hover fills the outline with a swatch', async () => {
-    await open(page, '/?step=frames');
+    await open(page, '?step=choose');
     await page.locator('a[data-frame="frame-postcard"]').hover();
     await page.waitForTimeout(500);
     const opacity = await page
@@ -165,8 +177,16 @@ for (const theme of ['light', 'dark']) {
     expect(opacity === '1', `swatch opacity ${opacity}`);
     await shot(page, 'frames-hover');
   });
+  await check('a look in the URL fills every frame and travels to the studio links', async () => {
+    await open(page, '?look=04');
+    await page.getByRole('heading', { name: 'Choose a frame' }).waitFor();
+    await page.waitForTimeout(400);
+    const href = await page.locator('a[data-frame="frame-magnet"]').getAttribute('href');
+    expect(href === '/studio/new?garment=frame-magnet&look=04', `magnet links to ${href}`);
+    await shot(page, 'frames-with-look');
+  });
   await check('a print in the URL fills every frame and travels to the studio', async () => {
-    await open(page, '/?step=frames&print=archive-04');
+    await open(page, '?print=archive-04');
     await shot(page, 'frames-with-print');
     await page.locator('a[data-frame="frame-bookmark"]').click();
     if (realRoute) {
@@ -192,7 +212,7 @@ for (const theme of ['light', 'dark']) {
 {
   const page = await newPage({ reducedMotion: 'reduce' });
   await check('reduced motion: no autoplay, no drift, Play still works', async () => {
-    await open(page, '/');
+    await open(page, '?step=show');
     const before = await caption(page);
     await page.waitForTimeout(6000);
     expect((await caption(page)) === before, 'advanced under reduced motion');

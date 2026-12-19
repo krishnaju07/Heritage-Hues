@@ -2,37 +2,41 @@ import { useId, useMemo, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { FRAMES } from '@/assets/garments';
 import { KEEPSAKE_FORMAT_GROUPS, getKeepsakeFormat } from '@/assets/keepsakes';
-import { SAMPLE_COLLECTION } from '@/assets/lookbook';
+import { SAMPLE_COLLECTION, getSampleLook } from '@/assets/lookbook';
 import { getPrintPreset } from '@/assets/prints';
 import { Button } from '@/components/common';
 import { buildFrameChoices, groupFrameChoices } from '../lib/frameChoices.js';
-import { chosenPrintSwatch, hintSwatch } from '../lib/printSwatch.js';
+import { describeDressing, hintSwatch } from '../lib/dressing.js';
 import { useMountFocus } from '../useMountFocus.js';
 import { FrameTile } from './FrameTile.jsx';
 
 const ARCHIVE = SAMPLE_COLLECTION.archive;
 
 /**
- * Step 3 of the visitor flow (docs/EXPERIENCE.md §1.3): the seven keepsake frames, grouped
- * "To print" and "For screens", each a link into the frame studio. A print chosen in the
- * lookbook (?print=) fills every outline and travels on to the studio.
+ * Step 3 of the visitor flow (docs/EXPERIENCE.md §0, §1.3): the seven keepsake frames, grouped
+ * "To print" and "For screens", each a link into the frame studio. A look or print chosen in
+ * the lookbook (?look=, ?print=) fills every outline and travels on to the studio.
  *
  * @param {object} props
+ * @param {string|null} props.lookNumber  validated look number ('04')
  * @param {string|null} props.printId     validated print preset id
  * @param {() => void} props.onKeepLooking
  * @param {boolean} props.autoFocus
  */
-export function FrameChooser({ printId, onKeepLooking, autoFocus }) {
+export function FrameChooser({ lookNumber, printId, onKeepLooking, autoFocus }) {
   const headingId = useId();
   const headingRef = useRef(null);
   useMountFocus(headingRef, autoFocus);
 
   const choices = useMemo(
-    () => buildFrameChoices({ frames: FRAMES, getFormat: getKeepsakeFormat, printId }),
-    [printId],
+    () => buildFrameChoices({ frames: FRAMES, getFormat: getKeepsakeFormat, lookNumber, printId }),
+    [lookNumber, printId],
   );
   const groups = groupFrameChoices(choices, KEEPSAKE_FORMAT_GROUPS);
-  const chosen = chosenPrintSwatch(printId, { archive: ARCHIVE, getPreset: getPrintPreset });
+  const dressing = describeDressing(
+    { lookNumber, printId },
+    { archive: ARCHIVE, getLook: getSampleLook, getPreset: getPrintPreset },
+  );
 
   return (
     <section
@@ -53,11 +57,7 @@ export function FrameChooser({ printId, onKeepLooking, autoFocus }) {
           Pick a shape. Next you dress it in patterns, motifs, borders and colours, then keep it as
           a file at its exact size.
         </p>
-        {chosen ? (
-          <p className="mt-3 text-body text-ink-muted">
-            With your print, <span className="text-ink">{chosen.label}</span>
-          </p>
-        ) : null}
+        {dressing ? <p className="mt-3 max-w-[58ch] text-body text-ink">{dressing.line}</p> : null}
 
         <div className="mt-12 flex flex-col gap-12 xl:flex-row">
           {groups.map((group) => (
@@ -70,8 +70,8 @@ export function FrameChooser({ printId, onKeepLooking, autoFocus }) {
                   <li key={choice.id} className="xl:w-32 2xl:w-36">
                     <FrameTile
                       choice={choice}
-                      swatch={chosen ?? hintSwatch(ARCHIVE, choices.indexOf(choice))}
-                      filled={Boolean(chosen)}
+                      swatch={dressing?.swatch ?? hintSwatch(ARCHIVE, choices.indexOf(choice))}
+                      filled={Boolean(dressing)}
                     />
                   </li>
                 ))}

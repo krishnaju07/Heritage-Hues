@@ -49,10 +49,11 @@ describe('the seven frames', () => {
     ]);
   });
 
-  it('links to the frame studio and passes a known print through', () => {
+  it('links to the frame studio and passes a known look and print through', () => {
     expect(choices()[0].href).toBe('/studio/new?garment=frame-bookmark');
     expect(choices({ printId: 'archive-04' })[2].href).toBe('/studio/new?garment=frame-postcard&print=archive-04');
-    expect(choices({ printId: 'not-a-print' })[2].href).toBe('/studio/new?garment=frame-postcard');
+    expect(choices({ lookNumber: '04' })[3].href).toBe('/studio/new?garment=frame-magnet&look=04');
+    expect(choices({ printId: 'not-a-print', lookNumber: '99' })[2].href).toBe('/studio/new?garment=frame-postcard');
   });
 });
 

@@ -116,8 +116,8 @@ reduced to what the client asked for.
 `FEATURES.garmentStudio = false` hides every garment-customisation entry point from visitors: the garment
 picker, "Remix this look", "Open the Atelier" with garments, and the Garments library tab. The code and routes
 remain, so the studio still opens with `?garment=<garment id>` for internal use. The lookbook pages still show
-the looks as inspiration. Their call to action becomes **Make a keepsake with this print**, which opens the
-frame chooser with that look's print preselected (`/studio/new?garment=frame-<id>&print=<print preset id>`).
+the looks as inspiration. Their call to action is **Make it yours** → `/create?look=0X` (the frame chooser with
+that look's print and colour story preselected).
 
 ## 5. Engine
 

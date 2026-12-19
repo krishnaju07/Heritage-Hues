@@ -13,6 +13,8 @@
  * - One full cycle = every slide has been on screen. The first TICK after that asks the
  *   question, once per visit; manual browsing never interrupts with it.
  * - Next / previous / go-to wrap around and count as seen. They work only on the show.
+ * - Back (Escape) is one step back: chooser → question → show. Opening anywhere but the show
+ *   counts as asked: the visitor has met the question already.
  * - Leaving the show drops the pointer and focus holds: the elements that set them are
  *   gone, so their release events never come.
  */
@@ -43,14 +45,15 @@ function markSeen(seen, index) {
 export function createSlideshowState({ count, autoplay = true, step = STEPS.show, index = 0 }) {
   const total = Math.max(0, Math.floor(Number(count) || 0));
   const start = total ? wrap(Math.floor(Number(index) || 0), total) : 0;
+  const first = STEP_IDS.has(step) ? step : STEPS.show;
   return {
     count: total,
     index: start,
-    step: STEP_IDS.has(step) ? step : STEPS.show,
+    step: first,
     playing: Boolean(autoplay) && total > 1,
     holds: [],
     seen: markSeen(Array(total).fill(false), start),
-    asked: false,
+    asked: first !== STEPS.show,
     // The visitor has changed step at least once: from then on each step takes focus on entry.
     moved: false,
   };
@@ -103,7 +106,7 @@ function hold(state, reason, on) {
 
 /**
  * @param {ReturnType<typeof createSlideshowState>} state
- * @param {{ type: string, index?: number, reason?: string }} action
+ * @param {{ type: string, index?: number, reason?: string, step?: string }} action
  */
 export function slideshowReducer(state, action) {
   switch (action?.type) {
@@ -131,6 +134,11 @@ export function slideshowReducer(state, action) {
       return toStep(state, STEPS.choose);
     case 'return':
       return toStep(state, STEPS.show);
+    case 'back':
+      if (state.step === STEPS.choose) return toStep(state, STEPS.ask);
+      return state.step === STEPS.ask ? toStep(state, STEPS.show) : state;
+    case 'enter':
+      return STEP_IDS.has(action.step) ? toStep(state, action.step) : state;
     default:
       return state;
   }

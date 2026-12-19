@@ -94,7 +94,8 @@ function Studio({ session }) {
   return (
     <div
       className="relative flex h-dvh flex-col overflow-hidden bg-app text-ink"
-      {...drop.dropProps}
+      // Keepsake frames have no uploads library, so files dropped on them are not taken.
+      {...(frameMode ? {} : drop.dropProps)}
     >
       {chrome ? (
         <StudioTopBar
@@ -144,7 +145,7 @@ function Studio({ session }) {
         onStartTour={onboarding.restart}
       />
       {!dialogOpen && chrome ? <CoachMarks onboarding={onboarding} /> : null}
-      <FileDropOverlay visible={drop.isOver} />
+      <FileDropOverlay visible={!frameMode && drop.isOver} />
     </div>
   );
 }

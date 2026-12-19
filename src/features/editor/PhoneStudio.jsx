@@ -7,7 +7,6 @@ import { FloatingToolbar } from '@/components/toolbar';
 import { useEditorStore } from '@/stores';
 import { useEditorUi } from './EditorUiContext.jsx';
 import { FRAME_PHONE_TABS, PhoneTabBar } from './PhoneTabBar.jsx';
-import { HIDE_VIEW_SWITCH } from './frame/frameUi.js';
 import { useStudioCanvasFit } from './useStudioCanvasFit.js';
 
 const SHEETS = {
@@ -103,7 +102,7 @@ export function PhoneStudio({ chrome, frameMode = false }) {
         className="relative min-h-0 flex-1"
       >
         <DesignCanvas className="absolute inset-0" insets={fit.insets}>
-          {chrome ? <FloatingToolbar className={frameMode ? HIDE_VIEW_SWITCH : undefined} /> : null}
+          {chrome ? <FloatingToolbar showViewSwitch={!frameMode} /> : null}
         </DesignCanvas>
       </main>
       {chrome ? (

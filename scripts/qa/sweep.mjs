@@ -10,16 +10,20 @@ const BASE_URL = process.env.BASE_URL ?? 'http://localhost:5173';
 mkdirSync(outDir, { recursive: true });
 
 const ROUTES = [
-  '/', '/portfolio', '/sports-graphics', '/studio', '/wallpapers', '/about', '/contact',
-  '/studio/jersey', '/studio/wallpaper', '/studio/logo', '/studio/poster', '/this-page-does-not-exist',
+  '/', '/create', '/create?step=choose', '/projects', '/collections',
+  '/collections/where-ajrakh-meets-kalamkari', '/studio/new?garment=frame-bookmark',
+  '/studio/new?garment=frame-wallpaper&look=04', '/this-page-does-not-exist',
 ].filter((r) => !filter || r.includes(filter));
 
-const VIEWPORTS = [
+const ALL_VIEWPORTS = [
   { name: '375', width: 375, height: 812, mobile: true },
   { name: '768', width: 768, height: 1024, mobile: true },
   { name: '1280', width: 1280, height: 800, mobile: false },
   { name: '1280rm', width: 1280, height: 800, mobile: false, reduced: true },
 ];
+// SWEEP_VIEWPORTS=375,1280 limits the run (comma-separated names).
+const only = process.env.SWEEP_VIEWPORTS?.split(',');
+const VIEWPORTS = only ? ALL_VIEWPORTS.filter((v) => only.includes(v.name)) : ALL_VIEWPORTS;
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 for (const vp of VIEWPORTS) {
@@ -53,7 +57,7 @@ for (const vp of VIEWPORTS) {
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
         height: document.documentElement.scrollHeight,
       }));
-      const slug = route === '/' ? 'home' : route.replace(/^\//, '').replace(/\//g, '_');
+      const slug = route === '/' ? 'home' : route.replace(/^\//, '').replace(/[\/?=&]/g, '_');
       await page.screenshot({ path: `${outDir}/${slug}-${vp.name}.png`, fullPage: !studio });
       const noisy = errors.filter((e) => !/Reduced Motion|ERR_ABORTED|\.vite\//.test(e));
       console.log(

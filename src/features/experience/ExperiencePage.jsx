@@ -20,18 +20,20 @@ const SLIDES = buildSlides(SAMPLE_COLLECTION);
 const CAROUSEL_LABEL = `${BRAND.lookbook} — ${SAMPLE_COLLECTION.name}`;
 
 /**
- * Route "/": the minimal visitor flow (docs/EXPERIENCE.md §1). A slideshow of Print Archive
- * swatches and lookbook looks, then the question "Want to make something of your own?", then
- * the keepsake frames, each a link into the frame studio.
+ * Route "/create": the minimal visitor flow (docs/EXPERIENCE.md §0, §1). It opens at the
+ * question "Want to make something of your own?"; "Yes" leads to the keepsake frames, each a
+ * link into the frame studio; "Keep looking" to a full-screen slideshow of Print Archive
+ * swatches and lookbook looks, which comes back to the question.
  *
- * URL: `?step=frames` opens the frame chooser; `?print=<print preset id>` is passed on to
- * `/studio/new?garment=<frame id>&print=<id>`.
+ * URL: `?look=0X` or `?print=<print preset id>` open the chooser dressed in them and are
+ * passed on to `/studio/new?garment=<frame id>&look=…&print=…`; `?step=ask|choose|show` asks
+ * for a step explicitly (see lib/experienceUrls.js).
  */
 export default function ExperiencePage() {
-  useDocumentTitle(null);
+  useDocumentTitle('Make a keepsake');
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { frames: urlFrames, printId } = readExperienceParams(searchParams);
+  const { step: urlStep, entry, lookNumber, printId } = readExperienceParams(searchParams);
   const { reduced, transition } = useReducedMotionSafe();
 
   // While this page leaves through the doorframe it still renders, under the next room's URL.
@@ -40,12 +42,12 @@ export default function ExperiencePage() {
 
   const [state, dispatch] = useReducer(
     slideshowReducer,
-    { count: SLIDES.length, autoplay: !reduced, step: urlFrames ? STEPS.choose : STEPS.show },
+    { count: SLIDES.length, autoplay: !reduced, step: urlStep },
     createSlideshowState,
   );
   useSlideshowEffects({ state, dispatch, slides: SLIDES, reduced });
   useExperienceKeys(state.step, dispatch, active);
-  useStepInUrl({ step: state.step, urlFrames, setSearchParams, dispatch, enabled: active });
+  useStepInUrl({ step: state.step, urlStep, entry, setSearchParams, dispatch, enabled: active });
 
   const backToShow = () => dispatch({ type: 'return' });
 
@@ -87,7 +89,12 @@ export default function ExperiencePage() {
               autoFocus={state.moved}
             />
           ) : (
-            <FrameChooser printId={printId} onKeepLooking={backToShow} autoFocus={state.moved} />
+            <FrameChooser
+              lookNumber={lookNumber}
+              printId={printId}
+              onKeepLooking={backToShow}
+              autoFocus={state.moved}
+            />
           )}
         </motion.div>
       </AnimatePresence>

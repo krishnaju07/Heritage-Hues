@@ -124,7 +124,9 @@ function pieceColorAt(project, view, d) {
 
 function paintDetail(ctx, detail, frame) {
   const { project, view } = frame;
-  if (!detail) return;
+  // Guides (e.g. the wallpaper clock zone) are layout hints, never part of the artwork:
+  // painting them would bake them into downloads, and preview must match the download.
+  if (!detail || detail.guide) return;
   if (isHoleDetail(detail, frame.garment)) {
     if ([detail.x, detail.y].every(Number.isFinite)) paintHole(ctx, detail, holeColor(frame));
     return;

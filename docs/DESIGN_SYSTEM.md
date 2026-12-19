@@ -38,11 +38,11 @@ The Nilaya Creative logo (src/assets/brand/doorMark.js) is a charcoal door frame
 Two meanings, two motions:
 - **The open door = "everyone is welcome".** Once per visit, on arrival (first load of the site): the frame draws
   in, then the terracotta door swings open on its hinge (perspective rotateY on the right post) and the home page
-  appears through the doorway. About 1.2 s, skippable (click or Escape), never repeated in a session.
+  appears through the doorway. About 1.45 s plus a 0.35 s fade, skippable (click, any key or Skip), never repeated in a session.
 - **The frame = "you are in the right place, you just move room to room".** Every route change uses the frame
   only, never the door: the charcoal doorframe outline appears centred, the next page is revealed inside the
   opening, then the frame scales past the viewport edges so you pass through the doorway into the next room
-  (about 550 ms, ease-out-quint, transform / opacity / clip-path only). Same-page state changes never trigger it.
+  (720 ms, ease-in-out so the approach accelerates like a step forward; transform / opacity / clip-path only). Same-page state changes never trigger it.
 - Reduced motion: both become a 150 ms crossfade. In-page loading states reuse the frame outline drawing itself
   in (stroke reveal), never the door.
 

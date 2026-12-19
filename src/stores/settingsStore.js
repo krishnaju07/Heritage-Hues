@@ -8,11 +8,12 @@ import { STORAGE_KEYS } from '@/constants';
 import { reportError } from '@/utils';
 
 export const THEMES = Object.freeze(['light', 'dark', 'system']);
-const DEFAULT_THEME = 'system';
+// Light by default: the client prefers the ivory studio over following a dark phone setting.
+const DEFAULT_THEME = 'light';
 
 const isTheme = (value) => typeof value === 'string' && THEMES.includes(value);
 
-/** Stored theme, or 'system' when missing, invalid or storage is blocked. */
+/** Stored theme, or 'light' when missing, invalid or storage is blocked. */
 export function readStoredTheme(storage = globalThis.localStorage) {
   try {
     const value = storage?.getItem(STORAGE_KEYS.theme);

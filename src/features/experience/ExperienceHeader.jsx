@@ -4,7 +4,8 @@ import { LOOKBOOK_PATH } from './lib/experienceUrls.js';
 
 /**
  * The only chrome of the visitor flow: the Heritage Hues / Nilaya Creative lockup top-left and
- * a small "Lookbook" link top-right. It floats over every step and scrolls with the page.
+ * a small "Lookbook" link top-right, to the editorial Home. It floats over every step and
+ * scrolls with the page.
  */
 export function ExperienceHeader() {
   return (

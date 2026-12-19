@@ -19,7 +19,7 @@ function renderAt(url) {
       <MemoryRouter initialEntries={[url]}>
         <LocationProbe />
         <Routes>
-          <Route path="/" element={<ExperiencePage />} />
+          <Route path="/create" element={<ExperiencePage />} />
           <Route path="*" element={<p data-arrived="">arrived</p>} />
         </Routes>
       </MemoryRouter>
@@ -29,21 +29,59 @@ function renderAt(url) {
 
 const live = () => document.querySelector('p[aria-live]');
 const heading = () => document.querySelector('h2');
+const carousel = () => document.querySelector('[aria-roledescription="carousel"]');
 const buttonNamed = (name) =>
   [...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent).trim() === name);
 const frameLinks = () => [...document.querySelectorAll('a[data-frame]')];
+const QUESTION = 'Want to make something of your own?';
 
 afterEach(() => {
   vi.useRealTimers();
   cleanup();
 });
 
+describe('ExperiencePage — entry', () => {
+  it('opens at the question, with the lockup and the Lookbook link to Home', () => {
+    renderAt('/create');
+    expect(heading().textContent).toBe(QUESTION);
+    expect(document.querySelector('a[href="/"]').textContent).toBe('Lookbook');
+    // A page load does not move focus.
+    expect(document.activeElement).toBe(document.body);
+    expect(document.title).toMatch(/^Make a keepsake — /);
+  });
+
+  it('"Keep looking" opens the slideshow; "Make something" comes back to the question', async () => {
+    renderAt('/create');
+    click(buttonNamed('Keep looking'));
+    await flush(30);
+    expect(carousel()).not.toBeNull();
+    expect(where.current).toBe('/create?step=show');
+    expect(document.activeElement.textContent).toBe('Make something');
+    click(buttonNamed('Make something'));
+    await flush(30);
+    expect(heading().textContent).toBe(QUESTION);
+    expect(document.activeElement).toBe(heading());
+    expect(where.current).toBe('/create');
+  });
+
+  it('a look from the lookbook opens the chooser; Escape steps back to the question', async () => {
+    renderAt('/create?look=04');
+    expect(heading().textContent).toBe('Choose a frame');
+    expect(document.body.textContent).toContain('With the print and colours of Look 04 — Crimson Lattice Maxi');
+    press(document.body, 'Escape');
+    await flush(30);
+    expect(heading().textContent).toBe(QUESTION);
+    expect(where.current).toBe('/create?look=04&step=ask');
+    click(buttonNamed('Yes, let’s make one'));
+    await flush(30);
+    expect(where.current).toBe('/create?look=04');
+  });
+});
+
 describe('ExperiencePage — slideshow', () => {
-  it('renders a labelled carousel with chrome, dots and a polite caption on demand', () => {
-    renderAt('/');
-    const carousel = document.querySelector('[aria-roledescription="carousel"]');
-    expect(carousel.getAttribute('aria-label')).toBe('Hues Collection 1 — Where Ajrakh Meets Kalamkari');
-    expect(document.querySelector('a[href="/lookbook"]').textContent).toBe('Lookbook');
+  it('renders a labelled carousel with dots and a caption region', () => {
+    renderAt('/create?step=show');
+    expect(carousel().getAttribute('aria-label')).toBe('Hues Collection 1 — Where Ajrakh Meets Kalamkari');
     expect(document.querySelectorAll('button[aria-label^="Slide "]').length).toBe(20);
     expect(document.querySelector('button[aria-current="true"]').getAttribute('aria-label')).toMatch(/^Slide 1:/);
     expect(live().textContent).toBe('Slide 1 of 20: Pattern 01 · Coral Medallion Lattice');
@@ -54,8 +92,8 @@ describe('ExperiencePage — slideshow', () => {
     expect(img.getAttribute('alt').length).toBeGreaterThan(20);
   });
 
-  it('moves with the arrow keys and announces the slide politely', async () => {
-    renderAt('/');
+  it('moves with the arrow keys', async () => {
+    renderAt('/create?step=show');
     press(document.body, 'ArrowRight');
     await flush(20);
     expect(live().textContent).toBe('Slide 2 of 20: Look 01 — The Pink Cape');
@@ -65,9 +103,9 @@ describe('ExperiencePage — slideshow', () => {
     expect(live().textContent).toMatch(/^Slide 20 of 20: Look 10/);
   });
 
-  it('advances every 4.5 s, and focus on the controls holds it', async () => {
+  it('advances every 4.5 s, and focus on the controls holds it', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    renderAt('/');
+    renderAt('/create?step=show');
     act(() => vi.advanceTimersByTime(SLIDE_MS));
     expect(live().textContent).toMatch(/^Slide 2 of 20/);
     act(() => buttonNamed('Next slide').focus());
@@ -76,59 +114,54 @@ describe('ExperiencePage — slideshow', () => {
     expect(live().textContent).toMatch(/^Slide 2 of 20/);
   });
 
-  it('asks the question after one full cycle', async () => {
+  it('asks the question after one full cycle, moving focus to it', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    renderAt('/');
+    renderAt('/create?step=show');
     for (let i = 0; i < 20; i += 1) act(() => vi.advanceTimersByTime(SLIDE_MS));
     vi.useRealTimers();
     await flush(30);
-    expect(heading().textContent).toBe('Want to make something of your own?');
+    expect(heading().textContent).toBe(QUESTION);
     expect(document.activeElement).toBe(heading());
   });
-});
 
-describe('ExperiencePage — the question', () => {
-  it('Enter asks; focus moves to the question; Escape returns to "Make something"', async () => {
-    renderAt('/');
+  it('Enter asks; Escape on the question returns to "Make something"', async () => {
+    renderAt('/create?step=show');
     press(document.body, 'Enter');
     await flush(30);
-    expect(heading().textContent).toBe('Want to make something of your own?');
     expect(document.activeElement).toBe(heading());
     press(document.activeElement, 'Escape');
     await flush(30);
-    expect(document.querySelector('[aria-roledescription="carousel"]')).not.toBeNull();
+    expect(carousel()).not.toBeNull();
     expect(document.activeElement.textContent).toBe('Make something');
   });
 
   it('Enter on a control keeps its own meaning', async () => {
-    renderAt('/');
+    renderAt('/create?step=show');
     const next = buttonNamed('Next slide');
     act(() => next.focus());
     press(next, 'Enter');
     await flush(30);
-    expect(document.querySelector('[aria-roledescription="carousel"]')).not.toBeNull();
-  });
-
-  it('"Keep looking" returns to the show; "Yes" opens the frames', async () => {
-    renderAt('/');
-    click(buttonNamed('Make something'));
-    await flush(30);
-    click(buttonNamed('Keep looking'));
-    await flush(30);
-    expect(document.querySelector('[aria-roledescription="carousel"]')).not.toBeNull();
-    click(buttonNamed('Make something'));
-    await flush(30);
-    click(buttonNamed('Yes, let’s make one'));
-    await flush(30);
-    expect(heading().textContent).toBe('Choose a frame');
-    expect(document.activeElement).toBe(heading());
-    expect(where.current).toBe('/?step=frames');
+    expect(carousel()).not.toBeNull();
   });
 });
 
 describe('ExperiencePage — frame chooser', () => {
+  it('"Yes" opens the frames, focuses them and records the step in the URL', async () => {
+    renderAt('/create');
+    click(buttonNamed('Yes, let’s make one'));
+    await flush(30);
+    expect(heading().textContent).toBe('Choose a frame');
+    expect(document.activeElement).toBe(heading());
+    expect(where.current).toBe('/create?step=choose');
+    // Escape is one step back: to the question, and the URL forgets the step.
+    press(document.activeElement, 'Escape');
+    await flush(30);
+    expect(heading().textContent).toBe(QUESTION);
+    expect(where.current).toBe('/create');
+  });
+
   it('lists the seven frames with names, sizes and studio links', () => {
-    renderAt('/?step=frames');
+    renderAt('/create?step=choose');
     const links = frameLinks();
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       '/studio/new?garment=frame-bookmark',
@@ -141,31 +174,27 @@ describe('ExperiencePage — frame chooser', () => {
     ]);
     expect(links[0].textContent).toBe('Bookmark2 × 6 in, 2 by 6 inches');
     expect([...document.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['To print', 'For screens']);
-    // A deep link does not move focus on load.
     expect(document.activeElement).toBe(document.body);
   });
 
-  it('passes a known ?print= through and names it', () => {
-    renderAt('/?step=frames&print=archive-04');
-    expect(frameLinks()[2].getAttribute('href')).toBe('/studio/new?garment=frame-postcard&print=archive-04');
-    expect(document.body.textContent).toContain('Print Archive 04 · Magenta Star Rosette');
+  it('carries a known look and print through and names them', () => {
+    renderAt('/create?look=4&print=archive-02');
+    expect(frameLinks()[2].getAttribute('href')).toBe('/studio/new?garment=frame-postcard&look=04&print=archive-02');
+    expect(document.body.textContent).toContain(
+      'With the colours of Look 04 — Crimson Lattice Maxi and Print Archive 02 · Purple Ogee Damask',
+    );
   });
 
-  it('drops an unknown ?print=', () => {
-    renderAt('/?step=frames&print=evil');
+  it('drops an unknown look or print', () => {
+    renderAt('/create?step=choose&look=77&print=evil');
     expect(frameLinks()[0].getAttribute('href')).toBe('/studio/new?garment=frame-bookmark');
   });
 
-  it('navigates into the studio with a push, and Escape goes back to the show', async () => {
-    renderAt('/?print=archive-06');
+  it('the skip button goes straight to the frames; a frame navigates into the studio', async () => {
+    renderAt('/create?step=show&print=archive-06');
     click(buttonNamed('Skip to making a keepsake'));
     await flush(30);
-    expect(where.current).toBe('/?print=archive-06&step=frames');
-    press(document.activeElement, 'Escape');
-    await flush(30);
-    expect(where.current).toBe('/?print=archive-06');
-    click(buttonNamed('Skip to making a keepsake'));
-    await flush(30);
+    expect(where.current).toBe('/create?print=archive-06');
     click(frameLinks()[3]);
     await flush(30);
     expect(where.current).toBe('/studio/new?garment=frame-magnet&print=archive-06');

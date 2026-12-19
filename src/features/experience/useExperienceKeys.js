@@ -9,8 +9,8 @@ const INTERACTIVE =
 /**
  * Page keys of the visitor flow (docs/EXPERIENCE.md §1):
  * - slideshow: ← / → move it; Enter (not on a control) asks the question;
- * - question and frame chooser: Escape goes back to the slideshow, unless an overlay
- *   (tooltip, menu, dialog) is open and takes the key itself.
+ * - question and frame chooser: Escape is one step back (chooser → question → slideshow),
+ *   unless an overlay (tooltip, menu, dialog) is open and takes the key itself.
  *
  * @param {string} step
  * @param {(action: object) => void} dispatch
@@ -26,7 +26,7 @@ export function useExperienceKeys(step, dispatch, enabled) {
       if (stepRef.current !== STEPS.show) {
         if (event.key === 'Escape' && getLayerCount() === 0) {
           event.preventDefault();
-          dispatch({ type: 'return' });
+          dispatch({ type: 'back' });
         }
         return;
       }

@@ -11,9 +11,17 @@ const FADE_DURATION = 0.15;
 const roomOf = (location) => location.pathname;
 
 /**
- * Renders the current route and, on navigation, walks from the previous room
- * into the next one through a doorframe (docs/DESIGN_SYSTEM.md). Replace
- * navigations (redirects such as /studio/new → /studio/:id) switch instantly.
+ * The doorframe walk is reserved for the moment someone chooses to create (client, 14:13:
+ * "too much door animation, keep it only when someone says create"). Every other page
+ * change switches instantly.
+ */
+const CREATE_ROOM = '/create';
+const walksThroughDoor = (from, to) => to === CREATE_ROOM && from !== CREATE_ROOM;
+
+/**
+ * Renders the current route. When someone goes to /create it walks from the
+ * previous room into the next one through a doorframe (docs/DESIGN_SYSTEM.md);
+ * all other navigations, and replace navigations, switch instantly.
  * The leaving page keeps its component instance (same key), so it is not
  * remounted and runs no effects again while it fades behind the frame.
  */
@@ -32,7 +40,7 @@ export function RoomTransition() {
   if (trackedRoom !== room) {
     setTrackedRoom(room);
     const previous = committed.current;
-    if (navigationType !== 'REPLACE' && previous.room !== room) {
+    if (navigationType !== 'REPLACE' && walksThroughDoor(previous.room, room)) {
       setLeaving({ room: previous.room, element: previous.outlet, scrollY: previous.scrollY, to: room });
     } else {
       setLeaving(null);

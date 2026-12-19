@@ -140,6 +140,28 @@ describe('steps', () => {
     expect(run(start, { type: 'return' }).moved).toBe(true);
   });
 
+  it('back is one step: chooser → question → show', () => {
+    const choosing = createSlideshowState({ count: 3, step: 'choose' });
+    const asking = slideshowReducer(choosing, { type: 'back' });
+    expect(asking.step).toBe(STEPS.ask);
+    expect(slideshowReducer(asking, { type: 'back' }).step).toBe(STEPS.show);
+    const showing = createSlideshowState({ count: 3 });
+    expect(slideshowReducer(showing, { type: 'back' })).toBe(showing);
+  });
+
+  it('enter goes to a known step (links into the open page)', () => {
+    const start = createSlideshowState({ count: 3 });
+    expect(slideshowReducer(start, { type: 'enter', step: 'choose' }).step).toBe(STEPS.choose);
+    expect(slideshowReducer(start, { type: 'enter', step: 'attic' })).toBe(start);
+  });
+
+  it('opening at the question or the chooser counts as asked', () => {
+    expect(createSlideshowState({ count: 2, step: 'ask' }).asked).toBe(true);
+    expect(createSlideshowState({ count: 2, step: 'choose' }).asked).toBe(true);
+    const fromQuestion = run(createSlideshowState({ count: 2, step: 'ask' }), { type: 'return' }, ...ticks(4));
+    expect(fromQuestion.step).toBe(STEPS.show);
+  });
+
   it('a visitor who asked or skipped to the frames is never asked by the timer', () => {
     const start = createSlideshowState({ count: 2 });
     expect(run(start, { type: 'ask' }, { type: 'return' }).asked).toBe(true);

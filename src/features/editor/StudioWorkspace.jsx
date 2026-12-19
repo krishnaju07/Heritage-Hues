@@ -16,7 +16,6 @@ import { FloatingToolbar } from '@/components/toolbar';
 import { useEditorStore } from '@/stores';
 import { cn } from '@/utils';
 import { useStudioCanvasFit } from './useStudioCanvasFit.js';
-import { HIDE_VIEW_SWITCH } from './frame/frameUi.js';
 
 const NO_GROUPS = new Set();
 
@@ -150,10 +149,10 @@ export function StudioWorkspace({ layout, chrome, frameMode = false }) {
         <DesignCanvas className="absolute inset-0" insets={covered.insets}>
           {chrome ? (
             <div
-              className={cn('pointer-events-none absolute inset-y-0', frameMode && HIDE_VIEW_SWITCH)}
+              className="pointer-events-none absolute inset-y-0"
               style={{ left: covered.toolbarArea.left, right: covered.toolbarArea.right }}
             >
-              <FloatingToolbar />
+              <FloatingToolbar showViewSwitch={!frameMode} />
             </div>
           ) : null}
         </DesignCanvas>

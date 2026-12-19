@@ -15,16 +15,13 @@ const DOOR_BOX = {
   height: `${(opening.height / MARK_H) * 100}%`,
 };
 
+/**
+ * The arrival intro is off: the client asked for the door animation only when someone chooses
+ * to create (that walk lives in RoomTransition). It can still be previewed with ?welcome=1.
+ */
 function shouldWelcome() {
   if (typeof window === 'undefined') return false;
-  const forced = new URLSearchParams(window.location.search).get('welcome') === '1';
-  if (forced) return true;
-  if (navigator.webdriver) return false;
-  try {
-    return window.sessionStorage.getItem(SESSION_KEY) !== '1';
-  } catch {
-    return true;
-  }
+  return new URLSearchParams(window.location.search).get('welcome') === '1';
 }
 
 function markWelcomed() {

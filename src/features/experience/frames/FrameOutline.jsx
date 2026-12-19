@@ -10,7 +10,7 @@ import { cn } from '@/utils';
  *
  * @param {object} props
  * @param {import('../lib/frameChoices.js').FrameChoice} props.choice
- * @param {import('../lib/printSwatch.js').PrintSwatch|null} props.swatch
+ * @param {import('../lib/dressing.js').Swatch|null} props.swatch
  * @param {boolean} props.filled  show the swatch at rest
  */
 export function FrameOutline({ choice, swatch, filled }) {

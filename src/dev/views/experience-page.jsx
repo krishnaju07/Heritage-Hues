@@ -3,14 +3,15 @@ import { AppProviders } from '@/app/providers.jsx';
 import ExperiencePage from '@/features/experience/ExperiencePage.jsx';
 
 /*
- * Lab: the visitor flow on its own, in a MemoryRouter.
- *   /lab.html?view=experience-page                      the slideshow
- *   &at=%2F%3Fstep%3Dframes%26print%3Darchive-04        start at /?step=frames&print=archive-04
- *   &theme=dark                                          dark theme
- * Any link that leaves "/" lands on a probe that prints where it went.
+ * Lab: the visitor flow on its own, in a MemoryRouter, mounted at /create like the app.
+ *   /lab.html?view=experience-page                           the question (the entry step)
+ *   &at=%2Fcreate%3Fstep%3Dshow                              the slideshow
+ *   &at=%2Fcreate%3Fprint%3Darchive-04                       the chooser dressed in a print
+ *   &theme=dark                                               dark theme
+ * Any link that leaves /create lands on a probe that prints where it went.
  */
 const params = new URLSearchParams(window.location.search);
-const START = params.get('at') ?? '/';
+const START = params.get('at') ?? '/create';
 
 function Arrived() {
   const location = useLocation();
@@ -34,7 +35,7 @@ export default function ExperiencePageView() {
     <AppProviders theme={params.get('theme') === 'dark' ? 'dark' : 'light'}>
       <MemoryRouter initialEntries={[START]}>
         <Routes>
-          <Route path="/" element={<ExperiencePage />} />
+          <Route path="/create" element={<ExperiencePage />} />
           <Route path="*" element={<Arrived />} />
         </Routes>
       </MemoryRouter>
