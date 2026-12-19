@@ -60,13 +60,11 @@ function Lab() {
     shortcuts: SHORTCUTS,
   };
   const setSave = (status) => () =>
-    useProjectStore
-      .getState()
-      .reportSave({
-        status,
-        savedAt: status === 'saved' ? new Date().toISOString() : null,
-        error: null,
-      });
+    useProjectStore.getState().reportSave({
+      status,
+      savedAt: status === 'saved' ? new Date().toISOString() : null,
+      error: null,
+    });
 
   return (
     <main className="min-h-dvh space-y-8 bg-app p-6 text-ink">
