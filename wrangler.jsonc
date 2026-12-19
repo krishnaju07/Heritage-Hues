@@ -1,0 +1,12 @@
+{
+  // Must match the Workers project name in the Cloudflare dashboard, or Workers Builds will refuse to deploy.
+  "name": "heritage-hues",
+  "compatibility_date": "2026-12-19",
+  // Static assets only: no Worker script. The site is a Vite single-page app, so every route
+  // that is not a real file (for example /studio or /lab) is served index.html with a 200 and
+  // React Router takes over in the browser.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
