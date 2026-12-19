@@ -4,13 +4,15 @@ import { Button, EmptyState, IconButton } from '@/components/common';
 import { CAPS, REPEAT_TYPES } from '@/constants';
 import { InspectorSection } from '../InspectorSection.jsx';
 import { LayerStackList } from '../controls/LayerStackList.jsx';
+import { LAYER_NAME_LENGTH, layerDisplayName, renameLayerPatch } from '../lib/layerName.js';
 import { getSourceName } from '../lib/sources.js';
 
 const repeatLabel = (id) => REPEAT_TYPES.find((r) => r.id === id)?.label ?? id;
-const metaOf = (layer) => `${repeatLabel(layer.repeat)} · ${Math.round(layer.size)} px`;
+const repeatMeta = (layer) => `${repeatLabel(layer.repeat)} · ${Math.round(layer.size)} px`;
 
 /**
  * The print layers stacked on a region (top of the list = painted last).
+ * Rows show the layer's own name, or its artwork's name until renamed.
  * @param {object} props
  * @param {string} props.regionId
  * @param {object} props.region                RegionStyle
@@ -22,7 +24,13 @@ const metaOf = (layer) => `${repeatLabel(layer.repeat)} · ${Math.round(layer.si
 export function PrintLayersSection({ regionId, region, activeLayerId, onActivate, lookups, actions }) {
   const prints = region.prints;
   const atCap = prints.length >= CAPS.printLayersPerRegion;
-  const nameOf = useCallback((layer) => getSourceName(layer.source, lookups), [lookups]);
+  const artworkName = useCallback((layer) => getSourceName(layer.source, lookups), [lookups]);
+  const nameOf = useCallback((layer) => layerDisplayName(layer, artworkName(layer)), [artworkName]);
+  // A renamed layer keeps its artwork visible on the second line.
+  const metaOf = (layer) => {
+    const artwork = artworkName(layer);
+    return nameOf(layer) === artwork ? repeatMeta(layer) : `${artwork} · ${repeatMeta(layer)}`;
+  };
 
   const addPrint = () => {
     const id = actions.addPrintLayer(regionId);
@@ -75,6 +83,15 @@ export function PrintLayersSection({ regionId, region, activeLayerId, onActivate
           }}
           onRemove={(layer) => actions.removePrintLayer(regionId, layer.id)}
           onMoveTo={(layerId, toIndex) => actions.movePrintLayer(regionId, layerId, toIndex)}
+          renameFor={(layer) => ({
+            label: 'Print layer name',
+            placeholder: artworkName(layer),
+            maxLength: LAYER_NAME_LENGTH,
+            onCommit: (raw) => {
+              const patch = renameLayerPatch(layer, raw, artworkName(layer));
+              if (patch) actions.updatePrintLayer(regionId, layer.id, patch);
+            },
+          })}
         />
       )}
     </InspectorSection>

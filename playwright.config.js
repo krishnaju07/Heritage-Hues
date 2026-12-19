@@ -1,35 +1,50 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * End-to-end + accessibility suite. Runs against an already-running dev server
- * when E2E_BASE_URL is set (default http://localhost:5173); otherwise starts
- * `vite preview` on a production build.
- * Uses the locally installed Chrome (no browser download).
+ * End-to-end + accessibility suite (e2e/). It runs against the dev server that is already
+ * running (default http://localhost:5173, override with E2E_BASE_URL) and never starts one:
+ * Vite allows a single dev server per project. Uses the locally installed Chrome.
+ *
+ * Isolation: every test gets a new browser context, so IndexedDB, localStorage and
+ * sessionStorage start empty. The fixtures in e2e/support/fixtures.js also mock Vite's HMR
+ * websocket so edits made to the source while the suite runs cannot hot-reload a page
+ * mid-test.
+ *
+ * Timeouts are generous on purpose: the shared dev server is heavily loaded and a cold
+ * studio load can take 20–30 s.
  */
-const useExistingServer = Boolean(process.env.E2E_BASE_URL) || process.env.E2E_REUSE !== '0';
-const baseURL = process.env.E2E_BASE_URL ?? (useExistingServer ? 'http://localhost:5173' : 'http://localhost:4173');
+const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:5173';
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 60_000,
-  expect: { timeout: 10_000 },
+  testMatch: '**/*.spec.js',
+  timeout: 240_000,
+  expect: { timeout: 45_000 },
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 4,
+  // Two workers: more would starve the shared dev server and make cold loads time out.
+  workers: 2,
   retries: process.env.CI ? 1 : 0,
+  forbidOnly: Boolean(process.env.CI),
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'e2e-report' }]],
   outputDir: 'e2e-results',
   use: {
     baseURL,
     channel: 'chrome',
     acceptDownloads: true,
+    actionTimeout: 45_000,
+    navigationTimeout: 120_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: { width: 1440, height: 900 } } },
-    { name: 'mobile', use: { ...devices['Pixel 7'], channel: 'chrome' }, grep: /@mobile/ },
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: { width: 1440, height: 900 } },
+    },
+    {
+      name: 'mobile',
+      use: { ...devices['Pixel 7'], channel: 'chrome' },
+      grep: /@mobile/,
+    },
   ],
-  webServer: useExistingServer
-    ? undefined
-    : { command: 'npm run build && npx vite preview --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: true, timeout: 180_000 },
 });

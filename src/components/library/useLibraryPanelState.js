@@ -4,10 +4,11 @@ import { GARMENTS } from '@/assets/garments';
 import { MOTIFS } from '@/assets/motifs';
 import { PRINT_PRESETS } from '@/assets/prints';
 import { TEXTURES } from '@/assets/textures';
+import { STORAGE_KEYS } from '@/constants';
 import { useLatest, useLocalStorageState } from '@/hooks';
 import { useEditorStore, useLibraryStore, useProjectStore } from '@/stores';
 import { buildLibraryIndex, countByKind, normalizeSearch, searchLibrary } from './librarySearch.js';
-import { RECENT_STORAGE_KEY, pushRecent, resolveRecent, sanitizeRecent } from './recentItems.js';
+import { pushRecent, resolveRecent, sanitizeRecent } from './recentItems.js';
 import { useSourceTargets } from './SourceMenuItems.jsx';
 import { paletteSlots } from './thumbRenderers.js';
 import { useLibraryActions } from './useLibraryActions.js';
@@ -43,7 +44,7 @@ export function useLibraryPanelState({ onItemUsed } = {}) {
   const baseActions = useLibraryActions();
   const [kind, setKind] = useState('all');
   const [colorMode, setColorMode] = useState('original');
-  const [storedRecent, setRecent] = useLocalStorageState(RECENT_STORAGE_KEY, EMPTY, {
+  const [storedRecent, setRecent] = useLocalStorageState(STORAGE_KEYS.libraryRecent, EMPTY, {
     validate: Array.isArray,
   });
 

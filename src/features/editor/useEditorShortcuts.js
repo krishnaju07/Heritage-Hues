@@ -4,7 +4,7 @@ import { BOUND_SHORTCUTS } from './shortcuts.js';
 
 /**
  * Builds useHotkeys bindings from the shortcut table and a command map. In
- * preview mode only the `anyMode` shortcuts (Escape, P, ?) stay live; present
+ * preview mode only the `anyMode` shortcuts (Escape, P, ?, ⌘S) stay live; present
  * mode and open dialogs switch everything off (they own the keyboard then).
  *
  * While any overlay is open (dialog, sheet, menu, popover) the studio keys

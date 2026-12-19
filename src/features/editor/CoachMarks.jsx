@@ -130,7 +130,7 @@ export function CoachMarks({ onboarding }) {
           <p className="type-eyebrow text-accent-text">
             Step {index + 1} of {total}
           </p>
-          <h2 id={titleId} className="type-serif mt-1.5 text-heading">
+          <h2 id={titleId} className="type-serif mt-1.5 text-heading text-headline">
             {step.title}
           </h2>
           <p id={bodyId} className="mt-2 text-body text-ink-muted">

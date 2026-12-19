@@ -35,6 +35,17 @@ async function requireCollection(collectionId) {
   }
 }
 
+/** The sample look (or studio extra) a remix intent copies, carrying the name from the link. */
+function sampleFor(intent) {
+  const sample =
+    intent.kind === 'remix' ? getSampleLook(intent.lookNumber) : getStudioExtra(intent.extraId);
+  if (!sample) {
+    throw new AppError('new/unknown-look', 'That look is no longer in the sample collection.');
+  }
+  // The lookbook data is frozen: a named copy is a new object, never an edit.
+  return intent.name ? { ...sample, remix: { ...sample.remix, name: intent.name } } : sample;
+}
+
 /**
  * Create the design a validated intent describes and return its id.
  * @param {import('./newProjectParams.js').NewProjectIntent} intent
@@ -43,9 +54,7 @@ async function createFromIntent(intent) {
   await requireCollection(intent.collectionId);
   const collections = useCollectionStore.getState();
   if (intent.kind === 'remix' || intent.kind === 'extra') {
-    const sample =
-      intent.kind === 'remix' ? getSampleLook(intent.lookNumber) : getStudioExtra(intent.extraId);
-    const id = await collections.remixSampleLook(sample);
+    const id = await collections.remixSampleLook(sampleFor(intent));
     // Remixes start unfiled; a link from inside a collection files the copy there.
     if (intent.collectionId) await useCollectionStore.getState().moveLook(id, intent.collectionId);
     return id;

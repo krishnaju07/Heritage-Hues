@@ -1,6 +1,9 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { computePlacement, transformOriginFor } from './placement.js';
 
+/** An empty clip: nothing painted and nothing hit-testable, but still focusable. */
+const UNMEASURED_CLIP = 'inset(50%)';
+
 /**
  * Keep a fixed-position floating element anchored to an element or a virtual
  * point ({ getBoundingClientRect }) while open: follows scroll, resize and
@@ -94,8 +97,11 @@ export function useAnchoredPosition({
     position: 'fixed',
     left: position?.x ?? 0,
     top: position?.y ?? 0,
-    // Hidden until measured so the first frame never flashes at the corner.
-    visibility: position ? undefined : 'hidden',
+    // Clipped away (and so not hit-testable) until measured, so the first frame
+    // never flashes at the corner. Not `visibility: hidden`: the reduced-motion
+    // stylesheet gives every element a short transition, so a visibility change
+    // lands a frame late and the panel could not take focus when it opens.
+    clipPath: position ? undefined : UNMEASURED_CLIP,
     transformOrigin: position ? transformOriginFor(position.side, position.align) : undefined,
     minWidth: matchAnchorWidth && position ? position.anchorWidth : undefined,
     '--available-height': position ? `${position.availableHeight}px` : undefined,

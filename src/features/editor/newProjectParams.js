@@ -24,12 +24,14 @@ const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
  * @property {'remix'} kind
  * @property {string} lookNumber   two digits, e.g. '01'
  * @property {string|null} collectionId
+ * @property {string} name   sanitised; '' means "use the look's remix name"
  */
 /**
  * @typedef {object} NewProjectIntentExtra
  * @property {'extra'} kind
  * @property {string} extraId
  * @property {string|null} collectionId
+ * @property {string} name   sanitised; '' means "use the extra's name"
  */
 /** @typedef {NewProjectIntentGarment | NewProjectIntentRemix | NewProjectIntentExtra} NewProjectIntent */
 /** @typedef {{ code: string, title: string, message: string }} NewProjectError */
@@ -72,6 +74,7 @@ export function parseNewProjectParams(params, context) {
     );
   }
   const collectionId = rawCollection ?? null;
+  const name = sanitizeText(get('name') ?? '', CAPS.projectNameLength);
 
   const rawRemix = get('remix');
   if (rawRemix) {
@@ -83,7 +86,7 @@ export function parseNewProjectParams(params, context) {
         `There is no look “${echo(rawRemix)}” in the sample collection to remix. Pick one from the collection instead.`,
       );
     }
-    return { ok: true, intent: { kind: 'remix', lookNumber, collectionId } };
+    return { ok: true, intent: { kind: 'remix', lookNumber, collectionId, name } };
   }
 
   const rawExtra = get('extra');
@@ -96,7 +99,7 @@ export function parseNewProjectParams(params, context) {
         `“${echo(rawExtra)}” is not one of the studio's starting designs. Start from a garment instead.`,
       );
     }
-    return { ok: true, intent: { kind: 'extra', extraId, collectionId } };
+    return { ok: true, intent: { kind: 'extra', extraId, collectionId, name } };
   }
 
   const rawGarment = get('garment');
@@ -109,6 +112,5 @@ export function parseNewProjectParams(params, context) {
     );
   }
 
-  const name = sanitizeText(get('name') ?? '', CAPS.projectNameLength);
   return { ok: true, intent: { kind: 'garment', garmentId, collectionId, name } };
 }

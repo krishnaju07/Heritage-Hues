@@ -5,6 +5,7 @@ import { getViewMotifs } from '@/model';
 import { InspectorSection } from '../InspectorSection.jsx';
 import { ReorderableList } from '../controls/ReorderableList.jsx';
 import { reorderByDrop } from '../lib/layerOrder.js';
+import { wearerSideHint } from '../lib/wearerSide.js';
 import { getSourceName } from '../lib/sources.js';
 import { MotifLayerRow } from './MotifLayerRow.jsx';
 import { PieceRow } from './PieceRow.jsx';
@@ -92,6 +93,7 @@ export function LayersPanel({ ctx, actions }) {
                 key={id}
                 kind="piece"
                 label={labelOf(garment.regions, id)}
+                hint={wearerSideHint(id, view)}
                 color={style.color}
                 visible={style.visible}
                 selected={selection.type === 'region' && selection.id === id}
@@ -113,6 +115,7 @@ export function LayersPanel({ ctx, actions }) {
                 key={id}
                 kind="border"
                 label={labelOf(garment.borders, id)}
+                hint={wearerSideHint(id, view)}
                 color={style.background}
                 visible={style.visible}
                 selected={selection.type === 'border' && selection.id === id}

@@ -73,6 +73,16 @@ describe('border presets', () => {
       }
     });
 
+    it('runs butted continuous bands as strips so they bend with hems and necklines', () => {
+      for (const layer of style.layers) {
+        const motif = getMotif(layer.source.motifId);
+        // Rigid motifs placed edge to edge step at every join on a curve; strips are sliced along it.
+        if (layer.spacing === 0) expect(layer.mode, `${layer.id} butts motifs edge to edge`).toBe('strip');
+        // Strip artwork is tiled end to end, so it must be drawn to join without a seam.
+        if (layer.mode === 'strip') expect(motif.continuous, `${layer.id} strips ${motif.id}`).toBe(true);
+      }
+    });
+
     it('is frozen', () => {
       expect(Object.isFrozen(preset)).toBe(true);
       expect(Object.isFrozen(style.layers[0])).toBe(true);

@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { TITLE_SUFFIX } from '@/config/brand.js';
-import { isPersistent, startAutosave, startThumbnails } from '@/services';
-import { getLibraryAsset, useEditorStore, useLibraryStore, useProjectStore } from '@/stores';
+import { isPersistent } from '@/services';
+import { useEditorStore, useLibraryStore, useProjectStore } from '@/stores';
 import { isValidId, reportError } from '@/utils';
+import { studioSession } from './studioSession.js';
 
 const NOT_FOUND_CODES = new Set(['project/not-found', 'storage/not-found']);
 
 /**
  * Opens a saved design for the studio and keeps it saved: loads it through
- * the project store, starts autosave and thumbnail rendering while it is open,
- * flushes and closes on the way out, and keeps the page title in sync.
+ * the project store, keeps autosave and thumbnails running while the studio
+ * is open, closes the design (fresh editor state too) when the page leaves it
+ * or switches to another one, and keeps the page title in sync.
  *
  * @param {string|undefined} projectId  route param (untrusted)
  * @returns {{ state: 'loading'|'ready'|'not-found'|'error', retry: () => void, saveNow: () => Promise<void>, persistent: boolean }}
@@ -21,16 +23,15 @@ export function useEditorSession(projectId) {
   const loadedId = useProjectStore((s) => s.project?.id ?? null);
   const name = useProjectStore((s) => s.project?.name ?? '');
   const [attempt, setAttempt] = useState(0);
-  const autosaveRef = useRef(null);
   const ready = valid && status === 'ready' && loadedId === projectId;
 
-  // A different design: fresh selection, zoom and mode (panels and tabs are kept).
-  useEffect(() => {
-    if (valid) useEditorStore.getState().resetForProject();
-  }, [projectId, valid]);
+  // One autosave + thumbnails for the app, however many studio pages are mounted.
+  useEffect(() => studioSession.retainSaving(), []);
 
   useEffect(() => {
-    if (!valid) return;
+    if (!valid) return undefined;
+    const claim = studioSession.claim(projectId);
+    useEditorStore.getState().resetForProject();
     Promise.resolve(useProjectStore.getState().load(projectId)).catch((cause) =>
       reportError(cause, 'editor: load project'),
     );
@@ -38,23 +39,14 @@ export function useEditorSession(projectId) {
     if (library.status === 'idle') {
       Promise.resolve(library.load()).catch((cause) => reportError(cause, 'editor: load library'));
     }
-  }, [projectId, valid, attempt]);
-
-  useEffect(() => {
-    if (!ready) return undefined;
-    const autosave = startAutosave(useProjectStore);
-    const thumbnails = startThumbnails(useProjectStore, { getAsset: getLibraryAsset });
-    autosaveRef.current = autosave;
     return () => {
-      autosaveRef.current = null;
-      // stop() flushes the last edit before detaching; nothing is lost on navigation.
-      autosave.stop().catch((cause) => reportError(cause, 'editor: final save'));
-      thumbnails.stop().catch((cause) => reportError(cause, 'editor: final thumbnail'));
+      // A page that another page has taken over from (room transition) leaves its design open.
+      if (!studioSession.release(claim)) return;
+      // Autosave already holds the last edit; closing makes it save straight away.
+      useProjectStore.getState().close();
+      useEditorStore.getState().resetForProject();
     };
-  }, [ready]);
-
-  // Leaving the studio closes the document (the autosave cleanup above has captured its last state).
-  useEffect(() => () => useProjectStore.getState().close(), []);
+  }, [projectId, valid, attempt]);
 
   useEffect(() => {
     if (!ready) return undefined;
@@ -65,10 +57,10 @@ export function useEditorSession(projectId) {
     };
   }, [ready, name]);
 
+  // ⌘S: write what autosave is holding, then make sure the open design is stored.
   const saveNow = useCallback(async () => {
-    const autosave = autosaveRef.current;
-    if (!autosave) return;
-    await autosave.flush();
+    await studioSession.flush();
+    await useProjectStore.getState().saveNow();
   }, []);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);

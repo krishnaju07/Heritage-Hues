@@ -32,9 +32,13 @@ export const SEED_MAX = 2 ** 31 - 1;
 
 export const STAGE_DEFAULT = Object.freeze({ background: 'ivory', color: null, shadow: true });
 
+/** Longest custom print-layer name; '' means "show the artwork's name". */
+export const LAYER_NAME_LENGTH = 40;
+
 /** Fresh copy of the print-layer defaults (nested objects are new each call). */
 export function printLayerDefaults() {
   return {
+    name: '',
     visible: true,
     source: { kind: 'motif', motifId: DEFAULT_MOTIF_ID },
     colors: {},

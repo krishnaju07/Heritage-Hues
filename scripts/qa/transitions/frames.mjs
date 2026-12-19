@@ -30,7 +30,7 @@ if (!route) {
   }
 } else {
   await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(4000);
   const link = page.locator(`a[href="${route}"]`).first();
   const t0 = Date.now();
   await link.click();

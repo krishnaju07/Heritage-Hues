@@ -232,6 +232,8 @@
     background-size: 24px 24px;
   }
   /* Paper grain for editorial surfaces (static, decorative). */
+  /* Adds a grain layer; on a fixed/absolute element keep that positioning by
+     putting paper-grain on an inner wrapper instead (it sets position: relative). */
   .paper-grain {
     position: relative;
     isolation: isolate;
@@ -249,9 +251,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  /* Spinners keep turning: they communicate progress, not decoration. */
+  *:not(.animate-spin),
+  *:not(.animate-spin)::before,
+  *:not(.animate-spin)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

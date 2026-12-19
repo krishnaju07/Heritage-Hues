@@ -7,6 +7,7 @@ import { LimitSlider } from '../controls/LimitSlider.jsx';
 import { SlotColorFields } from '../controls/SlotColorFields.jsx';
 import { sharedValue } from '../lib/selection.js';
 import { getSourceSlots, sameSource } from '../lib/sources.js';
+import { wearerSideHint } from '../lib/wearerSide.js';
 
 /** Union of the slots every selected motif's artwork paints (first spec wins). */
 function unionSlots(motifs, lookups) {
@@ -41,7 +42,10 @@ export function MotifAppearanceSection({ view, motifs, ctx, actions, gesture }) 
       { value: 'none', label: 'Free, not clipped' },
       ...(ctx.garment?.regions ?? [])
         .filter((r) => viewRegionIds.has(r.id))
-        .map((r) => ({ value: r.id, label: `Inside ${r.label.toLowerCase()}` })),
+        .map((r) => {
+          const hint = wearerSideHint(r.id, ctx.view);
+          return { value: r.id, label: `Inside ${r.label.toLowerCase()}${hint ? ` (${hint})` : ''}` };
+        }),
     ];
   }, [ctx.garment, ctx.view]);
 

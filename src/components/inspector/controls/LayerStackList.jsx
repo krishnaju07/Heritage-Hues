@@ -5,7 +5,7 @@ import { SourceThumb } from './SourceThumb.jsx';
 
 /**
  * Reorderable list of print or border layers (top first) with visibility,
- * duplicate, move and remove on every row.
+ * duplicate, move and remove on every row, and rename where `renameFor` is given.
  *
  * @param {object} props
  * @param {string} props.label                       accessible list name
@@ -21,6 +21,8 @@ import { SourceThumb } from './SourceThumb.jsx';
  * @param {(layer: object) => void} props.onRemove
  * @param {(layerId: string, toIndex: number) => void} props.onMoveTo   document index
  * @param {(id: string) => object|null} props.getAsset
+ * @param {(layer: object) => { label: string, placeholder: string, maxLength: number,
+ *          onCommit: (raw: string) => void }} [props.renameFor]   omit when layers cannot be renamed
  */
 export function LayerStackList({
   label,
@@ -36,6 +38,7 @@ export function LayerStackList({
   onRemove,
   onMoveTo,
   getAsset,
+  renameFor,
 }) {
   const { rows, moveBy, dropOnto } = useLayerStack(layers, nameOf, onMoveTo);
   return (
@@ -58,6 +61,7 @@ export function LayerStackList({
             isFirst={index === 0}
             isLast={index === rows.length - 1}
             canDuplicate={canDuplicate}
+            rename={renameFor?.(layer)}
             onKeyDown={onKeyDown}
             onActivate={() => onActivate(layer.id)}
             onToggleVisible={() => onToggleVisible(layer)}

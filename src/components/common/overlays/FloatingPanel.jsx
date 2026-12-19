@@ -79,7 +79,7 @@ function FloatingSurface({
     onOutsidePress: closeOnOutsidePress ? (event) => onDismiss?.('outside', event) : undefined,
   });
 
-  // Enabled once measured: a visibility-hidden element cannot take focus.
+  // Enabled once measured, so focus lands in the placed panel.
   useFocusTrap(localRef, {
     enabled: isPresent && position.isPositioned,
     initialFocus,

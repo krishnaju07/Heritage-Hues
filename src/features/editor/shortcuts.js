@@ -74,7 +74,15 @@ export const SHORTCUTS = Object.freeze([
   { id: 'compare', label: 'Compare with the original', group: 'view', combo: '\\' },
 
   { id: 'export', label: 'Keep & export', group: 'file', combo: 'mod+e', inInputs: true },
-  { id: 'save', label: 'Save now', group: 'file', combo: 'mod+s', inInputs: true },
+  // Live in preview too, so ⌘S never falls through to the browser's "Save page".
+  {
+    id: 'save',
+    label: 'Save now',
+    group: 'file',
+    combo: 'mod+s',
+    inInputs: true,
+    anyMode: true,
+  },
   { id: 'shortcuts', label: 'Keyboard shortcuts', group: 'file', combo: '?', anyMode: true },
 ]);
 

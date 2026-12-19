@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { PanelRightClose, PanelRightOpen, SlidersHorizontal } from 'lucide-react';
 import { DesignCanvas } from '@/components/canvas';
@@ -6,8 +6,10 @@ import { IconButton, useReducedMotionSafe } from '@/components/common';
 import { Inspector } from '@/components/inspector';
 import { LibraryPanel, LibraryRail } from '@/components/library';
 import { FloatingToolbar } from '@/components/toolbar';
+import { useElementSize } from '@/hooks';
 import { useEditorStore } from '@/stores';
 import { cn } from '@/utils';
+import { overlayFitInsets } from './canvasInsets.js';
 
 /** Slide-in for tablet overlay panels (transform + opacity only). */
 function useOverlayMotion(side) {
@@ -18,6 +20,30 @@ function useOverlayMotion(side) {
     animate: { opacity: 1, x: 0 },
     exit: { opacity: 0, x },
     transition: transition('base'),
+  };
+}
+
+/**
+ * Tablet overlays cover part of the canvas: measure what they cover so "fit"
+ * keeps the garment clear of them and the floating toolbar centres in the
+ * part of the canvas that is still visible.
+ */
+function useCoveredCanvas({ tablet, libraryOpen, inspectorOpen }) {
+  const canvas = useElementSize();
+  const library = useElementSize({ box: 'border-box' });
+  const inspector = useElementSize({ box: 'border-box' });
+  const left = tablet && libraryOpen ? Math.round(library.width) : 0;
+  const right = tablet && inspectorOpen ? Math.round(inspector.width) : 0;
+  const insets = useMemo(
+    () => overlayFitInsets({ width: canvas.width, height: canvas.height }, { left, right }),
+    [canvas.width, canvas.height, left, right],
+  );
+  return {
+    canvasRef: canvas.ref,
+    libraryRef: library.ref,
+    inspectorRef: inspector.ref,
+    insets,
+    toolbarArea: { left, right },
   };
 }
 
@@ -43,6 +69,11 @@ export function StudioWorkspace({ layout, chrome }) {
   const showInspector = chrome && panels.inspector && !(tablet && panels.library);
   const leftMotion = useOverlayMotion('left');
   const rightMotion = useOverlayMotion('right');
+  const covered = useCoveredCanvas({
+    tablet,
+    libraryOpen: showLibrary,
+    inspectorOpen: showInspector,
+  });
 
   const openPanel = (name, open) => {
     setPanel(name, open);
@@ -96,6 +127,7 @@ export function StudioWorkspace({ layout, chrome }) {
           {showLibrary ? (
             <motion.div
               key="library"
+              ref={covered.libraryRef}
               {...leftMotion}
               className="absolute inset-y-0 left-rail z-20 shadow-pop"
             >
@@ -115,9 +147,21 @@ export function StudioWorkspace({ layout, chrome }) {
         />
       ) : null}
 
-      <main aria-label="Design canvas" data-coach="canvas" className="relative min-w-0 flex-1">
-        <DesignCanvas className="absolute inset-0">
-          {chrome ? <FloatingToolbar /> : null}
+      <main
+        ref={covered.canvasRef}
+        aria-label="Design canvas"
+        data-coach="canvas"
+        className="relative min-w-0 flex-1"
+      >
+        <DesignCanvas className="absolute inset-0" insets={covered.insets}>
+          {chrome ? (
+            <div
+              className="pointer-events-none absolute inset-y-0"
+              style={{ left: covered.toolbarArea.left, right: covered.toolbarArea.right }}
+            >
+              <FloatingToolbar />
+            </div>
+          ) : null}
         </DesignCanvas>
         {chrome ? <div className={cn('absolute right-3 top-3 z-10')}>{inspectorToggle}</div> : null}
       </main>
@@ -128,6 +172,7 @@ export function StudioWorkspace({ layout, chrome }) {
             <motion.div
               key="inspector"
               id={inspectorId}
+              ref={covered.inspectorRef}
               {...rightMotion}
               className="absolute inset-y-0 right-0 z-20 w-inspector border-l border-line shadow-pop"
             >

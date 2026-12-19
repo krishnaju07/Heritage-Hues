@@ -10,6 +10,15 @@ import { colorsKey, svgToDataUrl } from './thumbCache.js';
  * the source cannot be shown). Keys include every input that changes pixels.
  */
 
+/**
+ * Pixel size at which print and border tiles decode their motif artwork. One
+ * size for every tile means one engine image per source and colours (the
+ * engine's image cache holds 240, shared with the canvas), and a motif used by
+ * both a print and a border preset is decoded once. 128 px covers a motif at
+ * full band height on a border tile and a motif cell on a print swatch.
+ */
+export const TILE_SOURCE_PX = 128;
+
 /** Square motif preview size in CSS px × 2 for crisp tiles on dense screens. */
 export const MOTIF_THUMB_PX = 160;
 
@@ -108,10 +117,9 @@ export async function renderBorderThumb(style, resolvers, heightPx = BORDER_THUM
     (style.layers ?? [])
       .filter((layer) => layer.visible !== false)
       .map(async (layer) => {
-        const px = Math.max(32, Math.ceil(style.width * (layer.size ?? 1) * scale * 1.5));
         images.set(
           sourceKey(layer.source, layer.colors),
-          await loadSourceImage(layer.source, layer.colors, px, resolvers),
+          await loadSourceImage(layer.source, layer.colors, TILE_SOURCE_PX, resolvers),
         );
       }),
   );
@@ -124,7 +132,6 @@ export async function renderBorderThumb(style, resolvers, heightPx = BORDER_THUM
 }
 
 export const PRINT_THUMB_PX = 200;
-const PRINT_MOTIF_PX = 128;
 
 /**
  * A print preset as a seamless swatch: its first visible layer tiled by the
@@ -135,7 +142,7 @@ const PRINT_MOTIF_PX = 128;
 export async function renderPrintThumb(preset, resolvers, px = PRINT_THUMB_PX) {
   const layer = preset?.prints?.find((l) => l.visible !== false);
   if (!layer) return null;
-  const image = await loadSourceImage(layer.source, layer.colors, PRINT_MOTIF_PX, resolvers);
+  const image = await loadSourceImage(layer.source, layer.colors, TILE_SOURCE_PX, resolvers);
   return canvasToDataUrl(
     exportTile(layer, { pixelSize: px, image, background: preset.color ?? null }),
   );

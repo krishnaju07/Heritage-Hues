@@ -91,7 +91,7 @@ describe('SHORTCUTS', () => {
     expect(bound).toContain('undo');
   });
 
-  it('lets save and export fire while typing, and keeps preview/help/escape alive outside edit mode', () => {
+  it('lets save and export fire while typing, and keeps preview/help/escape/save alive outside edit mode', () => {
     const byId = Object.fromEntries(SHORTCUTS.map((s) => [s.id, s]));
     expect(byId.save.inInputs && byId.export.inInputs).toBe(true);
     expect(byId.undo.inInputs).toBeUndefined();
@@ -99,7 +99,7 @@ describe('SHORTCUTS', () => {
       SHORTCUTS.filter((s) => s.anyMode)
         .map((s) => s.id)
         .sort(),
-    ).toEqual(['escape', 'preview', 'shortcuts']);
+    ).toEqual(['escape', 'preview', 'save', 'shortcuts']);
   });
 });
 

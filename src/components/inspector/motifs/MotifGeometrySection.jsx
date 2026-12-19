@@ -98,8 +98,11 @@ export function MotifGeometrySection({ view, motifs, actions, gesture }) {
           />
         </>
       ) : (
-        <p className="tabular text-label text-ink-subtle">
-          Selection {Math.round(box.width)} × {Math.round(box.height)} px
+        <p className="text-label text-ink-muted">
+          Selection{' '}
+          <span className="tabular text-ink">
+            {Math.round(box.width)} × {Math.round(box.height)} px
+          </span>
         </p>
       )}
       <div className="flex items-center gap-1">

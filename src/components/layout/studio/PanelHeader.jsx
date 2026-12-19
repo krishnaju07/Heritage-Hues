@@ -38,7 +38,7 @@ export function PanelHeader({
     >
       <div className="min-w-0 flex-1">
         {eyebrow ? <p className="type-eyebrow text-ink-subtle">{eyebrow}</p> : null}
-        <h2 id={titleId} className="type-serif truncate text-lede leading-tight text-ink">
+        <h2 id={titleId} className="type-serif truncate text-lede leading-tight text-headline">
           {title}
         </h2>
       </div>

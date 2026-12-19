@@ -21,7 +21,7 @@ export const AJRAKH_BORDERS = [
     outer: edgeLine(IVORY, 2, 3),
     inner: edgeLine(IVORY, 1.5, 3),
     layers: [
-      ['ajrakh-kangura', { size: 0.86, spacing: 0, offset: -0.05, colors: ON_INDIGO }],
+      ['ajrakh-kangura', { mode: 'strip', size: 0.86, spacing: 0, offset: -0.05, colors: ON_INDIGO }],
       ['geometric-dot', { size: 0.1, spacing: 7, offset: 0.4, colors: IVORY_DOTS }],
     ],
   }),

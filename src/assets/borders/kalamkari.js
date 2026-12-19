@@ -19,7 +19,7 @@ export const KALAMKARI_BORDERS = [
     background: IVORY,
     outer: edgeLine(ALIZARIN, 3, 2),
     inner: edgeLine(BLACK, 1.5, 2),
-    layers: [['kalamkari-flowering-vine', { size: 0.92, spacing: 0, colors: PEN }]],
+    layers: [['kalamkari-flowering-vine', { mode: 'strip', size: 0.92, spacing: 0, colors: PEN }]],
   }),
   borderPreset({
     id: 'kalamkari-lotus-border',
@@ -73,7 +73,7 @@ export const KALAMKARI_BORDERS = [
     background: IVORY,
     outer: edgeLine(BLACK, 2, 2),
     inner: edgeLine(BLACK, 2, 2),
-    layers: [['kalamkari-tendril-scroll', { size: 0.94, spacing: 0, colors: PEN }]],
+    layers: [['kalamkari-tendril-scroll', { mode: 'strip', size: 0.94, spacing: 0, colors: PEN }]],
   }),
   borderPreset({
     id: 'kalamkari-bud-border',

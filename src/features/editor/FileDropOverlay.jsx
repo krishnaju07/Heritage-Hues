@@ -22,7 +22,7 @@ export function FileDropOverlay({ visible }) {
         >
           <div className="rounded-xl border-2 border-dashed border-accent bg-raised px-10 py-8 text-center shadow-pop">
             <ImageUp aria-hidden size={32} strokeWidth={1.4} className="mx-auto text-accent-text" />
-            <p className="type-serif mt-3 text-heading text-ink">Drop to add to your uploads</p>
+            <p className="type-serif mt-3 text-heading text-headline">Drop to add to your uploads</p>
             <p className="mt-1 text-body text-ink-muted">PNG, JPG, WebP or SVG artwork</p>
           </div>
         </motion.div>

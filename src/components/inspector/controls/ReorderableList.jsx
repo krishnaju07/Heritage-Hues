@@ -3,9 +3,13 @@ import { cn } from '@/utils';
 
 const DRAG_TYPE = 'application/x-hues-inspector-row';
 
+const isTextField = (element) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement;
+
 /**
  * Top-first list whose rows reorder by drag (pointer) and by Alt+Arrow keys
- * (keyboard). Every move is announced through a polite live region.
+ * (keyboard). Every move is announced through a polite live region. A row
+ * whose text field has focus (an inline rename) is not draggable, so the
+ * pointer selects text instead of picking the row up.
  *
  * @param {object} props
  * @param {string} props.label                       accessible name of the list
@@ -20,6 +24,7 @@ export function ReorderableList({ label, items, onDrop, onMove, renderRow, class
   const [dragId, setDragId] = useState(null);
   const [dropHint, setDropHint] = useState(null);
   const [announcement, setAnnouncement] = useState('');
+  const [editingId, setEditingId] = useState(null);
 
   const nameOf = useCallback((id) => items.find((i) => i.id === id)?.name ?? 'Layer', [items]);
 
@@ -46,6 +51,11 @@ export function ReorderableList({ label, items, onDrop, onMove, renderRow, class
     return event.clientY < rect.top + rect.height / 2 ? 'above' : 'below';
   };
 
+  // Every focus move inside the list settles which row (if any) is being edited.
+  // A field removed while focused fires no blur, but focus then returns to its row.
+  const trackEditing = (event) =>
+    setEditingId(isTextField(event.target) ? (event.target.closest('li')?.dataset.rowId ?? null) : null);
+
   const finishDrag = () => {
     setDragId(null);
     setDropHint(null);
@@ -53,13 +63,21 @@ export function ReorderableList({ label, items, onDrop, onMove, renderRow, class
 
   return (
     <>
-      <ul aria-label={label} className={cn('grid grid-cols-1 gap-px', className)}>
+      <ul
+        aria-label={label}
+        className={cn('grid grid-cols-1 gap-px', className)}
+        onFocus={trackEditing}
+        onBlur={(event) => {
+          if (isTextField(event.target)) setEditingId(null);
+        }}
+      >
         {items.map((item, index) => {
           const hint = dropHint?.id === item.id ? dropHint.position : null;
           return (
             <li
               key={item.id}
-              draggable
+              data-row-id={item.id}
+              draggable={editingId !== item.id}
               onDragStart={(event) => {
                 event.dataTransfer.effectAllowed = 'move';
                 event.dataTransfer.setData(DRAG_TYPE, item.id);

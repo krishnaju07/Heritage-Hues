@@ -1,14 +1,44 @@
 /*
- * Colour stories (docs/ARCHITECTURE.md §7.4). Look palettes were sampled from the lookbook pages of
- * "Hues Collection 1 — Where Ajrakh Meets Kalamkari" (Rupa V) and tuned by eye; dye palettes follow
- * the natural dyes of each craft. Pure data.
+ * Colour stories (docs/ARCHITECTURE.md §7.4). The two Nilaya stories reproduce the Nilaya Creative
+ * client palette exactly (docs/DESIGN_SYSTEM.md, DECISIONS 17), so they keep the client's own count:
+ * nine earth tones and the five Midnight line neutrals. Look palettes were sampled from the lookbook
+ * pages of "Hues Collection 1 — Where Ajrakh Meets Kalamkari" (Rupa V) and tuned by eye; dye
+ * palettes follow the natural dyes of each craft. Pure data.
  */
 
 /** @typedef {{ id: string, name: string, colors: string[], source?: string, description: string }} Palette */
 
+/** The Nilaya Creative earth palette, light to dark, as the client named it: [swatch id, name, hex]. */
+const NILAYA_EARTH = Object.freeze([
+  ['warm-beige', 'Warm beige', '#f2d2b6'],
+  ['clay', 'Clay', '#e8c1a0'],
+  ['sandstone', 'Sandstone', '#d9a679'],
+  ['nilaya-terracotta', 'Nilaya terracotta', '#c96a4a'],
+  ['burnt-clay', 'Burnt clay', '#a6543a'],
+  ['cinnamon', 'Cinnamon', '#8c4a2f'],
+  ['rust', 'Rust', '#b7412e'],
+  ['umber', 'Umber', '#6e3b2c'],
+  ['deep-earth', 'Deep earth', '#4a2c24'],
+]);
+
+/** The Nilaya Creative Midnight line neutrals, darkest first. */
+const MIDNIGHT_LINE = ['#0a0a0a', '#1c1c1e', '#3a3a3c', '#b0b0b0', '#edeae3'];
+
 /** @type {ReadonlyArray<Palette>} */
 export const PALETTES = Object.freeze(
   [
+    {
+      id: 'nilaya-earth',
+      name: 'Nilaya earth',
+      description: 'The Nilaya Creative earth palette: warm beige and clay through terracotta, rust and cinnamon to umber and deep earth.',
+      colors: NILAYA_EARTH.map(([, , color]) => color),
+    },
+    {
+      id: 'midnight-line',
+      name: 'Midnight line',
+      description: 'The Nilaya Creative neutrals: midnight black, charcoal and stone grey with silver and a warm ivory.',
+      colors: MIDNIGHT_LINE,
+    },
     {
       id: 'look-01-pink-cape',
       name: 'The Pink Cape',
@@ -164,6 +194,8 @@ const SWATCHES = [
   ['blush', 'Blush', '#f2cdb8'],
   ['natural', 'Natural cotton', '#efe4cf'],
   ['charcoal', 'Charcoal', '#3a3532'],
+  // The Nilaya Creative earth palette.
+  ...NILAYA_EARTH,
 ];
 
 /**

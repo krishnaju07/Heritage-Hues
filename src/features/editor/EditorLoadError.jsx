@@ -36,7 +36,7 @@ export function EditorLoadError({ kind, title, message, onRetry }) {
       <div className="w-full max-w-lg">
         <BrandLockup size="sm" />
         <p className="type-eyebrow mt-12 text-accent-text">The Atelier</p>
-        <h1 className="type-serif mt-3 text-title text-ink">{title ?? copy.title}</h1>
+        <h1 className="type-serif mt-3 text-title text-headline">{title ?? copy.title}</h1>
         <p className="mt-4 max-w-[52ch] text-lede text-ink-muted">{message ?? copy.message}</p>
         <div className="mt-8 flex flex-wrap gap-2">
           {kind === 'error' && onRetry ? (

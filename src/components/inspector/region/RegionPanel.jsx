@@ -3,6 +3,7 @@ import { ClipboardCopy, ClipboardPaste, RotateCcw } from 'lucide-react';
 import { IconButton } from '@/components/common';
 import { getRegionStyle } from '@/model';
 import { PanelHeader } from '../PanelHeader.jsx';
+import { wearerSideHint } from '../lib/wearerSide.js';
 import { PrintLayerEditor } from './PrintLayerEditor.jsx';
 import { PrintLayersSection } from './PrintLayersSection.jsx';
 import { PrintPresetsSection } from './PrintPresetsSection.jsx';
@@ -27,6 +28,7 @@ export function RegionPanel({ regionId, ctx, actions, gesture }) {
       <PanelHeader
         eyebrow={`${ctx.garment.name} · piece`}
         title={meta.label}
+        hint={wearerSideHint(regionId, ctx.view)}
         actions={
           <>
             <IconButton icon={ClipboardCopy} size="sm" label="Copy style" onClick={() => actions.copyRegionStyle(regionId)} />

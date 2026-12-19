@@ -65,7 +65,7 @@ export const SEASON_IDS = Object.freeze(SEASONS.map((s) => s.id));
 /** Numeric bounds: { min, max, step, default }. Units are garment units unless noted. */
 export const LIMITS = Object.freeze({
   printSize: { min: 12, max: 600, step: 1, default: 72 },
-  printSpacing: { min: 0, max: 400, step: 1, default: 16 },
+  printSpacing: { min: 0, max: 1200, step: 1, default: 16 },
   printRotation: { min: -180, max: 180, step: 1, default: 0 },
   printAngle: { min: -90, max: 90, step: 1, default: 0 },
   printOffset: { min: -600, max: 600, step: 1, default: 0 },
@@ -78,7 +78,7 @@ export const LIMITS = Object.freeze({
   borderWidth: { min: 6, max: 240, step: 1, default: 56 },
   borderLineWidth: { min: 0.5, max: 24, step: 0.5, default: 3 },
   borderLineInset: { min: 0, max: 60, step: 0.5, default: 4 },
-  borderMotifSize: { min: 0.1, max: 1.4, step: 0.01, default: 0.7 },
+  borderMotifSize: { min: 0.05, max: 1.4, step: 0.01, default: 0.7 },
   borderMotifSpacing: { min: 0, max: 300, step: 1, default: 14 },
   borderMotifOffset: { min: -0.5, max: 0.5, step: 0.01, default: 0 },
   motifSize: { min: 8, max: 1200, step: 1, default: 160 },
@@ -136,6 +136,8 @@ export const STORAGE_KEYS = Object.freeze({
   theme: 'hues:theme',
   recentGarment: 'hues:recent-garment',
   onboarding: 'hues:onboarding-seen',
+  libraryRecent: 'hues:library-recent',
+  recentColors: 'hues:recent-colors',
 });
 
 export const SCHEMA_VERSION = 1;

@@ -27,7 +27,7 @@ export const CLASSIC_BORDERS = [
     background: OXBLOOD,
     outer: edgeLine(ZARI, 4, 0),
     inner: edgeLine(ZARI, 2, 2),
-    layers: [['geometric-temple-spire', { size: 0.84, spacing: 0, offset: -0.06, colors: { primary: ZARI, secondary: OXBLOOD, accent: IVORY, ink: '#2a1a14' } }]],
+    layers: [['geometric-temple-spire', { mode: 'strip', size: 0.84, spacing: 0, offset: -0.06, colors: { primary: ZARI, secondary: OXBLOOD, accent: IVORY, ink: '#2a1a14' } }]],
   }),
   borderPreset({
     id: 'classic-scallop',
@@ -38,7 +38,7 @@ export const CLASSIC_BORDERS = [
     background: null,
     outer: edgeLine(false),
     inner: edgeLine('#1f2c55', 2, 0),
-    layers: [['geometric-scallop', { size: 0.6, spacing: 0, offset: -0.2 }]],
+    layers: [['geometric-scallop', { mode: 'strip', size: 0.6, spacing: 0, offset: -0.2 }]],
   }),
   borderPreset({
     id: 'classic-picot',

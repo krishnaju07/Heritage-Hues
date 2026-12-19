@@ -4,8 +4,6 @@
  */
 
 export const RECENT_LIMIT = 12;
-/** Kept separate from the project so it follows the visitor across designs. */
-export const RECENT_STORAGE_KEY = 'hues:library-recent';
 
 const RECENT_TYPES = new Set(['motif', 'asset', 'saved', 'print', 'border', 'texture']);
 const SAFE_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;

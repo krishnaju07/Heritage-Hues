@@ -27,7 +27,9 @@ export function RepeatOptions({ layer, onChange, gesture }) {
     return (
       <div className="grid gap-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="tabular text-label text-ink-muted">Arrangement no. {scatter.seed}</span>
+          <span className="text-label text-ink-muted">
+            Arrangement no. <span className="tabular text-ink">{scatter.seed}</span>
+          </span>
           <Button
             variant="secondary"
             size="sm"

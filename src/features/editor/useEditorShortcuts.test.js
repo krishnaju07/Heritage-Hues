@@ -11,9 +11,9 @@ describe('editorBindings', () => {
     expect(bindings).toHaveLength(BOUND_SHORTCUTS.length);
   });
 
-  it('keeps only Escape, P and ? in preview mode', () => {
+  it('keeps only Escape, P, ? and save in preview mode', () => {
     const combos = editorBindings(commandsFor(), 'preview').map((b) => b.combo);
-    expect(combos.sort()).toEqual(['?', 'escape', 'p']);
+    expect(combos.sort()).toEqual(['?', 'escape', 'mod+s', 'p']);
   });
 
   it('skips shortcuts without a command', () => {

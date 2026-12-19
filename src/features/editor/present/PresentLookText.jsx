@@ -53,7 +53,7 @@ export function PresentLookText({
       <p className="type-eyebrow text-accent-text">
         {collectionName ?? `${garment.name} · Atelier study`}
       </p>
-      <h2 id={titleId} className="type-serif mt-3 text-title uppercase tracking-[0.04em] text-ink">
+      <h2 id={titleId} className="type-serif mt-3 text-title uppercase tracking-[0.04em] text-headline">
         {lookNumber ? (
           <>
             Look {lookNumber} <span className="text-ink-subtle">—</span> {project.name}

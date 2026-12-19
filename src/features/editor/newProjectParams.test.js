@@ -55,7 +55,7 @@ describe('parseNewProjectParams', () => {
   it('prefers remix over garment and normalises the look number', () => {
     expect(parse('remix=2&garment=saree')).toEqual({
       ok: true,
-      intent: { kind: 'remix', lookNumber: '02', collectionId: null },
+      intent: { kind: 'remix', lookNumber: '02', collectionId: null, name: '' },
     });
   });
 
@@ -77,9 +77,21 @@ describe('parseNewProjectParams', () => {
       kind: 'extra',
       extraId: 'archive-09-saree',
       collectionId: null,
+      name: '',
     });
     expect(parse('extra=nope').error.code).toBe('new/unknown-extra');
     expect(parse('extra=..%2F').error.code).toBe('new/unknown-extra');
+  });
+
+  it('keeps a sanitised name and a collection for remixes and extras', () => {
+    expect(parse('remix=01&name=My%20%07cape&collection=col_abc123def456').intent).toEqual({
+      kind: 'remix',
+      lookNumber: '01',
+      collectionId: 'col_abc123def456',
+      name: 'My cape',
+    });
+    expect(parse('extra=archive-09-saree&name=Festive%20saree').intent.name).toBe('Festive saree');
+    expect(parse('remix=01&collection=..%2F').error.code).toBe('new/bad-collection');
   });
 
   it('ignores blank values', () => {

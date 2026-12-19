@@ -1,50 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, Lock, PencilLine, Unlock } from 'lucide-react';
 import { IconButton } from '@/components/common';
 import { NAME_LENGTH } from '@/model';
 import { cn, sanitizeText } from '@/utils';
+import { RenameField } from '../controls/RenameField.jsx';
 import { SourceThumb } from '../controls/SourceThumb.jsx';
-
-function RenameInput({ initial, onCommit, onCancel }) {
-  const [value, setValue] = useState(initial);
-  const inputRef = useRef(null);
-  // Rename starts from an explicit action, so moving focus into the field is expected.
-  useEffect(() => {
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, []);
-  // `restore` returns focus to the row (keyboard finish); a blur leaves focus where it went.
-  const done = useRef(false);
-  const commit = (restore) => {
-    if (done.current) return;
-    done.current = true;
-    const clean = sanitizeText(value, NAME_LENGTH);
-    if (clean && clean !== initial) onCommit(clean, restore);
-    else onCancel(restore);
-  };
-  return (
-    <input
-      ref={inputRef}
-      aria-label="Motif name"
-      value={value}
-      maxLength={NAME_LENGTH}
-      onChange={(event) => setValue(event.target.value)}
-      onBlur={() => commit(false)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          commit(true);
-        } else if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          done.current = true;
-          onCancel(true);
-        }
-      }}
-      className="h-8 min-w-0 flex-1 rounded-xs border border-focus bg-sunken px-2 text-body text-ink outline-none"
-    />
-  );
-}
+import { useRowRename } from '../hooks/useRowRename.js';
 
 /**
  * One placed motif in the Layers tab: thumbnail, name (rename with the pencil,
@@ -62,21 +22,7 @@ function RenameInput({ initial, onCommit, onCancel }) {
  * @param {(id: string) => object|null} props.getAsset
  */
 export function MotifLayerRow({ motif, name, selected, grouped, onSelect, onUpdate, onKeyDown, getAsset }) {
-  const [renaming, setRenaming] = useState(false);
-  const buttonRef = useRef(null);
-  const restoreFocus = useRef(false);
-
-  useEffect(() => {
-    if (!renaming && restoreFocus.current) {
-      restoreFocus.current = false;
-      buttonRef.current?.focus();
-    }
-  }, [renaming]);
-
-  const finishRename = (restore) => {
-    restoreFocus.current = restore;
-    setRenaming(false);
-  };
+  const { renaming, start, finish, triggerRef } = useRowRename();
 
   return (
     <div
@@ -89,28 +35,30 @@ export function MotifLayerRow({ motif, name, selected, grouped, onSelect, onUpda
       {renaming ? (
         <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 py-1 pl-1.5">
           <SourceThumb source={motif.source} colors={motif.colors} getAsset={getAsset} className="size-8" />
-          <RenameInput
+          <RenameField
+            label="Motif name"
             initial={name}
-            onCommit={(clean, restore) => {
-              onUpdate({ name: clean });
-              finishRename(restore);
+            maxLength={NAME_LENGTH}
+            onCommit={(raw) => {
+              const clean = sanitizeText(raw, NAME_LENGTH);
+              if (clean && clean !== name) onUpdate({ name: clean });
             }}
-            onCancel={finishRename}
+            onFinish={finish}
           />
         </div>
       ) : (
         <button
-          ref={buttonRef}
+          ref={triggerRef}
           type="button"
           aria-pressed={selected}
           aria-label={`${name}${motif.locked ? ', locked' : ''}${motif.visible ? '' : ', hidden'}`}
           title="Click to select. Shift-click adds. F2 renames. Alt + arrow keys reorder."
           onClick={(event) => onSelect(motif.id, event.shiftKey || event.metaKey || event.ctrlKey)}
-          onDoubleClick={() => setRenaming(true)}
+          onDoubleClick={start}
           onKeyDown={(event) => {
             if (event.key === 'F2') {
               event.preventDefault();
-              setRenaming(true);
+              start();
               return;
             }
             onKeyDown(event);
@@ -129,7 +77,7 @@ export function MotifLayerRow({ motif, name, selected, grouped, onSelect, onUpda
           size="sm"
           label={`Rename ${name}`}
           className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
-          onClick={() => setRenaming(true)}
+          onClick={start}
         />
       )}
       <IconButton

@@ -110,6 +110,34 @@ describe('Inspector', () => {
     expect(groupIds[1]).toBe(groupIds[0]);
   });
 
+  it('hints the wearer’s side beside sided pieces in the front view only', async () => {
+    await render();
+    act(() => useEditorStore.getState().setView('front'));
+    select({ type: 'region', id: 'left-sleeve' });
+    expect(heading()).toBe('Left sleeve');
+    expect(container.querySelector('header').textContent).toContain('wearer’s left');
+    select({ type: 'region', id: 'front-body' });
+    expect(container.querySelector('header').textContent).not.toContain('wearer’s');
+    select({ type: 'region', id: 'left-sleeve' });
+    act(() => useEditorStore.getState().setView('back'));
+    expect(heading()).toBe('Left sleeve');
+    expect(container.querySelector('header').textContent).not.toContain('wearer’s');
+  });
+
+  it('hints the wearer’s side on piece rows in the Layers tab', async () => {
+    await render();
+    act(() => {
+      useEditorStore.getState().setView('front');
+      useEditorStore.getState().setInspectorTab('layers');
+    });
+    const pieceText = (label) =>
+      [...container.querySelectorAll('ul[aria-label^="Garment pieces"] li')].find((li) => li.textContent.startsWith(label))
+        ?.textContent;
+    expect(pieceText('Left sleeve')).toContain('wearer’s left');
+    expect(pieceText('Right sleeve')).toContain('wearer’s right');
+    expect(pieceText('Front body')).not.toContain('wearer’s');
+  });
+
   it('lists placed motifs top first in the Layers tab', async () => {
     await render();
     act(() => {

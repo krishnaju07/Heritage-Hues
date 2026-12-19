@@ -1,5 +1,10 @@
 import { BLEND_IDS, CAPS, LIMITS, REPEAT_IDS } from '@/constants';
-import { printLayerDefaults, regionStyleDefaults, SEED_MAX } from '../defaults.js';
+import {
+  LAYER_NAME_LENGTH,
+  printLayerDefaults,
+  regionStyleDefaults,
+  SEED_MAX,
+} from '../defaults.js';
 import {
   boundedEntries,
   isPlainObject,
@@ -10,6 +15,7 @@ import {
   readLimit,
   readNumber,
   readOwn,
+  readText,
 } from '../internal/fields.js';
 import { normalizeSlotColors, normalizeSource } from './source.js';
 
@@ -46,6 +52,8 @@ export function normalizePrintLayer(
   const pick = (record, key) => readOwn(record, key);
   return {
     id: ctx.claimId(read('id'), 'lyr', `${path}.id`),
+    // Optional label ('' shows the artwork's name); a non-string keeps the current one.
+    name: readText(read('name'), LAYER_NAME_LENGTH, base.name ?? ''),
     visible: readBoolean(read('visible'), base.visible),
     source,
     colors: Object.hasOwn(input, 'colors')

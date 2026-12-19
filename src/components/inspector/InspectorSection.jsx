@@ -8,8 +8,9 @@ import { cn } from '@/utils';
 const sectionMemory = new Map();
 
 /**
- * Collapsible inspector section: a small-caps eyebrow header over a hairline
- * rule, never a boxed card (docs/DESIGN_SYSTEM.md).
+ * Collapsible inspector section: a small-caps eyebrow header (accent-text) over
+ * a hairline rule, never a boxed card (docs/DESIGN_SYSTEM.md). The collapsed
+ * summary is a value, so it reads in ink.
  * @param {object} props
  * @param {string} props.id                stable key for remembering open/closed
  * @param {string} props.title             eyebrow text
@@ -40,20 +41,20 @@ export function InspectorSection({ id, title, actions, summary, defaultOpen = tr
             aria-expanded={open}
             aria-controls={contentId}
             className={cn(
-              'flex min-h-9 w-full items-center gap-1.5 rounded-xs pr-1 pl-2 text-left pointer-coarse:min-h-11',
-              'text-ink-muted transition-colors duration-150 hover:text-ink',
+              'group/section flex min-h-9 w-full items-center gap-1.5 rounded-xs pr-1 pl-2 text-left pointer-coarse:min-h-11',
+              'transition-colors duration-150 hover:bg-sunken active:bg-sunken',
             )}
           >
             <ChevronDown
               aria-hidden="true"
               className={cn(
-                'size-3.5 shrink-0 text-ink-subtle transition-transform duration-200 ease-out-quint',
+                'size-3.5 shrink-0 text-ink-subtle transition-[color,transform] duration-200 ease-out-quint group-hover/section:text-ink',
                 !open && '-rotate-90',
               )}
             />
-            <span className="type-eyebrow shrink-0">{title}</span>
+            <span className="type-eyebrow shrink-0 text-accent-text">{title}</span>
             {!open && summary ? (
-              <span className="tabular ml-auto min-w-0 truncate pl-2 text-label text-ink-subtle">{summary}</span>
+              <span className="tabular ml-auto min-w-0 truncate pl-2 text-label text-ink">{summary}</span>
             ) : null}
           </button>
         </h3>

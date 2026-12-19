@@ -3,12 +3,12 @@ import { IconButton } from '@/components/common';
 import { cn } from '@/utils';
 
 /**
- * A garment piece or border in the Layers tab: colour chip, name, visibility.
- * Click selects it for the Properties tab.
- * @param {{ label: string, color?: string|null, visible: boolean, selected: boolean, kind: string,
- *           onSelect: () => void, onToggleVisible: () => void }} props
+ * A garment piece or border in the Layers tab: colour chip, name, an optional
+ * hint such as "wearer’s left", visibility. Click selects it for the Properties tab.
+ * @param {{ label: string, hint?: string|null, color?: string|null, visible: boolean, selected: boolean,
+ *           kind: string, onSelect: () => void, onToggleVisible: () => void }} props
  */
-export function PieceRow({ label, color, visible, selected, kind, onSelect, onToggleVisible }) {
+export function PieceRow({ label, hint, color, visible, selected, kind, onSelect, onToggleVisible }) {
   return (
     <li
       className={cn(
@@ -27,9 +27,15 @@ export function PieceRow({ label, color, visible, selected, kind, onSelect, onTo
           className={cn('size-4 shrink-0 rounded-full border border-line-strong', color ? null : 'bg-checker')}
           style={color ? { background: color } : undefined}
         />
-        <span className={cn('min-w-0 flex-1 truncate text-body', visible ? 'text-ink' : 'text-ink-subtle')}>
+        <span className={cn('min-w-0 truncate text-body', hint ? 'shrink' : 'flex-1', visible ? 'text-ink' : 'text-ink-subtle')}>
           {label}
         </span>
+        {hint ? (
+          <span className="min-w-0 flex-1 truncate text-micro text-ink-muted">
+            <span className="sr-only">, </span>
+            {hint}
+          </span>
+        ) : null}
       </button>
       <IconButton
         icon={visible ? Eye : EyeOff}
